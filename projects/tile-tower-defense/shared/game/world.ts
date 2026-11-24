@@ -1,3 +1,6 @@
+import { recruitAbility } from './recruit-effects';
+import { recruitDepartureWave, scaledRecruitStats, type RecruitStats } from './unit-balance';
+import { combatSpeed } from './speed';
 import { biomeDef, type BiomeId } from '../config/biomes';
 import { statistics } from './statistics';
 import { comCaptains, comCaptain, type ComCaptainId } from '../config/com';
@@ -12,11 +15,17 @@ import {
   type LobbyCapacity,
 } from '../config/world';
 import { draftOffers } from './drafting';
-import { fresh, command, expansionCells } from './rules';
+import { fresh, command, expansionCells, finishWave } from './rules';
 import { step } from './combat';
 import type { Command, State } from './model';
 
+export interface StagedTroop {
+  unit: string;
+  target: number;
+  cost: number;
+}
 export interface WorldSeat {
+  staging?: StagedTroop[];
   /** Synthetic owner IDs never authenticate as a SpacetimeDB identity. */
   com?: { captain?: ComCaptainId; seed?: number; decisionIn: number; raidIn: number };
   name?: string;
@@ -29,6 +38,11 @@ export interface WorldSeat {
   state: State;
 }
 export interface Flight {
+  /** Frozen at departure; absent on old and independent-world flights. */
+  recruitWave?: number;
+  recruitStats?: Record<string, RecruitStats>;
+  /** Mixed manifests; absent on legacy single-unit flights. */
+  units?: string[];
   id: number;
   from: number;
   to: number;
@@ -47,16 +61,94 @@ export interface WorldState {
   flights: Flight[];
   nextFlight: number;
   // Absent on existing worlds: preserve their independent campaigns.
-  round?: { phase: 'lobby' | 'draft' | 'prepare' | 'combat' | 'finished'; remaining: number };
+  round?: {
+    phase: 'lobby' | 'draft' | 'prepare' | 'combat' | 'finished';
+    remaining: number;
+    /** Unaccelerated scheduler time, reset with each combat phase. */
+    combatElapsed?: number;
+    speedVotes?: number[];
+    /** Fractional fixed-step credit, persisted across server restarts. */
+    stepRemainder?: number;
+  };
 }
 export type WorldAction =
   | { type: 'begin' }
+  | { type: 'speed-vote'; count: number }
   | { type: 'set-biome'; kind: string }
   | { type: 'set-capacity'; count: number }
   | { type: 'add-com'; kind?: string }
   | { type: 'remove-com'; target: number }
   | Command
   | { type: 'send'; target: number; kind: string; count: number };
+/** Ships pack mixed troops by destination, preserving purchase order per target. */
+export function stagedShips(seat: WorldSeat): { target: number; troops: StagedTroop[] }[] {
+  const ships: { target: number; troops: StagedTroop[] }[] = [];
+  for (const troop of seat.staging ?? []) {
+    let ship = ships.find(
+      (ship) => ship.target === troop.target && ship.troops.length < worldBalance.maxFlightUnits,
+    );
+    if (!ship) {
+      ship = { target: troop.target, troops: [] };
+      ships.push(ship);
+    }
+    ship.troops.push(troop);
+  }
+  return ships;
+}
+export function stagingCapacity(world: WorldState, seat: WorldSeat, target: number): number {
+  const ships = stagedShips(seat);
+  const space =
+    ships
+      .filter((ship) => ship.target === target)
+      .reduce((sum, ship) => sum + worldBalance.maxFlightUnits - ship.troops.length, 0) +
+    (worldBalance.maxFlightsPerCaptain - ships.length) * worldBalance.maxFlightUnits;
+  const reserved =
+    world.seats.reduce(
+      (sum, other) => sum + (other.staging ?? []).filter((troop) => troop.target === target).length,
+      0,
+    ) +
+    world.flights
+      .filter((flight) => flight.to === target)
+      .reduce((sum, flight) => sum + flight.remaining, 0);
+  return Math.max(0, Math.min(space, worldBalance.maxIncomingUnits - reserved));
+}
+function dispatchStaged(world: WorldState) {
+  for (const seat of world.seats) {
+    if (!seat.owner || seat.state.phase === 'lost') {
+      seat.staging = [];
+      continue;
+    }
+    for (const ship of stagedShips(seat)) {
+      const target = world.seats[ship.target];
+      if (!target?.owner || target.state.phase === 'lost') {
+        const refund = ship.troops.reduce((sum, troop) => sum + troop.cost, 0);
+        seat.state.meat += refund;
+        statistics(seat.state).meatSpent -= refund;
+        continue;
+      }
+      const units = ship.troops.map((troop) => troop.unit);
+      const recruitWave = recruitDepartureWave(world, seat);
+      const recruitStats = Object.fromEntries(
+        [...new Set(units)].map((kind) => [kind, scaledRecruitStats(kind, recruitWave)]),
+      );
+      world.flights.push({
+        id: world.nextFlight++,
+        from: seat.slot,
+        to: ship.target,
+        unit: units[0],
+        units,
+        recruitWave,
+        recruitStats,
+        count: units.length,
+        remaining: units.length,
+        elapsed: 0,
+        nextSpawn: 0,
+      });
+      statistics(seat.state).sent += units.length;
+    }
+    seat.staging = [];
+  }
+}
 export function freshWorld(seed = 1, capacity: LobbyCapacity = 4): WorldState {
   return {
     version: 1,
@@ -131,6 +223,22 @@ export function worldCommand(
   }
   if (seat.sequence !== sequence) {
     throw Error('Your island changed. Try the order again.');
+  }
+  if (action.type === 'speed-vote') {
+    const speed = combatSpeed(next);
+    if (!speed.available || seat.com || seat.state.phase === 'lost') {
+      throw Error('Speed voting is not available for this captain yet.');
+    }
+    if (action.count !== 0 && action.count !== 1) {
+      throw Error('Choose whether to speed up.');
+    }
+    const votes = (next.round!.speedVotes ?? []).filter((slot) => slot !== seat.slot);
+    if (action.count === 1) {
+      votes.push(seat.slot);
+    }
+    next.round!.speedVotes = votes;
+    seat.sequence++;
+    return next;
   }
   if (action.type === 'set-capacity') {
     if (next.round?.phase !== 'lobby') {
@@ -264,19 +372,25 @@ export function worldCommand(
       action.count < 1 ||
       action.count > worldBalance.maxFlightUnits
     ) {
-      throw Error('Choose a valid unit and 1–6 passengers.');
+      throw Error(`Choose a valid unit and 1–${worldBalance.maxFlightUnits} passengers.`);
     }
-    if (
-      next.flights.filter((flight) => flight.from === seat.slot).length >=
-      worldBalance.maxFlightsPerCaptain
-    ) {
-      throw Error('All three airships are already in flight.');
-    }
-    const inbound = next.flights
-      .filter((flight) => flight.to === opponent.slot)
-      .reduce((sum, flight) => sum + flight.remaining, 0);
-    if (inbound + opponent.state.enemies.length + action.count > worldBalance.maxIncomingUnits) {
-      throw Error('That island already has too many incoming units.');
+    if (next.round) {
+      if (action.count > stagingCapacity(next, seat, opponent.slot)) {
+        throw Error('No staging capacity for this opponent.');
+      }
+    } else {
+      if (
+        next.flights.filter((flight) => flight.from === seat.slot).length >=
+        worldBalance.maxFlightsPerCaptain
+      ) {
+        throw Error('All three airships are already in flight.');
+      }
+      const inbound = next.flights
+        .filter((flight) => flight.to === opponent.slot)
+        .reduce((sum, flight) => sum + flight.remaining, 0);
+      if (inbound + opponent.state.enemies.length + action.count > worldBalance.maxIncomingUnits) {
+        throw Error('That island already has too many incoming units.');
+      }
     }
     const cost = definition.meatCost * action.count;
     if (seat.state.meat < cost) {
@@ -284,17 +398,28 @@ export function worldCommand(
     }
     seat.state.meat -= cost;
     statistics(seat.state).meatSpent += cost;
-    statistics(seat.state).sent += action.count;
-    next.flights.push({
-      id: next.nextFlight++,
-      from: seat.slot,
-      to: opponent.slot,
-      unit: definition.unit,
-      count: action.count,
-      remaining: action.count,
-      elapsed: 0,
-      nextSpawn: 0,
-    });
+    if (next.round) {
+      seat.staging ??= [];
+      for (let i = 0; i < action.count; i++) {
+        seat.staging.push({
+          unit: definition.unit,
+          target: opponent.slot,
+          cost: definition.meatCost,
+        });
+      }
+    } else {
+      statistics(seat.state).sent += action.count;
+      next.flights.push({
+        id: next.nextFlight++,
+        from: seat.slot,
+        to: opponent.slot,
+        unit: definition.unit,
+        count: action.count,
+        remaining: action.count,
+        elapsed: 0,
+        nextSpawn: 0,
+      });
+    }
   } else {
     if (action.type === 'recruit') {
       throw Error('Choose an opponent in Recruit to send an expedition.');
@@ -343,15 +468,19 @@ export function stepWorld(world: WorldState): boolean {
     if (flight.nextSpawn > 0 || flight.remaining <= 0) {
       continue;
     }
-    const definition = unitDef(flight.unit);
-    const expedition = expeditions.find((def) => def.unit === flight.unit)!;
+    const kind = flight.units?.[flight.count - flight.remaining] ?? flight.unit;
+    const definition = unitDef(kind);
+    const scaled = flight.recruitStats?.[kind];
+    const expedition = expeditions.find((def) => def.unit === kind)!;
     destination.state.enemies.push({
       id: destination.state.nextId++,
       kind: definition.id,
       captainSlot: flight.from,
+      ability: recruitAbility(kind, scaled?.health ?? definition.health),
       progress: 0,
-      health: definition.health,
-      maxHealth: definition.health,
+      health: scaled?.health ?? definition.health,
+      maxHealth: scaled?.health ?? definition.health,
+      ...(scaled ? { raidSpeed: scaled.speed } : {}),
       cooldown: 0,
       reward: expedition.bounty,
       leak: expedition.keepDamage,
@@ -387,17 +516,25 @@ export function stepWorld(world: WorldState): boolean {
       seat.state.enemies.length ||
       seat.state.projectiles.length
     ) {
-      step(seat.state, true, false, (enemy, damage) => {
-        if (enemy.captainSlot === undefined) {
-          return;
-        }
-        const origin = world.seats[enemy.captainSlot];
-        if (origin) {
-          statistics(origin.state).raidLeaks++;
-          statistics(origin.state).raidDamage += damage;
-        }
-      });
-      continueCampaign(seat);
+      step(
+        seat.state,
+        true,
+        false,
+        (enemy, damage) => {
+          if (enemy.captainSlot === undefined) {
+            return;
+          }
+          const origin = world.seats[enemy.captainSlot];
+          if (origin) {
+            statistics(origin.state).raidLeaks++;
+            statistics(origin.state).raidDamage += damage;
+          }
+        },
+        !world.round,
+      );
+      if (!world.round) {
+        continueCampaign(seat);
+      }
       changed = true;
     }
   }
@@ -406,14 +543,24 @@ export function stepWorld(world: WorldState): boolean {
     if (active.length <= 1 || !active.some((seat) => !seat.com)) {
       world.round = { phase: 'finished', remaining: 0 };
       world.flights = [];
+      for (const seat of world.seats) {
+        seat.staging = [];
+      }
       return true;
     }
     if (world.round.phase === 'combat') {
       if (
-        active.every((s) => s.state.phase !== 'combat') &&
+        active.every((s) => !s.state.queue.length) &&
         !world.flights.length &&
         active.every((s) => !s.state.enemies.length)
       ) {
+        for (const seat of active) {
+          // Older snapshots may already have completed this island's wave.
+          if (seat.state.phase === 'combat') {
+            finishWave(seat.state);
+            continueCampaign(seat);
+          }
+        }
         beginDraft(world);
       }
     } else {
@@ -438,6 +585,7 @@ export function stepWorld(world: WorldState): boolean {
           for (const seat of active) {
             seat.state = command(seat.state, { type: 'start' });
           }
+          dispatchStaged(world);
           world.round = { phase: 'combat', remaining: 0 };
         }
       }

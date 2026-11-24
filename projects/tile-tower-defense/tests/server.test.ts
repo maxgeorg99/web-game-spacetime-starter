@@ -159,13 +159,23 @@ test('COM lobby authorization and autonomous actions replicate to humans and rec
       return (
         world.seats[2].state.towers.length >= 2 && world.flights.some((flight) => flight.from === 2)
       );
-    }, 25000);
+    }, 45000);
     const world = JSON.parse(reconnected.conn.db.world.id.find(1)!.state) as WorldState;
     expect(world.seats).toHaveLength(16);
     expect(world.seats[15].state.towers.length).toBeGreaterThan(0);
     expect(world.seats[2].com).toBeDefined();
     expect(world.seats[2].state.gold).toBeLessThan(180);
     expect(world.seats[2].state.meat).toBeLessThan(16);
+    // New shared-round flights leave after drafting + preparation, then land.
+    await until(() => {
+      const current = JSON.parse(reconnected.conn.db.world.id.find(1)!.state) as WorldState;
+      return current.seats.some((seat) =>
+        seat.state.enemies.some(
+          (fighter) => fighter.captainSlot === 2 && fighter.ability?.version === 1,
+        ),
+      );
+    }, 12000);
+
     await until(() => {
       const other = JSON.parse(guest.conn.db.world.id.find(1)!.state) as WorldState;
       return other.seats[2].state.towers.length >= 2;
@@ -175,7 +185,7 @@ test('COM lobby authorization and autonomous actions replicate to humans and rec
       connection.disconnect();
     }
   }
-}, 40000);
+}, 65000);
 
 test('server purchases mage branches, rejects a locked capstone and replicates spell effects', async () => {
   const { conn } = await connect();

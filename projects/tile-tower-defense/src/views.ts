@@ -1,3 +1,10 @@
+import {
+  recruitEffects,
+  recruitEffectIcons,
+  type RecruitEffectUnit,
+} from '../shared/config/recruit-effects';
+import { neutralWaveHealth, scaledRecruitStats } from '../shared/game/unit-balance';
+import { combatBalance } from '../shared/config/combat-balance';
 import { biomeDef, campaignBiome } from '../shared/config/biomes';
 import type { CampaignId } from '../shared/config/campaigns';
 import { damageMatrix, type AttackType, type DefenseType } from '../shared/config/damage';
@@ -216,18 +223,36 @@ function catalogTower(tower: Localized<TowerDef>) {
     </article>
   `;
 }
-function catalogUnit(unit: Localized<UnitDef>) {
+export function recruitEffectDescription(kind: string) {
+  const unit = kind as RecruitEffectUnit;
+  const effect = recruitEffects[unit];
+  if (!effect) return '';
+  const values = Object.fromEntries(
+    Object.entries(effect).map(([key, value]) => [
+      key,
+      typeof value === 'number' &&
+      ['fraction', 'reduction', 'speedBonus', 'threshold', 'controlMultiplier'].includes(key)
+        ? Math.round(value * 100)
+        : value,
+    ]),
+  );
+  return `${icon(recruitEffectIcons[unit])} ${th(`recruitEffect.${unit}`, values)}`;
+}
+function catalogUnit(unit: Localized<UnitDef>, recruitWave = 1) {
+  const stats = unit.recruitable
+    ? scaledRecruitStats(unit.id, recruitWave)
+    : { health: neutralWaveHealth(unit.id, 1), speed: unit.speed };
   return `
     <article>${avatar(unit)}<h3>${escapeHtml(unit.name)}</h3>
-      <p>${escapeHtml(unit.description)}</p><p>${combatTypes(unit.recruitable ? { defenseType: unit.defenseType } : unit)}</p>
-      <p>${icon('health')}${th('catalog.unitHealth', { health: unit.health })} · ${icon('damage')}${th('catalog.unitDamage', { damage: unit.damage })}<br />
-        ${th('catalog.unitTiming', { seconds: unit.cooldown, speed: unit.speed, range: unit.range })}<br />
+      <p>${escapeHtml(unit.description)}</p>${unit.recruitable ? `<p>${recruitEffectDescription(unit.id)}</p>` : ''}<p>${combatTypes({ defenseType: unit.defenseType })}</p>
+      <p>${stat('health', stats.health)} ${stat('speed', stats.speed)} ${stat('leak', unit.leak)}<br />
+        <small>${unit.recruitable ? th('world.compareWave', { wave: recruitWave }) : th('catalog.beforeWaveScaling')}</small><br />
         ${unit.recruitable ? `${icon('meat')}${th('catalog.recruitCost', { cost: unit.meatCost })}` : `${icon('gold')}${th('catalog.reward', { reward: unit.reward, damage: unit.leak })}`}
       </p>
     </article>
   `;
 }
-export function catalogContent(campaign?: CampaignId) {
+export function catalogContent(campaign?: CampaignId, recruitWave = 1) {
   const waves = wavesFor(campaign);
   const theme = biomeDef(campaignBiome(campaign));
   return `
@@ -245,11 +270,11 @@ export function catalogContent(campaign?: CampaignId) {
       .join('')}</div>
     <h3>${th('catalog.recruits')}</h3><div class="catalog-grid">${bevyUnits
       .filter((unit) => unit.recruitable)
-      .map(catalogUnit)
+      .map((unit) => catalogUnit(unit, recruitWave))
       .join('')}</div>
     <h3>${th('catalog.enemies')}</h3><div class="catalog-grid">${bevyUnits
       .filter((unit) => !unit.recruitable)
-      .map(catalogUnit)
+      .map((unit) => catalogUnit(unit, recruitWave))
       .join('')}</div>
     <h3>${th('catalog.waves')}</h3>
     <div class="catalog-waves">${waves
@@ -268,13 +293,13 @@ export function catalogContent(campaign?: CampaignId) {
           <div class="catalog-wave-content">
             ${wave.description ? `<p class="catalog-wave-description">${escapeHtml(wave.description)}</p>` : ''}
             <div class="catalog-wave-modifiers">
-              <span>${icon('health')}<b>×${wave.healthMultiplier}</b> ${th('catalog.waveHealth')}</span>
+              <span>${icon('health')}<b>×${Number((wave.healthMultiplier * combatBalance.neutralHealthMultiplier).toFixed(3))}</b> ${th('catalog.waveHealth')}</span>
               <span>${icon('cooldown')}<b>${wave.interval}s</b> ${th('catalog.waveSpacing')}</span>
             </div>
             <div class="catalog-wave-groups">${wave.groups
               .map((group) => {
                 const unit = unitDef(group.unit);
-                return `<div class="catalog-wave-unit">${avatar(unit)}<div><strong>${group.count} × ${escapeHtml(unit.name)}</strong><div class="catalog-wave-unit-stats">${stat('health', Math.round(unit.health * wave.healthMultiplier))}${stat('leak', unit.leak)}${combatTypes({ defenseType: unit.defenseType })}</div></div></div>`;
+                return `<div class="catalog-wave-unit">${avatar(unit)}<div><strong>${group.count} × ${escapeHtml(unit.name)}</strong><div class="catalog-wave-unit-stats">${stat('health', neutralWaveHealth(unit.id, wave.healthMultiplier))}${stat('leak', unit.leak)}${combatTypes({ defenseType: unit.defenseType })}</div></div></div>`;
               })
               .join('')}</div>
           </div>

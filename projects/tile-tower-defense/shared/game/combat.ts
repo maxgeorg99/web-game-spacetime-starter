@@ -1,3 +1,5 @@
+import { tickRecruitAbilities, recruitSpeedMultiplier } from './recruit-effects';
+import { neutralWaveHealth } from './unit-balance';
 import { campaignWaves } from '../config/campaigns';
 import { recentDeathLimit } from '../config/lifecycle';
 import { credit, dealDamage, statistics, towerSource } from './statistics';
@@ -15,6 +17,7 @@ export function step(
   defendBetweenWaves = false,
   automaticWaves = true,
   onLeak?: (enemy: Fighter, damage: number) => void,
+  automaticCompletion = true,
 ) {
   if (s.phase === 'prepare' || s.phase === 'combat' || (defendBetweenWaves && s.phase !== 'lost')) {
     statistics(s).seconds += balance.tickSeconds;
@@ -38,12 +41,12 @@ export function step(
   for (const fighter of [...s.enemies, ...s.recruits]) {
     tickMagic(fighter, dt, s, s.enemies.includes(fighter));
   }
+  tickRecruitAbilities(s, dt);
   advanceProjectiles(s, dt);
   s.spawnIn -= dt;
   if (s.phase === 'combat' && s.queue.length && s.spawnIn <= 0) {
     const kind = s.queue.shift()!,
-      def = unitDef(kind),
-      health = def.health * campaignWaves(s.campaign)[s.wave].healthMultiplier;
+      health = neutralWaveHealth(kind, campaignWaves(s.campaign)[s.wave].healthMultiplier);
     s.enemies.push({ id: s.nextId++, kind, progress: 0, health, maxHealth: health, cooldown: 0 });
     s.spawnIn += campaignWaves(s.campaign)[s.wave].interval;
   }
@@ -87,6 +90,7 @@ export function step(
     }
     const def = unitDef(f.kind),
       p = position(f.progress, s);
+    const speed = (f.raidSpeed ?? def.speed) * recruitSpeedMultiplier(f);
     f.cooldown = Math.max(0, f.cooldown - dt);
     const living = opponents.filter((o) => o.health > 0);
     const target = living
@@ -131,7 +135,7 @@ export function step(
     } else {
       const blocked = living.some((o) => Math.abs(o.progress - f.progress) < 0.4);
       if (!blocked) {
-        f.progress += direction * def.speed * dt * (1 - (f.chill?.strength ?? 0));
+        f.progress += direction * speed * dt * (1 - (f.chill?.strength ?? 0));
       }
     }
   }
@@ -142,6 +146,7 @@ export function step(
     advance(enemy, s.recruits, 1);
   }
   for (const enemy of s.enemies) {
+    if (enemy.ability) enemy.ability.charge = Math.max(0, enemy.ability.charge - dt);
     if (enemy.health <= 0) {
       s.gold += enemy.reward ?? unitDef(enemy.kind).reward;
       s.kills++;
@@ -171,7 +176,7 @@ export function step(
     s.impacts = [];
     return;
   }
-  if (s.phase === 'combat' && !s.queue.length && !s.enemies.length) {
+  if (automaticCompletion && s.phase === 'combat' && !s.queue.length && !s.enemies.length) {
     finishWave(s);
   }
 }

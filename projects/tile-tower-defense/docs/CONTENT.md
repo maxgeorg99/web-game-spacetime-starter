@@ -6,7 +6,51 @@ Edit TypeScript data in `shared/config`, format the files, and ask before runnin
 
 `units.ts` defines combat health, damage, range, cooldown, speed, meat cost, recruitability, reward and keep damage. `art` names a battlefield spritesheet; `avatar` names the dedicated portrait under `public/art` without `.png`. Recruitment and wave previews read the same definition as the simulation.
 
+`unit-sprites.ts` owns presentation-only movement scale and measured ground/top
+anchors for all 40 current and six legacy units. Source proportions are preserved
+with a uniform scale; transparent 320px padding no longer shrinks Lancer, Horseman
+or Swordsman relative to the 192px soldiers. Staging idles share the same pixel
+scale. Golems, dragons and selected heavy monsters have explicit larger silhouettes;
+this does not change collision, range, speed or balance. Health/shield bars and
+burn badges sit above the measured silhouette. Death animations retain the moving
+unit's scale. Add measured presentation data alongside any new unit definition.
+
 To add a unit, add its data, copy the required licensed art, and register measured frame dimensions in `src/art.ts`. Recruitable units appear in the dock automatically; enemies become spawnable when referenced in `waves.ts`. Do not use spritesheet frames as a substitute for an available avatar portrait.
+
+### Wave-scaled recruitment balance
+
+`combat-balance.ts` owns the provisional global tuning; `shared/game/unit-balance.ts`
+provides the authoritative helpers used by recruitment comparisons and wave previews.
+For one-based lifetime departure wave `w`, let `n = w - 1`: recruit HP is
+`ceil(baseHP × 1.25 × (1 + 0.25n + 0.025n²))`; speed is
+`baseSpeed × 1.15 × (1 + min(0.75, 0.025n))`, rounded to three decimals.
+Campaign cycles continue the wave count. HP and speed are frozen in new shared-round
+flight manifests at departure and copied to fighters at landing. Legacy flights
+without these fields retain base stats. Prices, bounty and keep damage are unchanged.
+Neutral spawn HP gains a global 1.25 multiplier on top of the configured wave multiplier.
+Tower base damage is reduced 20% in `towers.ts`. These are unverified playtest values.
+
+Unit comparisons and guide cards show HP, movement speed and keep damage; obsolete
+unit attack-damage/attack-interval rows are removed. Tower attack stats remain visible.
+`recruit-effects.ts` configures the eight implemented landed-recruit effects: shield,
+projectile interception, control resistance, healing, frenzy, charge, guard and splash
+evasion. `shared/game/recruit-effects.ts` owns activation, support ownership and saved
+cooldowns. Monk healing is 7% of scaled max HP for up to three allies every three
+simulation seconds, excluding self and capped per recipient across Monks. Old landed
+fighters without ability fields remain unchanged. Neutral waves do not gain effects.
+
+`recruit-effect-art.ts` registers measured 2112×192 Monk Heal and Heal_Effect strips,
+eleven square 192px frames each, copied unchanged from the shared asset library for
+Blue, Red, Yellow and Purple. Authoritative cast timers and bounded heal events drive
+the caster pose and recipient overlay; events do not apply gameplay on the client.
+Archer interception uses existing arrow art. Effect icons are configured alongside
+balance values; localized descriptions interpolate those values.
+
+`recruitEffectPresentation` in `presentation.ts` controls the blue shield bar,
+larger interception arrow/trail/flash and longer Monk feedback. Shield fill is the
+remaining authoritative shield divided by its starting value. The heal cross follows
+the recipient, and a link identifies the source. Visual durations use presentation
+milliseconds so combat speed-up does not shorten them; no gameplay timers change.
 
 ## Towers and skill trees
 
@@ -109,13 +153,36 @@ Neutral waves start after 20 seconds in preparation, using shared simulation and
 
 ### Shared rounds in new sessions
 
-`worldBalance.draftSeconds` (10) and `preparationSeconds` (20) control the authoritative shared round clock. Host starts with 2–16 players within the selected 4/8/16-seat capacity. Missing draft input selects the first saved offer and first valid expansion cell deterministically. Manual selections retain the full shared drafting window. Drafting precedes the first wave too. The next draft waits for every surviving island and inbound expedition to clear. No early starts or mid-match replacements; reconnect uses the same identity. At most one survivor ends the match. New sessions start fresh islands; existing worlds retain their independent saved campaigns. Empty seats are hidden and closed to new players after start. The host may fill empty seats with COM opponents before starting (see below).
+`worldBalance.draftSeconds` (10) and `preparationSeconds` (20) control the authoritative shared round clock. Host starts with 2–16 players within the selected 4/8/16-seat capacity. Missing draft input selects the first saved offer and first valid expansion cell deterministically. Manual selections retain the full shared drafting window. Drafting precedes the first wave too. Wave completion, income and the next draft wait for every surviving island and inbound expedition to clear; cleared islands remain in combat with their current wave number until that shared boundary. No early starts or mid-match replacements; reconnect uses the same identity. At most one survivor ends the match. New sessions start fresh islands; existing worlds retain their independent saved campaigns. Empty seats are hidden and closed to new players after start. The host may fill empty seats with COM opponents before starting (see below).
+
+### Combat speed-up votes
+
+`worldBalance.speedUpDelaySeconds` (30) is the unaccelerated combat delay before
+speed voting unlocks. `maxCombatSpeed` (4) is the unanimous multiplier. Each
+surviving human contributes an equal fraction of the increase from 1× to 4×; COMs
+follow the humans without voting. The existing wave button shows the unlock
+countdown, then current speed and votes. Tap to vote, tap again to withdraw.
+Votes reset every wave; drafting and preparation remain at 1×.
+
+Only living human seat owners can vote, using normal sequence validation.
+Disconnected humans remain eligible and retain their saved choice; spectators and
+eliminated players cannot vote. Elimination recalculates the denominator. Old
+shared snapshots without timing fields start a fresh delay; independent worlds
+retain their old 1× behavior.
+
+`shared/game/speed.ts` supplies the same calculation to authority and UI.
+`shared/game/world-clock.ts` advances the authoritative scheduler using fixed
+simulation steps, including COM decisions and airships, with saved fractional
+credit for intermediate speeds. It stops at the combat boundary so speed cannot
+consume planning time or trigger another wave. Survival statistics and the unlock
+delay measure scheduler time; combat/status/control durations use simulation time.
+This uses scheduler ticks, not browser clocks or catch-up after server downtime.
 
 ## Player-directed frontier growth
 
 New shared-match islands store `path` and `expansions` in their JSON snapshot. Missing `path` retains the original road for old saves. The starting island and road are unchanged. During a draft, choose a discovery card, preview an outlined direction at the entrance and tap again to confirm. Each choice prepends three cells to the enemy route, reveals a three-cell-wide strip of land, and places the selected discovery beside the new road. Remaining new cells are buildable meadow. The ten-second timeout chooses the first valid option deterministically.
 
-`shared/config/expansion.ts` owns segment length, coordinate radius (12) and land cap (625). Valid routes do not cross existing roads, towers or non-meadow terrain; at least two road cells must enter undiscovered land. Growth stops if no valid direction remains, while waves continue. This first pass extends one entrance; it does not add branching or multiple spawns. Preview, placement, auto-choice and combat share authoritative rules in `shared/game/paths.ts`. Path changes preserve existing fighters' positions and projectile targets. Discovery tier unlocks count expansion choices, not the number of meadow cells revealed. The camera fits revealed land and draft options, and island origins are spaced to accommodate growth.
+`shared/config/expansion.ts` owns segment length, coordinate radius (12) and land cap (625). Valid routes do not cross existing roads, towers or non-meadow terrain, and new road cells cannot touch an older road edge except at the intended entrance connection (preventing closed loops); at least two road cells must enter undiscovered land. Growth stops if no valid direction remains, while waves continue. This first pass extends one entrance; it does not add branching or multiple spawns. Preview, placement, auto-choice and combat share authoritative rules in `shared/game/paths.ts`. Path changes preserve existing fighters' positions and projectile targets. Discovery tier unlocks count expansion choices, not the number of meadow cells revealed. The camera fits revealed land and draft options, and island origins are spaced to accommodate growth.
 
 ## COM opponents
 
@@ -183,6 +250,22 @@ The initial screen uses existing 128×128 blue airship art and 256×256 blue cap
 
 Captain name is entered on a boarding pass and saved through existing Create/Join actions. Create world reveals a short naming form; successful creation returns focus to the opener and lists the provisioning world. Run history is a native dialog, preserving private report subscriptions. Session occupancy is presented as occupied captains / capacity, with existing stale-data indication. UI strings live in all three locale catalogs. Future authenticated profiles and progression are a separate milestone; current anonymous identity/save behavior is unchanged.
 
+## First load and menu feedback
+
+The initial HTML supplies a loading indicator before scripts, fonts or art arrive.
+`main.ts` loads the menu separately; `menu-app.ts` imports `game-runtime.ts` only on
+Join. The runtime loads the existing measured asset set with Phaser and creates the
+scene/UI before opening the world connection. Switching worlds reuses those textures.
+Failed files prevent entry and offer Reload. Connection attempts have a 30-second
+timeout and Reconnect/Rejoin actions; runtime preparation has a 120-second timeout.
+Asset progress is completed-file progress, not downloaded bytes. No selective
+campaign loader, service worker or external asset CDN was added.
+
+The menu uses a lossless WebP copy of the original logo, retaining its dimensions
+and transparency. Fira fonts use `font-display: swap`. Account/session connection,
+world provisioning and world entry have status text and reduced-motion-aware spinners.
+Loading text is localized in English, German and Spanish.
+
 ## Compact mobile controls
 
 On phones, short landscape windows and touch tablets up to 1100px, the top bar
@@ -206,14 +289,72 @@ in a freshly rebuilt Android app.
 
 ### Mobile recruitment
 
-Recruit cards now send one unit per enabled tap; there is no quantity field. Each
-card shows its portrait, name and single-unit meat cost. The opponent selector stays
-above the roster, and Compare stats below it contains health, speed, keep damage
-and traits. Mobile uses a vertically scrollable two-column roster in the side tray.
-Buttons and scroll position remain stable across replicated updates.
+Recruit cards buy one unit per enabled tap; there is no quantity field. Each card
+shows its portrait, name and meat cost. The opponent selector stays above the
+roster, and Compare stats contains health, speed, keep damage and traits. Mobile
+uses a vertically scrollable two-column roster. Buttons and scroll position remain
+stable across replicated updates.
 
-The existing three concurrent airships limit is displayed in the tray. Each tap
-launches one airship; the UI disables purchases while a command awaits acknowledgement
-or all ships are busy. Taps are not queued. The server still supports older clients'
-batches and existing multi-unit flights; these presentation changes do not alter
-saved data or authoritative combat rules.
+In shared matches, purchases wait in a saved staging area beside the castle while
+the current wave is defended. The owned staging pad opens recruitment when tapped.
+The original 5×5 island has an extra front row and column (x=3 or y=3), giving
+11 fixed recruitment tiles and a 6×6 starting footprint. These paved, outlined
+tiles cannot host towers, discovery placements or road extensions. They are
+reserved separately from economy tiles, so they add no income or draft progress.
+One idle sprite per unit type shows its total purchased count (for example ×3),
+combining targets only for presentation. Purchase targets and flight packing remain
+saved individually. Eight current soldier types fit in the eleven display slots;
+the 30-passenger transport cap is unchanged. Unit types keep stable display slots.
+Three airships wait in separate berths off the castle-side front corner; the
+separate island is removed. Each parked ship is reused for an outgoing flight,
+leaving its berth empty. Takeoff eases upward from its actual parked position,
+including its current idle bob, before joining the replicated flight trajectory.
+Unused ships stay parked. After a flight resolves, its ship returns visually to
+its berth; this presentation-only return does not delay recruitment or departures.
+Reconnects show existing flights at their current progress without replaying takeoff.
+`airshipPresentation` controls berth spacing, sprite size and animation durations.
+Recruitment buttons and opponent selection are unchanged. At the next wave start,
+up to three airships carry up to ten mixed units each to their chosen opponents. Different targets need separate ships; the target is fixed per purchase.
+Recruitment remains available during drafting/preparation through the existing
+phase UI where visible, and throughout combat. Staged troops do not defend locally.
+
+Meat is paid when recruited. A target eliminated before departure refunds the
+purchase; eliminated captains lose their staged army. Staging does not delay wave
+completion. Incoming staged troops and current flights share a bounded per-target
+reservation limit. The sent statistic advances on departure; spending is net of
+pre-departure refunds. UI shows staging capacity and next-wave departure timing.
+
+Commands remain disabled pending acknowledgement; taps are not queued in the
+browser. COMs use the same staging rules. Legacy independent worlds retain immediate
+launches, and legacy single-unit flight snapshots remain supported alongside mixed
+manifests. Existing deployed shared worlds need the updated module and frontend.
+Visual checks and full gameplay verification remain pending user approval.
+
+### Fixed recruitment edges and idle animations — 2026-11-24
+
+`shared/config/recruitment.ts` defines the eleven fixed cells.
+`shared/game/recruitment.ts` shares reserved-cell and stack calculations between
+simulation, COMs and presentation. New road segments cannot enter those cells;
+revealed verges skip them, and build commands reject them even on old meadow.
+Existing saved roads, towers and special terrain are preserved instead of overwritten,
+so older expanded islands may have fewer recruitment cells. On those legacy layouts,
+excess type badges share the remaining display cells; create a fresh session for
+the full eleven-cell footprint. No save reset or schema change is needed.
+
+The original buildable island and castle remain in place. Clicking an owned
+recruitment tile opens the existing controls. The camera bounds include the added
+edges and waiting fleet. No floating recruitment island, barracks, crates or dock
+geometry remain. Server updates are needed for the new authoritative reservations.
+
+All eight recruits now use real idle strips from the shared asset library in all
+four captain colors. `shared/config/idle-art.ts` records measured square frames,
+frame counts and ground anchors: Warrior/Berserker/King 1536×192 (8 frames),
+Archer/Monk 1152×192 (6), Lancer 3840×320 (12), Horseman 2560×320 (8), Swordsman
+4160×320 (13). Copied unchanged to `public/art/factions/<color>/idle/`. All 32
+source dimensions were measured; the eight blue strips were visually inspected.
+No new generated art. Keep the shared library's original asset license.
+
+Idles run at six frames per second with staggered starting frames. Larger padded
+sheets preserve the same pixel scale and use measured ground anchors. Reduced
+motion disables idle playback and mooring bob. Full frontend refresh loads the
+new sheets. Manual visual verification of the edge layout is pending.

@@ -1,3 +1,12 @@
+import {
+  recruitAbility,
+  tickRecruitAbilities,
+  recruitSpeedMultiplier,
+} from '../shared/game/recruit-effects';
+import { dealDamage } from '../shared/game/statistics';
+import { applyMagic, magicSpell } from '../shared/game/magic';
+import type { Fighter } from '../shared/game/model';
+import { neutralWaveHealth } from '../shared/game/unit-balance';
 import { campaignWaves } from '../shared/config/campaigns';
 import { biomeDef, campaignBiome } from '../shared/config/biomes';
 import { wavesFor } from '../src/i18n/content';
@@ -471,9 +480,7 @@ test.each(['volcano-v1', 'ocean-v1', 'highlands-v1'] as const)(
       step(state);
       const first = state.enemies[0];
       expect(first.kind).toBe(unitDef(wave.groups[0].unit).id);
-      expect(first.maxHealth).toBe(
-        units.find((u) => u.id === first.kind)!.health * wave.healthMultiplier,
-      );
+      expect(first.maxHealth).toBe(neutralWaveHealth(first.kind, wave.healthMultiplier));
       expect(state.spawnIn).toBeCloseTo(wave.interval - balance.tickSeconds);
     }
     const restarted = command({ ...fresh(false, campaignId), phase: 'lost' }, { type: 'restart' });
@@ -507,4 +514,139 @@ test('account profiles only accept the game audience and supported secure avatar
   ]) {
     expect(profilePicture(value)).toBe('');
   }
+});
+
+// Recruit effects are authoritative, saved state; no renderer is involved.
+describe('landed recruit abilities', () => {
+  function raider(kind: Fighter['kind'], id: number, captainSlot = 0): Fighter {
+    return {
+      id,
+      kind,
+      captainSlot,
+      progress: 1,
+      health: 100,
+      maxHealth: 100,
+      cooldown: 0,
+      ability: recruitAbility(kind, 100),
+    };
+  }
+  test('shield absorbs damage before HP, guard does not stack, old fighters stay unchanged', () => {
+    const s = fresh();
+    const warrior = raider('warrior', 1);
+    s.enemies = [warrior, raider('king', 2), raider('king', 3)];
+    dealDamage(s, warrior, 40, true);
+    expect(warrior.health).toBeCloseTo(91);
+    expect(warrior.ability!.shield).toBe(0);
+    expect(s.statistics!.damage).toBeCloseTo(9);
+    const legacy = { ...warrior, health: 100, ability: undefined };
+    dealDamage(s, legacy, 40, true);
+    expect(legacy.health).toBe(60);
+    const king = s.enemies[1];
+    dealDamage(s, king, 40, true);
+    expect(king.health).toBe(60);
+  });
+  test('Monks heal 7%, cannot stack on a target, exclude self, dead and other senders', () => {
+    const s = fresh();
+    const monk = raider('monk', 1),
+      monk2 = raider('monk', 2);
+    monk.ability!.cooldown = monk2.ability!.cooldown = 0;
+    const patient = raider('warrior', 3),
+      foreign = raider('warrior', 4, 1),
+      dead = raider('warrior', 5);
+    patient.health = foreign.health = 50;
+    dead.health = 0;
+    s.enemies = [monk, monk2, patient, foreign, dead];
+    tickRecruitAbilities(s, 0.1);
+    expect(patient.health).toBe(57);
+    expect(foreign.health).toBe(50);
+    expect(dead.health).toBe(0);
+    const restored = JSON.parse(JSON.stringify(s)) as State;
+    tickRecruitAbilities(restored, 0.1);
+    expect(restored.enemies[2].health).toBe(57);
+    const alone = fresh();
+    monk.health = 50;
+    monk.ability!.cooldown = 0;
+    alone.enemies = [monk];
+    tickRecruitAbilities(alone, 0.1);
+    expect(monk.health).toBe(50);
+  });
+  test('covering fire cancels damage, splash and magic, one archer per shot with saved cooldown', () => {
+    const s = fresh();
+    const archer = raider('archer', 1),
+      archer2 = raider('archer', 2);
+    s.enemies = [archer, archer2];
+    const point = position(1, s);
+    launch(
+      s,
+      point,
+      archer,
+      { art: 'arrow', speed: 7 },
+      1000,
+      2,
+      true,
+      12,
+      magicSpell(
+        {
+          id: 9,
+          kind: 'sentinel',
+          x: 0,
+          y: 0,
+          ranks: { 'fire-attune': 1 },
+          cooldown: 0,
+          spent: 120,
+        },
+        1000,
+      ),
+      'pierce',
+      { towerId: 9, kind: 'watchtower' },
+    );
+    advanceProjectiles(s, 0.1);
+    expect(s.projectiles).toHaveLength(0);
+    expect(archer.health).toBe(100);
+    expect(archer.burn).toBeUndefined();
+    expect(archer.ability!.cooldown).toBe(5);
+    expect(archer2.ability!.cooldown).toBe(0);
+    const restored = JSON.parse(JSON.stringify(s)) as State;
+    expect(restored.enemies[0].ability!.cooldown).toBe(5);
+  });
+  test('Lancer resists control; Swordsman only mitigates collateral damage', () => {
+    const lancer = raider('lancer', 1);
+    const spell = magicSpell(
+      {
+        id: 9,
+        kind: 'sentinel',
+        x: 0,
+        y: 0,
+        ranks: { 'frost-attune': 1, 'frost-capstone': 1 },
+        casts: 5,
+        cooldown: 0,
+        spent: 120,
+      },
+      20,
+    );
+    applyMagic(lancer, spell);
+    expect(lancer.chill!.strength).toBeCloseTo(spell.slow * 0.5);
+    expect(lancer.freeze).toBeCloseTo(0.4);
+    const swordsman = raider('swordsman', 2);
+    dealDamage(undefined, swordsman, 50, true, undefined, true);
+    expect(swordsman.health).toBe(70);
+    dealDamage(undefined, swordsman, 50, true);
+    expect(swordsman.health).toBe(20);
+  });
+  test('frenzy responds to healing and charge expires in simulation time', () => {
+    const berserker = raider('berserker', 1);
+    berserker.health = 49;
+    expect(recruitSpeedMultiplier(berserker)).toBe(1.35);
+    berserker.health = 50;
+    expect(recruitSpeedMultiplier(berserker)).toBe(1);
+    const s = fresh();
+    s.phase = 'combat';
+    s.queue = [];
+    const horse = raider('horseman', 2);
+    horse.raidSpeed = 0;
+    s.enemies = [horse];
+    expect(recruitSpeedMultiplier(horse)).toBe(1.4);
+    for (let i = 0; i < 30; i++) step(s, false, false, undefined, false);
+    expect(recruitSpeedMultiplier(horse)).toBe(1);
+  });
 });

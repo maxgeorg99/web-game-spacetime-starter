@@ -11,7 +11,7 @@ import {
 import { advanceProjectiles, launch } from '../shared/game/projectiles';
 import { step } from '../shared/game/combat';
 import { restoreState } from '../shared/game/save';
-import { unitDef } from '../shared/config';
+import { unitDef, towerDef } from '../shared/config';
 import type { Fighter, Tower } from '../shared/game/model';
 
 function mage(): Tower {
@@ -196,7 +196,9 @@ describe('authoritative mage skills', () => {
     const tower = mastered('frost'),
       state = fresh();
     state.tiles.push({ x: 0, y: -3, kind: 'shrine' });
-    expect(effectiveStats(tower, state).damage).toBeCloseTo(20 * (1 + 0.45 + 0.2));
+    expect(effectiveStats(tower, state).damage).toBeCloseTo(
+      towerDef('sentinel').damage * (1 + 0.45 + 0.2),
+    );
   });
 });
 

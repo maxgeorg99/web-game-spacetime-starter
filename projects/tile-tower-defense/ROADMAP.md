@@ -12,6 +12,114 @@ A small keep on a floating island. Draft land, expand your island, build and spe
 - Use the smallest useful implementation. No generic ECS, ability scripting engine, editor framework, matchmaking, or airship simulation before a milestone needs it.
 - Tests protect gameplay invariants and authority. Browser checks cover the actual play loop. Never mark unverified work complete.
 
+## Playtest priorities — 2026-11-24
+
+Ordered follow-up from the multiplayer playtest. Implementation is not verification.
+
+1. **Wave-synchronized recruitment and airships — implemented, awaiting playtest.**
+   Recruit while defending into a visible staging area beside the castle. At the
+   next shared wave start, airships pick up and launch the queued troops toward
+   their selected opponents. Provisional limit: three ships, ten mixed units each.
+   Purchases retain their target; different targets require separate ships. Meat
+   is paid on recruitment, eliminated targets refund at departure. COMs follow
+   the same rules. Legacy independent worlds keep immediate sends.
+   The earlier synchronized completion/income change remains, but was not what
+   the playtest's “sync waves” request meant.
+   Visual follow-up: three persistent parked ships now become the departing
+   flights, with a short takeoff and visual return. The isolated Playwright
+   preview verifies sprite continuity; full-match behavior remains provisional.
+2. **Prevent circular build routes — implemented, awaiting playtest.** Reject a
+   frontier segment that touches an older road edge except at its intended entrance
+   connection. Keep ordinary turns; do not rewrite already saved routes.
+3. **Per-player speed-up votes — implemented, awaiting playtest.** After 30 real
+   scheduler seconds of combat, the wave button offers a reversible speed-up vote.
+   Each living human contributes equally from 1× to 4× (four humans: 1×, 1.75×,
+   2.5×, 3.25×, 4×). COMs follow the humans' choice. Disconnected humans retain their
+   vote and remain eligible; elimination removes their contribution and denominator.
+   Votes and the delay reset each wave. Drafting/preparation remain normal speed.
+4. **Wave-scaled soldiers and stronger raids — implemented, awaiting playtest.**
+   Scale recruit HP and movement speed with departure wave, with matching previews
+   and frozen flight stats. Keep damage stays unchanged. First tuning pass reduces
+   tower base damage 20% and raises neutral HP 25%; full-match balance is unverified.
+5. **Distinct sent-unit effects — implemented, awaiting visual playtest.** All eight
+   recruits have explicit effects. Archer intercepts projectiles; Monk heals 7% of
+   scaled max HP. Saved state and shared simulation own all abilities. See below.
+6. **Building windows and phase clarity.** Decide whether building/upgrading/selling
+   should be allowed during combat. Current rule remains preparation-only. Explain
+   when construction unlocks, when a wave ends, and why players are waiting; combat
+   duration is enemy-clearance based, not a fixed countdown.
+7. **Wave-20 endgame.** Decide between lethal escalating waves/sudden death and a
+   finite result based on remaining HP, damage or economy, with explicit ties.
+   Current campaigns loop; this feedback does not yet select a replacement win rule.
+8. **Balance simulations.** Add deterministic, seeded full-match simulations across
+   biomes, routes, tower builds and raid compositions. Report duration, elimination
+   wave, survivors, leaks and economic/raid efficiency; compare candidate tuning.
+   Automated execution remains opt-in and supplements human playtesting.
+9. **First load and menu loading — implemented, awaiting manual verification.**
+   Show immediate startup feedback, load Phaser/battlefield assets on Join, show
+   actual artwork progress and distinct connection/provisioning states, and offer
+   recovery on failure. Reuse the engine/textures across worlds. Serve a smaller
+   lossless WebP menu logo and show fallback text while fonts load. CDN changes
+   and selective per-campaign asset loading remain future measurement-driven work.
+
+User moved implementation to priority 9 while manually playtesting recruits.
+Initial findings: Archer interception and Monk healing were not noticeable; the
+shield circle looked poor. Presentation revisions are implemented pending another
+playtest. See [Unit playtest](docs/UNIT-PLAYTEST.md) for observations and follow-up.
+
+### Recruited-unit effects — implemented, tuning provisional
+
+Starting values below are playtest hypotheses. Effects apply only to landed
+recruits. Each unit keeps moving; these do not reintroduce melee attack damage.
+
+| Unit      | Effect                                                                                                                                                   | Counterplay                                                                                       |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Warrior   | **Shield:** arrive with a shield worth 25% of scaled max HP; no regeneration.                                                                            | Sustained fire exhausts the shield.                                                               |
+| Archer    | **Covering fire:** intercept one tower projectile every 5 simulation seconds for itself or a same-sender recruit within 1.5 tiles. Ready on landing.     | Multiple shots exhaust interception; chain jumps and existing burns are unaffected.               |
+| Lancer    | **Steadfast:** halve slow strength and freeze duration on this unit.                                                                                     | Direct damage remains fully effective.                                                            |
+| Monk      | **Mend:** every 3 seconds heal up to three nearby wounded recruits from the same sender for 7% of each target's max HP, within 1.5 tiles; excludes self. | Burst damage and isolating the support. Each target receives at most one Monk heal per 3 seconds. |
+| Berserker | **Frenzy:** move 35% faster while below half HP.                                                                                                         | Burst through the threshold; healing above half HP removes frenzy.                                |
+| Horseman  | **Charge:** move 40% faster for the first 3 seconds after landing.                                                                                       | Defense deeper along the route; normal slows still apply.                                         |
+| King      | **Royal guard:** other recruits from the same sender within 1.5 tiles take 15% less damage. Kings cannot receive this aura; strongest aura only.         | Spread the group, eliminate escorts, or use burst damage.                                         |
+| Swordsman | **Evasion:** take 40% less damage from splash hits when not the primary target.                                                                          | Single-target towers and direct splash targeting. Burns and chain hits retain normal damage.      |
+
+Explicit serializable definitions live in `shared/config/recruit-effects.ts` and
+runtime state in optional Fighter ability fields. Old landed fighters retain their
+behavior; newly landed recruits gain abilities, including passengers in older
+flights. Shield HP, cooldowns, per-target healing lock, charge and cast timers persist.
+Neutral enemies never gain abilities. Support only applies to newly landed recruits
+from the same sender. Healers select lowest HP fraction then ID; casters and archers
+resolve in stable ID order. Frozen healers/archers cannot activate their abilities.
+
+Damage reduction precedes shield absorption and HP removal. Statistics credit HP
+actually removed, excluding shield absorption; kill/bounty accounting stays single.
+Swordsman uses explicit collateral-hit context. Auras use live positions; duplicate
+Kings cannot stack. Archer interception removes the whole projectile, including its
+splash, burn/freeze and future chain. Already launched chain jumps cannot be intercepted.
+All clocks use fixed simulation steps, preserving speed-up and save behavior.
+
+Monk presentation reuses the library's faction-colored Heal and Heal_Effect sheets
+(2112×192; eleven 192px frames). Cast pose plays on the Monk and the heal overlay
+follows each recipient. Reduced motion shows a static pose/effect. Archer uses the
+existing arrow art and an interception spark; shields, royal guard and speed bonuses
+have lightweight indicators. English/German/Spanish effect text appears in recruitment
+comparisons and the field guide. Visual readability and final balance need playtesting.
+
+### First implementation handoff
+
+Shared simulation now defers island completion to the world round barrier, keeping
+income and draft availability synchronized. Legacy snapshots whose islands already
+finished are not rewarded twice. Frontier previews, manual placement and automatic
+drafting all use the same new road-contact rejection. Added regression cases for
+staggered clears, pending flights, save restoration, single income awards and a
+loop-closing route with an ordinary turn still available.
+
+Authored files formatted. Tests, lint, typechecks, builds and browser checks were
+not run; manual verification remains pending. No publish/deployment or bindings
+changes. Existing deployed worlds need an authorized module publish to receive
+these shared-rule changes. Offer `bun run test:server` alongside focused domain
+checks when the user wants automated verification.
+
 ## Milestones
 
 ### M1 — config-driven playable foundation (implemented)
@@ -729,3 +837,290 @@ verification or deployment run for this slice. Manually check all eight units,
 repeated purchases after acknowledgement, full flights and return, insufficient
 meat, opponent elimination, narrow landscape scrolling and expanded stat comparison.
 Existing Android/Play artifacts predate this change and need an authorized rebuild.
+
+### 2026-11-24 — clarified synchronized recruitment
+
+User clarified that synchronization concerns airship departures: purchased units
+wait beside the castle during defense and depart with the next wave. Added saved
+per-seat staging, mixed-unit flight manifests, authoritative capacity reservations
+and next-wave dispatch. Three ships × ten passengers is the provisional balance.
+Units paid for but targeting an eliminated island refund at departure; dead
+captains do not dispatch. Sent statistics count departure, meat spending counts
+purchase net of refunds. Staging does not fight or block wave completion.
+
+The castle-side staging pad reuses loaded faction unit/airship art, shows three
+passenger rows with target seat numbers, and opens recruitment when tapped on the
+owned island. Recruitment status and capacity explain next-wave departure in all
+three locales. Existing in-flight and independent-world saves remain readable.
+COMs can recruit for the next wave while their current airships are still flying.
+
+Added unrun regressions for staging during combat, serialization, mixed manifests,
+10/10/10 packing, overflow rejection, target retention/refunds and COM purchasing.
+Formatted authored files; no automated checks, build, browser playtest or publish
+performed. Existing deployed worlds require an authorized module update; no
+reducer schema change or binding regeneration is needed. Manual playtest should
+check staging readability, tap-to-recruit, wave-start pickup, mixed landings and
+target elimination. `bun run test:server` remains available with user approval.
+
+### 2026-11-24 — combat speed-up voting
+
+Added configurable `speedUpDelaySeconds` (30) and `maxCombatSpeed` (4). Human
+captains can opt in or withdraw through the existing wave button after the delay;
+its countdown, current multiplier and vote count are localized in English, German
+and Spanish, including the compact mobile HUD. Spectators, defeated captains and
+COM identities cannot vote. Each surviving human contributes an equal fraction of
+the 1×–4× range. COMs follow without adding votes. Disconnection does not silently
+change consent or the denominator; reconnect restores the saved vote. A disconnected
+non-voter can therefore prevent unanimous 4× until reconnecting or elimination.
+
+The scheduler now calls shared `advanceWorld`, which advances COMs and combat in
+fixed-size steps with persisted fractional credit. Airships, landings, towers,
+projectiles, statuses and COM timers share the acceleration. The unlock delay and
+survival statistic use unaccelerated scheduler time; control-duration statistics
+remain simulation seconds. Combat credit is discarded at phase transitions, so
+planning time and next-wave dispatch are not skipped. Vote/delay fields are optional
+for old saves and reset with each new round; independent worlds stay at 1×.
+Flight interpolation uses the replicated speed for its bounded presentation prediction.
+
+Added unrun regressions for delay/authorization, duplicate/stale votes, withdrawal,
+elimination, fractional stepping and save continuity, COM/flight equivalence at 4×,
+real survival time and planning boundaries. Authored files formatted. No lint,
+typechecks, tests, builds or browser checks run, and no module publish or deployment.
+The reducer payload/schema is unchanged, so generated bindings were not edited.
+Existing worlds need an authorized module update as well as the frontend.
+Manual playtest: wait 30 seconds in combat, vote from separate captains, withdraw,
+reconnect, and confirm the next draft keeps its full timer. Optional automated
+verification, including `bun run test:server`, requires user approval.
+
+### 2026-11-24 — local manual playtest startup
+
+User authorized starting the local playtest stack. Started persistent SpacetimeDB
+on 127.0.0.1:3106, Vite on 127.0.0.1:5175 and the local provisioner. Published the
+current coordinator and game modules to the four directory-listed local worlds
+(21 Neu, 25 NewWold, 24 Harbor UX review, 23 big), preserving saves. Required module
+builds/publishes succeeded; no standalone tests, lint/typechecks or browser checks
+were run. New worlds created through the running provisioner use current source.
+No production changes. Create a fresh session with COMs for the complete new flow;
+speed voting unlocks after 30 seconds of combat.
+
+### 2026-11-24 — individual waiting formation
+
+User clarified that recruitment controls are already fine; only the waiting army
+needs reworking. Kept the roster, purchase interaction and opponent selection.
+Replaced the tiny ship-row display with an extra terrain island showing each paid
+unit individually at battlefield scale, in five columns and six rows (ten places
+per ship). Added ground shadows and empty muster positions. Reused existing loaded
+faction sprites and biome colors; no new assets or spritesheet loaders.
+
+The presentation area sits clear of discovered terrain, joins island/world camera
+framing and becomes the departure point for staged airships. Tapping it still opens
+the existing recruit panel. Gameplay, saves and authoritative dispatch are unchanged.
+Authored files formatted; no tests, lint, typecheck, build or browser verification
+run. No server publish required. Refresh the running local frontend for manual
+playtesting; check 1/10/30 troops, mixed units, expansion framing and wave departure.
+
+### 2026-11-24 — castle-side barracks yard and real idles
+
+User requested real idle animation and a closer, more engaging waiting area.
+Located and measured all 32 shared-library soldier idle strips (eight recruits ×
+four factions), inspected the blue strips and existing barracks art, and copied
+source PNGs unchanged. Added explicit idle-sheet config, ground anchors, six-fps
+playback with staggered starting frames and reduced-motion still poses.
+
+Compacted the waiting ground, reduced its separation from the castle by 50 pixels,
+and added a wooden bridge, faction barracks, crates and a gently bobbing moored
+airship. Existing terrain-clearance and camera framing remain; recruitment and
+server dispatch rules are unchanged. Authored files formatted. No lint, tests,
+typechecks, builds or browser verification run; no server publish. Refresh the
+local page to load idle textures. Playtest full formations, large unit alignment,
+all biomes, mobile framing, reduced motion and departure from the barracks yard.
+
+### 2026-11-24 — simplify waiting-area decoration
+
+Removed the barracks, bridge, supply crates, paving apron, dock planks and mooring
+posts at the user's request. Kept the waiting airship, individual idle-animated
+troops and closer terrain area. Removed unused decoration config. Formatted authored
+files; no automated checks, browser verification or server publish. Refresh the
+local frontend to playtest the simplified presentation.
+
+### 2026-11-24 — fixed recruitment edges replace the separate island
+
+User chose an extra row and column on the starting island instead of a movable
+recruitment island. Added eleven visually distinct, reserved cells on x=3 / y=3
+(the two front-facing edges). The original 25 gameplay cells and road stay intact;
+reserved cells add no economy, build land or draft progress. Shared build validation,
+frontier growth and COM placement respect them. Existing saved roads/buildings and
+special terrain take precedence for compatibility; a fresh session has all eleven.
+
+Recruited soldiers now display one idle sprite per type with a ×count badge in a
+stable roster slot. Counts combine targets visually only: paid purchases, selected
+opponents, three ten-unit airships and next-wave dispatch remain unchanged. Removed
+the floating-island renderer, relocation logic and extra camera area. Camera framing
+uses the fixed edge tiles; the waiting airship sits off the front corner. Existing
+recruitment controls remain. On crowded legacy edges, excess type badges share the
+remaining cells rather than deleting saved terrain or hiding paid units.
+
+Added unrun regressions for eleven-cell geometry, build rejection including legacy
+meadow, frontier exclusion, occupied-save preservation and target-preserving stack
+counts. Authored files formatted. Automated checks and browser playtesting remain
+pending approval; `bun run test:server` is available for authority verification.
+
+Local playtest handoff: published the updated game module to TEstWelt
+(`tile-td-c200a493d5b5-27`) without resetting its save. The required module build
+succeeded. Initial sandboxed upload crashed in macOS network configuration; the
+approved elevated retry published successfully. Other existing local worlds were
+not republished in this follow-up; newly provisioned sessions use current source.
+No standalone tests, lint/typechecks or browser verification run; no production
+changes. Refresh TEstWelt or create a fresh session for the complete eleven slots.
+
+### 2026-11-24 — raid scaling, survivability and ability proposals
+
+Added shared departure-wave HP/speed scaling and flight snapshots, with corresponding
+recruit comparisons and field-guide/wave previews. HP multipliers are 1.25 at wave 1,
+6.59375 at wave 10 and 18.46875 at wave 20 before rounding. Speed starts at +15%
+and its additional wave bonus caps at 75%. Keep damage, prices and bounty are unchanged.
+Tower base damage drops 20%; neutral HP rises 25%. Removed obsolete unit attack
+stats from the guide while retaining tower combat stats. Added regression cases but
+have not run them. This balance patch has not been published to an existing world.
+
+Recorded eight distinct recruit effects above at the user's request. These are
+proposals, not implemented abilities; numerical tuning and implementation order
+remain open to playtest feedback. Authored files formatted; no automated checks or
+browser verification run. `bun run test:server` remains available with approval.
+
+### 2026-11-24 — eight recruit abilities and existing Monk heal art
+
+Implemented all eight effects in the shared authoritative simulation, including the
+accepted Archer interception replacement and Monk healing increase to 7%. Ability
+state initializes on landing, persists through saves and respects sender ownership.
+Existing landed fighters stay unchanged. Fixed-step clocks drive all effects; a
+bounded event history bridges presentation snapshots. Added shield/guard/speed
+indicators, arrow interception, and English/German/Spanish comparison/guide text.
+
+After the user asked about Monk art, replaced the initial drawn heal marker with
+the existing faction Heal and Heal_Effect sheets. Measured all variants at 2112×192
+and inspected the Blue sheets: eleven 192px frames, no spacing. Copied eight files
+unchanged into public/art/factions/*/abilities. The caster uses its heal pose and
+the recipient overlay follows its sprite; reduced motion uses static frames.
+
+With explicit approval, all three TypeScript targets and 104 focused domain/world/
+magic/statistics/localization tests passed. Extended the speed equivalence case to
+include all eight abilities and reran its 43-test world suite successfully. Fixed
+two old expectations for tower base damage and staged departure statistics. The
+server suite initially lacked its default server; isolated databases were published
+on local port 3106. Adjusted the COM wait for synchronized departures and asserted
+that server-landed troops contain ability state. All three server tests passed on
+`tile-td-effects-test-20261124-b`. The earlier test database is
+`tile-td-effects-test-20261124`; neither is a player's world. Extracted shared geometry
+to avoid new circular imports. No schema/binding changes, lint or browser verification.
+Visual readability, formation synergies and full-match balance still need playtesting.
+
+Local rollout: published with `--delete-data=never` to the previously used database
+name `tile-td-c200a493d5b5-27`; CLI reported creation rather than an existing-world
+update. Coordinator inspection confirmed the former TEstWelt session was no longer
+listed. Registered the fresh database as **Recruit effects playtest** through the
+local coordinator. Other listed sessions were not modified. Reload localhost:5175
+to load the new Monk assets and select this fresh entry. Production untouched.
+
+### 2026-11-24 — resume unit manual playtest
+
+User chose to prepare the unit playtest before continuing the roadmap. Restarted
+the persistent local server on port 3106, Vite on port 5175 and the local
+provisioner. The coordinator still lists **Recruit effects playtest**
+(`tile-td-c200a493d5b5-27`) as ready; its world table is empty, so the first join
+starts a fresh lobby. No save reset or module republish was needed.
+
+Added `docs/UNIT-PLAYTEST.md` with staging/departure, ability feedback, mixed-army
+and reconnect observations. Gameplay and provisional tuning are unchanged. No new
+tests, lint, typechecks, production build or browser verification ran. The prior
+session's automated results remain recorded above; manual verification is still
+pending. Production untouched.
+
+### 2026-11-24 — first-load feedback and recruit visual follow-up
+
+Split startup into a small entry, the harbor menu and a dynamically imported game
+runtime. Phaser and battlefield textures start loading on Join; the world connection
+starts after scene and UI initialization, so the player cannot enter combat behind
+an unfinished asset load. Engine/textures persist across world switches. A plain
+HTML/CSS startup indicator appears before JavaScript/assets; menu indicators distinguish
+account/session connection, world provisioning, artwork progress and world connection.
+Asset progress reflects file completion, not a guessed timer or byte percentage.
+Missing assets block entry with Reload; initial connections time out after 30 seconds,
+individual asset requests after 30 seconds, and overall runtime preparation after
+120 seconds. English/German/Spanish copy and reduced-motion indicators are included.
+
+Converted the 1774×887 RGBA menu logo to lossless WebP (1,572,516 bytes) while keeping
+the original PNG. Added intrinsic dimensions and asynchronous decoding; fonts use
+swap. No CDN configuration or production deployment changed. Actual cold-load times
+and browser interaction still need measurement/manual verification.
+
+User reported not noticing Archer shots or Monk heals and requested a blue shield
+health bar. Replaced the shield ellipse/thin line with a framed blue bar above HP.
+Interception has a larger arrow, 280ms flight, trail and 650ms impact feedback; lifted
+impact placement makes self-cover visible. Monk effects are larger, last 1100ms,
+show the source/recipient link and a following green cross. Observed cast poses hold
+for at least 900ms of presentation time. Ability rules, saved events, balance and
+server modules are unchanged; only the client needs refreshing. These visual changes
+await another playtest and do not prove the original effects were firing correctly.
+
+Authored files formatted. With user approval, all three TypeScript targets, ten
+localization tests and the production Vite build passed. Output separates the
+1,562.21 kB game runtime (365.55 kB gzip) from the menu; Vite still reports its
+large-chunk warning. No browser verification, server tests or publish ran.
+
+### 2026-11-24 — continuous airship departures and unit sizing
+
+User reported that flights appeared out of a stationary decorative ship. Replaced
+that decoration with three persistent ships in separate berths beside the castle's
+front edge. Each departure reuses a parked container at its actual current position;
+unused berths stay occupied. Takeoff eases upward over 800 presentation milliseconds,
+then follows authoritative flight progress. Completed flights return visually over
+1800ms; this does not reserve transport capacity or change server arrival timing.
+Existing flights seen on first connection render at their current progress. Fleet
+cleanup handles world switches, elimination and results. Reduced motion removes
+decorative bob/lift and snaps visual returns home.
+
+User also requested natural soldier proportions and clearly larger late enemies.
+Measured movement frame/alpha bounds for all 40 units plus six legacy definitions,
+and inspected a source-frame contact sheet. Every actor had used an 88px square
+display size; this shrank the padded 320px Lancer/Horseman/Swordsman bodies relative
+to 192px soldiers. Added uniform pixel scales and ground/top anchors in
+`shared/config/unit-sprites.ts`. Golems, dragons and selected heavy monsters now
+have explicit larger silhouettes. Staging uses the same pixel scale; HP/shield bars
+and burn badges clear the taller silhouettes. Combat rules and source art are unchanged.
+
+With user authorization, all three TypeScript targets passed and Playwright captured
+before/after lineups plus in-game unit/airship views using a disposable local fixture.
+The fixture imports the real renderer but does not connect to or modify saved worlds.
+The two-ship departure check confirms both ships reuse parked sprites, one ship stays
+parked, and the same containers return afterward; no page errors in that sequence.
+Screenshots and fixture scripts live in ignored `.local/visuals/`. These checks cover
+presentation, not a full campaign or multiplayer authority. No module publish needed
+or performed. Authored files formatted; manual preference/balance feedback remains open.
+
+### 2026-11-24 — quieter castle names and larger lists
+
+Removed persistent island-name banners from the battlefield. Hovering a castle
+shows its captain name; clicking/tapping pins it until dismissal, navigation or
+camera movement. Player colors and the roster retain identification. A local
+Playwright fixture verified hover, leave, click, Escape and drag dismissal.
+
+The 16-player roster now has edge fades, a clipped following row, a thin scrollbar
+and conditional up/down controls instead of explanatory text. Controls have
+localized accessible names, respect reduced motion and stay inside the open mobile
+menu. Roster updates preserve scroll position and keyboard focus. Small rosters
+hide the overflow controls. Mobile keeps the existing two-column roster.
+
+World discovery uses five entries per page with numbered pages and previous/next
+controls, hiding pagination for a single page and clamping when worlds disappear.
+The world list no longer has a nested scrollbar; short screens scroll the menu.
+The first eight-entry preview still overflowed, so the final page size is five.
+English, German and Spanish accessible labels are included.
+
+Approved checks: all three TypeScript targets and ten localization tests passed.
+Playwright checked 16 players and 24 synthetic worlds on desktop and mobile,
+including roster scroll retention, mobile menu persistence, page navigation and
+list shrinkage; no page errors. Screenshots are in ignored `.local/visuals/`.
+The production build also passed, with the existing deferred Phaser chunk-size
+warning. These are real UI components with disposable client fixtures, not a
+multiplayer or full-campaign test. No server changes or deployment were needed.

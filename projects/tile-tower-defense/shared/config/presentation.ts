@@ -124,3 +124,27 @@ export const highlandsScenery = {
     { x: 0.38, y: 1.02, width: 1.6, depth: -920, parallax: 0.14, zoomPower: 0.22, alpha: 0.85 },
   ],
 } as const;
+
+/** Idle sprites and badges for the fixed recruitment edges. */
+export const stagingPresentation = {
+  unitSize: 88,
+  groundOffset: 9,
+  idleFramesPerSecond: 6,
+} as const;
+
+/** The three parked ships become the departing fleet; offsets are screen-space pixels. */
+export const airshipPresentation = {
+  size: 96,
+  berthSpacing: 108,
+  berthOffsetY: 45,
+  takeoffMilliseconds: 800,
+  takeoffLift: 28,
+  returnMilliseconds: 1800,
+} as const;
+
+/** Presentation milliseconds stay readable even when combat is accelerated. */
+export const recruitEffectPresentation = {
+  shield: { width: 36, height: 5, color: 0x63baff, highlight: 0xb5e5ff, background: 0x193b59 },
+  heal: { size: 112, milliseconds: 1100, castMilliseconds: 900, color: 0x84f4a5 },
+  intercept: { arrowWidth: 36, flightMilliseconds: 280, flashMilliseconds: 650, color: 0xffe7a0 },
+} as const;

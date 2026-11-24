@@ -1,3 +1,6 @@
+import { distance } from './geometry';
+export { distance, position } from './geometry';
+import { isRecruitmentCell } from './recruitment';
 import { campaignWaves, type CampaignId } from '../config/campaigns';
 import { freshStatistics, statistics, towerStatistics } from './statistics';
 import { pathFor, pathExtensions, extensionAt, extensionLand, applyExtension } from './paths';
@@ -8,7 +11,7 @@ import { draftOffers } from './drafting';
 import { balance, road, towerDef, treeDef, unitDef, tileDef, type TileId } from '../config';
 import type { Command, Point, State, Tower } from './model';
 export const sameCell = (a: Point, b: Point) => a.x === b.x && a.y === b.y;
-export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+
 export const onRoad = (p: Point, state?: State) => pathFor(state).some((v) => sameCell(p, v));
 export function fresh(expanding = false, campaign?: CampaignId): State {
   const land: State['tiles'] = [];
@@ -40,14 +43,6 @@ export function fresh(expanding = false, campaign?: CampaignId): State {
     projectiles: [],
     impacts: [],
   };
-}
-export function position(progress: number, state?: State): Point {
-  const road = pathFor(state);
-  const i = Math.min(road.length - 1, Math.max(0, Math.floor(progress))),
-    a = road[i],
-    b = road[Math.min(i + 1, road.length - 1)],
-    f = Math.max(0, progress - i);
-  return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
 }
 export function effectiveStats(
   tower: Pick<Tower, 'kind' | 'ranks'> & Partial<Point>,
@@ -245,6 +240,7 @@ export function command(current: State, action: Command): State {
       const def = towerDef(action.kind),
         tile = s.tiles.find((t) => sameCell(t, action));
       if (
+        isRecruitmentCell(s, action) ||
         !tile ||
         !tileDef(tile.kind).buildable ||
         onRoad(tile, s) ||

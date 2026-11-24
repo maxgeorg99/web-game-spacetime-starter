@@ -1,11 +1,13 @@
 @font-face {
   font-family: Fira;
   src: url('/art/FiraSans-Regular.ttf');
+  font-display: swap;
 }
 @font-face {
   font-family: Fira;
   src: url('/art/FiraSans-Bold.ttf');
   font-weight: 700;
+  font-display: swap;
 }
 :root {
   font-family: Fira, sans-serif;
@@ -1130,9 +1132,6 @@ body[data-screen='game'] .harbor-airship {
 #session-list {
   display: grid;
   gap: 8px;
-  max-height: min(46vh, 440px);
-  overflow: auto;
-  scrollbar-color: #8ca395 #334f4c;
 }
 .session-row {
   display: flex;
@@ -1197,6 +1196,40 @@ body[data-screen='game'] .harbor-airship {
   flex-wrap: wrap;
   gap: 8px;
 }
+.is-loading::before {
+  content: '';
+  display: inline-block;
+  width: 0.85em;
+  height: 0.85em;
+  margin-right: 0.55em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -0.1em;
+  animation: loading-spin 0.9s linear infinite;
+}
+.world-load-meter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+#world-load-progress {
+  width: 100%;
+  height: 8px;
+  accent-color: #edd08d;
+}
+.loading-reload {
+  display: inline-block;
+  color: #ffe3a2;
+  padding: 12px 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-loading::before {
+    animation: none;
+  }
+}
 @media (max-width: 900px) {
   .session-panel {
     gap: 20px;
@@ -1259,9 +1292,6 @@ body[data-screen='game'] .harbor-airship {
   }
   #menu-status {
     font-size: 11px;
-  }
-  #session-list {
-    max-height: 40vh;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2249,8 +2279,92 @@ details[open] > .disclosure-summary::after {
 
 .world-navigation {
   max-height: min(55vh, 620px);
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.roster-viewport {
+  position: relative;
+  min-height: 0;
+}
+#world-roster {
+  display: grid;
+  gap: 6px;
+  max-height: min(36vh, 320px);
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #758b71 #c6d3d650;
+}
+#world-roster:focus-visible {
+  outline: 2px solid #708775;
+  outline-offset: 3px;
+}
+.roster-viewport::before,
+.roster-viewport::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 22px;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+}
+.roster-viewport::before {
+  top: 0;
+  background: linear-gradient(#c6d3d6, transparent);
+}
+.roster-viewport::after {
+  bottom: 0;
+  background: linear-gradient(transparent, #c6d3d6);
+}
+.has-above .roster-viewport::before,
+.has-below .roster-viewport::after {
+  opacity: 1;
+}
+.world-navigation .roster-scroll {
+  width: 100%;
+  min-height: 26px;
+  justify-content: center;
+  padding: 0 8px;
+  font-size: 23px;
+  line-height: 1;
+  border-bottom-width: 1px;
+  background: #f8f6e9d9;
+}
+.session-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-top: 14px;
+}
+.session-pagination button {
+  min-width: 38px;
+  padding: 7px 10px;
+  background: transparent;
+  color: #e5e9da;
+  border: 1px solid transparent;
+}
+.session-pagination button[aria-current='page'] {
+  background: #edd08d;
+  color: #3f4939;
+  border-color: #c0a46e;
+}
+.session-pagination button:hover:not(:disabled) {
+  color: #354c46;
+}
+@media (pointer: coarse) {
+  .world-navigation .roster-scroll {
+    min-height: 44px;
+  }
+  .session-pagination button {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 #capacity-picker {

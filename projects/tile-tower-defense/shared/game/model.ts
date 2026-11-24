@@ -22,6 +22,16 @@ export interface Tower extends Point {
   spent: number;
 }
 export interface Fighter {
+  ability?: {
+    cast?: number;
+    version: 1;
+    cooldown: number;
+    healLock: number;
+    shield: number;
+    charge: number;
+  };
+  /** Departure-frozen expedition stats; old and neutral fighters use unit config. */
+  raidSpeed?: number;
   chill?: { source?: DamageSource; remaining: number; strength: number };
   freeze?: number;
   freezeSource?: DamageSource;
@@ -85,6 +95,13 @@ export interface Impact extends Point {
   ally: boolean;
 }
 export interface State {
+  recruitEvents?: (Point & {
+    id: number;
+    kind: 'heal' | 'intercept';
+    target?: number;
+    from?: Point;
+    remaining: number;
+  })[];
   /** Missing on original saves; resolves to Sky Islands. */
   campaign?: CampaignId;
   /** Confirmed kill positions, retained across ticks; IDs are unique within one run. */

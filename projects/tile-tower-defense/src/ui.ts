@@ -1,3 +1,5 @@
+import { neutralWaveHealth, recruitDepartureWave } from '../shared/game/unit-balance';
+import { combatSpeed } from '../shared/game/speed';
 import { MobileLayout, compactLayout } from './mobile-layout';
 import { t, th, escapeHtml } from './i18n';
 import { wavesFor, unitDef } from './i18n/content';
@@ -51,6 +53,16 @@ export class UI {
     store.subscribe(() => this.render());
     button('start').onclick = () => {
       if (store.world?.round) {
+        if (store.world.round.phase === 'combat') {
+          const speed = combatSpeed(store.world);
+          if (speed.available && store.ownSlot !== null) {
+            void store.send({
+              type: 'speed-vote',
+              count: speed.voters.includes(store.ownSlot) ? 0 : 1,
+            });
+          }
+          return;
+        }
         void store.send({ type: 'begin' });
         return;
       }
@@ -108,7 +120,9 @@ export class UI {
     });
     const dialog = element('catalog') as HTMLDialogElement;
     button('catalog-open').onclick = () => {
-      element('catalog-content').innerHTML = catalogContent(store.state.campaign);
+      const seat = store.world?.seats.find((seat) => seat.slot === store.ownSlot);
+      const wave = store.world?.round && seat ? recruitDepartureWave(store.world, seat) : 1;
+      element('catalog-content').innerHTML = catalogContent(store.state.campaign, wave);
       dialog.showModal();
     };
     button('catalog-close').onclick = () => dialog.close();
@@ -181,6 +195,7 @@ export class UI {
       this.tab = 'build';
     }
     const state = this.store.state;
+    const speed = this.store.world ? combatSpeed(this.store.world) : undefined;
     document.body.classList.toggle('placement-active', !!(this.buildKind || this.draftKind));
     element('connection').textContent = this.store.status;
     element('notice').textContent = this.store.error;
@@ -204,6 +219,12 @@ export class UI {
 
     // Combat positions change at 10 Hz, but controls only redraw when their inputs change.
     const signature = JSON.stringify([
+      speed && [
+        speed.multiplier,
+        Math.ceil(speed.remaining - 0.000001),
+        speed.voters,
+        speed.eligible,
+      ],
       state.campaign,
       state.phase,
       state.wave,
@@ -250,11 +271,13 @@ export class UI {
         const unit = unitDef(group.unit);
         return `
         <div class="wave-unit">${avatar(unit)}
-          <span><b>${group.count} × ${escapeHtml(unit.name)}</b><small class="wave-stat-row">${stat('health', `${Math.round(unit.health * wave.healthMultiplier)} HP`)} ${stat('leak', `${unit.leak} DMG`)} ${combatTypes({ defenseType: unit.defenseType })}</small></span>
+          <span><b>${group.count} × ${escapeHtml(unit.name)}</b><small class="wave-stat-row">${stat('health', `${neutralWaveHealth(unit.id, wave.healthMultiplier)} HP`)} ${stat('leak', `${unit.leak} DMG`)} ${combatTypes({ defenseType: unit.defenseType })}</small></span>
         </div>
       `;
       })
       .join('');
+    button('start').removeAttribute('aria-pressed');
+    button('start').removeAttribute('title');
     button('start').disabled = locked || !['prepare', 'won', 'lost'].includes(state.phase);
     button('start').textContent = ended
       ? t('wave.restart')
@@ -285,6 +308,23 @@ export class UI {
       element('phase').textContent = label;
       button('start').textContent = round.phase === 'lobby' && host ? t('match.begin') : label;
       button('start').disabled = locked || round.phase !== 'lobby' || !host || seats.length < 2;
+      if (round.phase === 'combat' && speed) {
+        const voted = speed.voters.includes(this.store.ownSlot ?? -1);
+        const values = {
+          speed: Number(speed.multiplier.toFixed(2)),
+          votes: speed.voters.length,
+          players: speed.eligible,
+          seconds: Math.max(0, Math.ceil(speed.remaining - 0.000001)),
+        };
+        element('phase').textContent = `${label} · ${values.speed}×`;
+        button('start').textContent = t(
+          !speed.available ? 'speed.wait' : voted ? 'speed.voted' : 'speed.vote',
+          values,
+        );
+        button('start').disabled = locked || state.phase === 'lost' || !speed.available;
+        button('start').setAttribute('aria-pressed', String(voted));
+        button('start').title = t('speed.help', values);
+      }
     }
 
     const hints = {

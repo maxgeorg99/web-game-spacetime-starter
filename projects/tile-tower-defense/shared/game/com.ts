@@ -1,3 +1,4 @@
+import { isRecruitmentCell } from './recruitment';
 import { campaignWaves } from '../config/campaigns';
 import { balance, towers, tileDef, treeDef } from '../config';
 import { recruitableUnits } from '../config/bevy-units';
@@ -13,7 +14,13 @@ import {
   sameCell,
   upgradeFailure,
 } from './rules';
-import { worldCommand, type WorldAction, type WorldSeat, type WorldState } from './world';
+import {
+  stagingCapacity,
+  worldCommand,
+  type WorldAction,
+  type WorldSeat,
+  type WorldState,
+} from './world';
 
 /** Integer-only mixing; the saved seed is the sole source of variation. No Math.random. */
 export function nextComSeed(seed: number): number {
@@ -71,8 +78,9 @@ export function chooseComAction(world: WorldState, seat: WorldSeat): WorldAction
       return;
     }
     if (
+      !world.round &&
       world.flights.filter((flight) => flight.from === seat.slot).length >=
-      worldBalance.maxFlightsPerCaptain
+        worldBalance.maxFlightsPerCaptain
     ) {
       return;
     }
@@ -91,12 +99,13 @@ export function chooseComAction(world: WorldState, seat: WorldSeat): WorldAction
       return;
     }
     const choices = opponents.map((opponent) => {
-      const capacity =
-        worldBalance.maxIncomingUnits -
-        opponent.state.enemies.length -
-        world.flights
-          .filter((flight) => flight.to === opponent.slot)
-          .reduce((sum, flight) => sum + flight.remaining, 0);
+      const capacity = world.round
+        ? stagingCapacity(world, seat, opponent.slot)
+        : worldBalance.maxIncomingUnits -
+          opponent.state.enemies.length -
+          world.flights
+            .filter((flight) => flight.to === opponent.slot)
+            .reduce((sum, flight) => sum + flight.remaining, 0);
       const batch = Math.max(1, profile.raidPassengers - Math.floor(roll(seed, 99) * 2));
       const count = Math.min(
         batch,
@@ -145,6 +154,7 @@ export function chooseComAction(world: WorldState, seat: WorldSeat): WorldAction
       const cells = s.tiles.filter(
         (tile) =>
           tileDef(tile.kind).buildable &&
+          !isRecruitmentCell(s, tile) &&
           !onRoad(tile, s) &&
           !s.towers.some((tower) => sameCell(tile, tower)),
       );

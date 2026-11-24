@@ -1,3 +1,4 @@
+import { recruitmentCells, isRecruitmentCell } from '../shared/game/recruitment';
 import { expect, test } from 'bun:test';
 import { expansionBalance } from '../shared/config/expansion';
 import { road } from '../shared/config';
@@ -174,4 +175,75 @@ test('enemies do not leak at the old route length after expansion', () => {
   step(state, true, false);
   expect(state.lives).toBeLessThan(lives);
   expect(state.enemies).toHaveLength(0);
+});
+
+test('frontier rejects edge contact that would close a road loop', () => {
+  const state = drafted();
+  state.path = [
+    { x: 0, y: 0 },
+    { x: -1, y: 0 },
+    { x: -1, y: 1 },
+    { x: -1, y: 2 },
+    { x: -1, y: 3 },
+    { x: 0, y: 3 },
+    { x: 1, y: 3 },
+    { x: 2, y: 3 },
+    { x: 3, y: 3 },
+    { x: 3, y: 2 },
+    { x: 3, y: 1 },
+  ];
+  state.tiles = state.path.map((p) => ({ ...p, kind: 'meadow' }));
+  expect(pathExtensions(state).some((option) => sameCell(option.entrance, { x: 3, y: 0 }))).toBe(
+    false,
+  );
+  expect(() => command(state, { type: 'expand', kind: 'meadow', x: 3, y: 0 })).toThrow();
+  expect(pathExtensions(state).some((option) => sameCell(option.entrance, { x: 0, y: -3 }))).toBe(
+    true,
+  );
+});
+
+test('starting recruitment edges add eleven fixed cells with no tower or route placement', () => {
+  const state = fresh(true);
+  const cells = recruitmentCells(state);
+  expect(cells).toHaveLength(11);
+  expect(new Set([...state.tiles, ...cells].map((cell) => `${cell.x},${cell.y}`)).size).toBe(36);
+  expect(cells.every((cell) => cell.x === 3 || cell.y === 3)).toBe(true);
+  for (const cell of cells) {
+    expect(() => command(state, { type: 'build', kind: 'watchtower', ...cell })).toThrow(
+      'buildable',
+    );
+  }
+  // Legacy meadow cannot bypass the reserved strip's authoritative build guard.
+  state.tiles.push({ x: 3, y: 0, kind: 'meadow' });
+  expect(() => command(state, { type: 'build', kind: 'watchtower', x: 3, y: 0 })).toThrow(
+    'buildable',
+  );
+  // A straight frontier would enter the new row; this choice must be absent.
+  state.path = [
+    { x: 0, y: 2 },
+    { x: 0, y: 1 },
+    { x: 0, y: 0 },
+  ];
+  expect(
+    pathExtensions(state).some((option) => option.entrance.x === 0 && option.entrance.y === 5),
+  ).toBe(false);
+  for (const option of pathExtensions(state)) {
+    expect([...option.path, ...option.land].some((cell) => isRecruitmentCell(state, cell))).toBe(
+      false,
+    );
+  }
+});
+
+test('recruitment edges preserve legacy roads, towers and discoveries', () => {
+  const state = fresh(true);
+  state.path!.unshift({ x: 3, y: 0 });
+  state.tiles.push({ x: 0, y: 3, kind: 'forest' });
+  state.towers.push({ id: 1, kind: 'watchtower', x: 3, y: 1, cooldown: 0, spent: 60, ranks: {} });
+  const before = JSON.stringify(state);
+  const cells = recruitmentCells(state);
+  expect(cells).toHaveLength(8);
+  expect(cells).not.toContainEqual({ x: 3, y: 0 });
+  expect(cells).not.toContainEqual({ x: 0, y: 3 });
+  expect(cells).not.toContainEqual({ x: 3, y: 1 });
+  expect(JSON.stringify(state)).toBe(before);
 });

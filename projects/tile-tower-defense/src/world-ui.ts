@@ -1,3 +1,5 @@
+import { recruitDepartureWave, scaledRecruitStats } from '../shared/game/unit-balance';
+import { stagedShips, stagingCapacity } from '../shared/game/world';
 import { biomeDef, biomeIds } from '../shared/config/biomes';
 import { profilePicture } from '../shared/config/auth';
 import { lobbyCapacities } from '../shared/config/world';
@@ -8,20 +10,23 @@ import { recruitableUnits, factions, worldIslands } from './i18n/content';
 import { worldBalance } from '../shared/config/world';
 import type { GameStore } from './store';
 import type { IslandScene } from './IslandScene';
-import { avatar, icon, stat, unitTraits } from './views';
+import { avatar, icon, stat, unitTraits, recruitEffectDescription } from './views';
 
 /** World navigation never changes whose island the HUD commands control. */
 export class WorldUI {
   target: number | null = null;
   private rosterSignature = '';
+  private comparisonSignature = '';
   private opponentSignature = '';
   private signature = '';
   private failedPictures = new Set<string>();
+  private rosterObserver: ResizeObserver;
   constructor(
     private store: GameStore,
     private scene: IslandScene,
     private openSend: () => void,
   ) {
+    scene.onRecruit = () => this.openSend();
     const capacityPicker = document.getElementById('capacity-picker') as HTMLDialogElement;
     document.getElementById('capacity-open')!.onclick = () => capacityPicker.showModal();
     document.getElementById('capacity-close')!.onclick = () => capacityPicker.close();
@@ -44,6 +49,18 @@ export class WorldUI {
       void store.send({ type: 'set-biome', kind: button.dataset.biome });
     };
     const navigation = document.getElementById('world-navigation')!;
+    const roster = document.getElementById('world-roster')!;
+    const scrollRoster = (direction: number) => {
+      roster.scrollBy({
+        top: direction * roster.clientHeight * 0.8,
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      });
+    };
+    document.getElementById('roster-up')!.onclick = () => scrollRoster(-1);
+    document.getElementById('roster-down')!.onclick = () => scrollRoster(1);
+    roster.addEventListener('scroll', () => this.updateRosterOverflow(), { passive: true });
+    this.rosterObserver = new ResizeObserver(() => this.updateRosterOverflow());
+    this.rosterObserver.observe(roster);
     navigation.hidden = !store.online;
     document.getElementById('world-controls')!.hidden = !store.online;
     scene.onInspect = (slot) => {
@@ -120,6 +137,16 @@ export class WorldUI {
     store.subscribe(() => this.render());
     this.render();
   }
+  private updateRosterOverflow() {
+    const navigation = document.getElementById('world-navigation')!;
+    const roster = document.getElementById('world-roster')!;
+    const above = roster.scrollTop > 2;
+    const below = roster.scrollHeight - roster.clientHeight - roster.scrollTop > 2;
+    navigation.classList.toggle('has-above', above);
+    navigation.classList.toggle('has-below', below);
+    document.getElementById('roster-up')!.hidden = !above;
+    document.getElementById('roster-down')!.hidden = !below;
+  }
   render(force = false) {
     const world = this.store.world ?? { seats: [], flights: [] };
     const opponents = world.seats.filter(
@@ -128,6 +155,15 @@ export class WorldUI {
     if (!opponents.some((seat) => seat.slot === this.target)) {
       this.target = opponents[0]?.slot ?? null;
     }
+    const ownSeat = world.seats.find((seat) => seat.slot === this.store.ownSlot);
+    const staged = !!this.store.world?.round;
+    const departureWave =
+      staged && ownSeat ? recruitDepartureWave(this.store.world!, ownSeat) : undefined;
+    const ships = ownSeat ? stagedShips(ownSeat) : [];
+    const room =
+      staged && ownSeat && this.target !== null
+        ? stagingCapacity(this.store.world!, ownSeat, this.target)
+        : 0;
     const flightCount = world.flights.filter((flight) => flight.from === this.store.ownSlot).length;
     const signature = JSON.stringify([
       world.seats.map((seat) => [
@@ -148,6 +184,9 @@ export class WorldUI {
       this.store.world?.biome,
       this.target,
       flightCount,
+      departureWave,
+      ownSeat?.staging,
+      room,
       this.store.ownSlot,
     ]);
     if (!force && signature === this.signature) {
@@ -241,7 +280,12 @@ export class WorldUI {
       })
       .join('');
     document.getElementById('captain-picker-status')!.textContent = this.store.error;
-    document.getElementById('world-navigation')!.innerHTML = world.seats
+    const roster = document.getElementById('world-roster')!;
+    const scroll = roster.scrollTop;
+    const focused = roster.contains(document.activeElement)
+      ? (document.activeElement as HTMLElement).dataset.island
+      : undefined;
+    roster.innerHTML = world.seats
       .filter((seat) => !this.store.world?.round || seat.owner)
       .map((seat) => {
         const fallback = assetUrl(
@@ -259,6 +303,12 @@ export class WorldUI {
     `;
       })
       .join('');
+    roster.scrollTop = scroll;
+    if (focused)
+      roster
+        .querySelector<HTMLElement>(`[data-island="${focused}"]`)
+        ?.focus({ preventScroll: true });
+    requestAnimationFrame(() => this.updateRosterOverflow());
     document
       .querySelectorAll<HTMLImageElement>('.captain-avatar.account-photo')
       .forEach((portrait) => {
@@ -293,15 +343,26 @@ export class WorldUI {
       this.store.ownSlot === null ||
       this.target === null ||
       this.store.state.phase === 'lost' ||
-      flightCount >= worldBalance.maxFlightsPerCaptain;
+      (staged ? room <= 0 : flightCount >= worldBalance.maxFlightsPerCaptain);
+    const comparisonLabel = document.querySelector<HTMLElement>(
+      '#send-tray > .stat-help > summary',
+    );
+    if (comparisonLabel) {
+      comparisonLabel.textContent = departureWave
+        ? t('world.compareWave', { wave: departureWave })
+        : t('ui.compareStats');
+    }
     const cards = document.getElementById('send-cards')!;
     // Keep buttons and scroll positions stable across server acknowledgements.
-    const rosterSignature = this.store.faction;
+    const rosterSignature = `${this.store.faction}:${staged}`;
     if (rosterSignature !== this.rosterSignature) {
       this.rosterSignature = rosterSignature;
       cards.innerHTML = recruitableUnits
         .map((unit) => {
-          const label = th('world.sendUnit', { unit: unit.name, cost: unit.meatCost });
+          const label = th(staged ? 'world.stageUnit' : 'world.sendUnit', {
+            unit: unit.name,
+            cost: unit.meatCost,
+          });
           return `<button class="action-card recruit-card" data-send="${unit.id}" aria-label="${label}" title="${label}">
           ${avatar(unit, this.store.faction)}
           <span class="recruit-card-body"><span class="card-name">${escapeHtml(unit.name)}</span>
@@ -309,34 +370,59 @@ export class WorldUI {
         </button>`;
         })
         .join('');
-      document.getElementById('unit-comparison')!.innerHTML = recruitableUnits
-        .map(
-          (unit) =>
-            `<div class="unit-comparison-row"><b>${escapeHtml(unit.name)}</b>
-        <span class="unit-stats">${stat('health', unit.health)}${stat('speed', Number(unit.speed.toFixed(2)))}${stat('leak', unit.leak)}</span>
-        <span class="unit-traits">${unitTraits(unit)}</span></div>`,
-        )
-        .join('');
+    }
+    const comparisonSignature = `${this.store.faction}:${departureWave ?? 'base'}`;
+    if (comparisonSignature !== this.comparisonSignature) {
+      this.comparisonSignature = comparisonSignature;
+      document.getElementById('unit-comparison')!.innerHTML =
+        (departureWave ? `<p>${th('world.scaledRecruits', { wave: departureWave })}</p>` : '') +
+        recruitableUnits
+          .map((unit) => {
+            const stats = departureWave ? scaledRecruitStats(unit.id, departureWave) : unit;
+            return `<div class="unit-comparison-row"><b>${escapeHtml(unit.name)}</b>
+          <span class="unit-stats">${stat('health', stats.health)}${stat('speed', Number(stats.speed.toFixed(2)))}${stat('leak', unit.leak)}</span>
+          <span class="unit-traits">${unitTraits({ ...unit, ...stats })}<br />${recruitEffectDescription(unit.id)}</span></div>`;
+          })
+          .join('');
     }
     for (const unit of recruitableUnits) {
       cards.querySelector<HTMLButtonElement>(`[data-send="${unit.id}"]`)!.disabled =
         locked || unit.meatCost > this.store.state.meat;
     }
-    const status = this.store.pending
-      ? t('world.sending')
-      : !opponents.length
-        ? t('world.noOpponent')
-        : flightCount >= worldBalance.maxFlightsPerCaptain
-          ? t('world.airshipsBusy')
-          : t('world.tapToSend');
+    const status = staged
+      ? t(
+          this.store.pending
+            ? 'world.recruiting'
+            : room <= 0
+              ? 'world.stagingFull'
+              : 'world.stageHint',
+        )
+      : this.store.pending
+        ? t('world.sending')
+        : !opponents.length
+          ? t('world.noOpponent')
+          : flightCount >= worldBalance.maxFlightsPerCaptain
+            ? t('world.airshipsBusy')
+            : t('world.tapToSend');
     const statusElement = document.getElementById('send-status')!;
     if (statusElement.textContent !== status) {
       statusElement.textContent = status;
     }
-    document.getElementById('send-capacity')!.textContent = t('world.airshipCapacity', {
-      count: flightCount,
-      max: worldBalance.maxFlightsPerCaptain,
-    });
+    document.getElementById('send-capacity')!.textContent = staged
+      ? [
+          t('world.stagingCapacity', {
+            count: ownSeat?.staging?.length ?? 0,
+            max: worldBalance.maxFlightsPerCaptain * worldBalance.maxFlightUnits,
+          }),
+          ...ships.map((ship) =>
+            t('world.stagedShip', {
+              count: ship.troops.length,
+              max: worldBalance.maxFlightUnits,
+              target: world.seats[ship.target]?.name ?? String(ship.target + 1),
+            }),
+          ),
+        ].join(' · ')
+      : t('world.airshipCapacity', { count: flightCount, max: worldBalance.maxFlightsPerCaptain });
   }
 }
 

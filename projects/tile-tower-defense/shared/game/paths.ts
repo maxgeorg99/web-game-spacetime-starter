@@ -1,3 +1,4 @@
+import { recruitmentCells } from './recruitment';
 import { road, type TileId } from '../config';
 import { expansionBalance } from '../config/expansion';
 import type { Land, Point, State } from './model';
@@ -16,6 +17,7 @@ export function pathExtensions(s: State): PathExtension[] {
   if (!s.path) {
     return [];
   }
+  const reserved = recruitmentCells(s);
   const [entry, next] = s.path;
   const dx = entry.x - next.x,
     dy = entry.y - next.y;
@@ -32,9 +34,22 @@ export function pathExtensions(s: State): PathExtension[] {
     if (
       segment.some(
         (p) =>
+          reserved.some((q) => equal(p, q)) ||
           s.path!.some((q) => equal(p, q)) ||
           s.towers.some((q) => equal(p, q)) ||
           s.tiles.some((q) => equal(p, q) && q.kind !== 'meadow'),
+      )
+    ) {
+      continue;
+    }
+    // Only the first new cell may touch the old entrance. Any other
+    // edge contact closes a loop or creates a shortcut in the visible road.
+    if (
+      segment.some((p, index) =>
+        s.path!.some(
+          (q) =>
+            Math.abs(p.x - q.x) + Math.abs(p.y - q.y) === 1 && !(index === 0 && equal(q, entry)),
+        ),
       )
     ) {
       continue;
@@ -61,7 +76,9 @@ export function pathExtensions(s: State): PathExtension[] {
     ) {
       continue;
     }
-    const land = patch.filter((p) => !s.tiles.some((q) => equal(p, q)));
+    const land = patch.filter(
+      (p) => !s.tiles.some((q) => equal(p, q)) && !reserved.some((q) => equal(p, q)),
+    );
     const entrance = segment[segment.length - 1];
     // Leave the entrance's two side cells free for the next directional choice.
     const discovery = [...land]

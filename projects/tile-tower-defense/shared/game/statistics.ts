@@ -1,3 +1,5 @@
+import { hasAbility, royalGuard } from './recruit-effects';
+import { recruitEffects } from '../config/recruit-effects';
 import type { CampaignId } from '../config/campaigns';
 import type { TowerId } from '../config';
 import type { Fighter, State, Tower } from './model';
@@ -102,14 +104,25 @@ export function credit(
 export function towerSource(tower: Tower): DamageSource {
   return { towerId: tower.id, kind: tower.kind };
 }
-/** Record effective damage after resistance, capped to remaining HP. Never changes damage rules. */
+/** Record effective damage after resistance, capped to remaining HP. Includes recruit mitigation; shield absorption is not HP damage. */
 export function dealDamage(
   state: State | undefined,
   target: Fighter,
   amount: number,
   ally: boolean,
   source?: DamageSource,
+  collateral = false,
 ) {
+  if (target.health <= 0) return;
+  amount = Math.max(0, amount);
+  if (state && royalGuard(state, target)) amount *= 1 - recruitEffects.king.reduction;
+  if (collateral && hasAbility(target, 'swordsman'))
+    amount *= 1 - recruitEffects.swordsman.reduction;
+  if (target.ability) {
+    const absorbed = Math.min(target.ability.shield, amount);
+    target.ability.shield -= absorbed;
+    amount -= absorbed;
+  }
   const effective = Math.min(Math.max(0, target.health), Math.max(0, amount));
   target.health -= amount;
   if (!state || !ally || effective <= 0) {

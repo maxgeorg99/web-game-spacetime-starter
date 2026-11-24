@@ -1,3 +1,8 @@
+import { recruitAbility } from '../shared/game/recruit-effects';
+import { recruitDepartureWave, scaledRecruitStats } from '../shared/game/unit-balance';
+import { recruitmentStacks } from '../shared/game/recruitment';
+import { advanceWorld } from '../shared/game/world-clock';
+import { combatSpeed } from '../shared/game/speed';
 import { matchOutcome } from '../shared/game/outcome';
 import { launch, advanceProjectiles } from '../shared/game/projectiles';
 import { position } from '../shared/game/rules';
@@ -66,13 +71,12 @@ test('solo COMs draft, pay for towers and upgrades, and send paid expeditions on
   let spentMeat = 0;
   let raids = 0;
   for (let tick = 0; tick < 180; tick++) {
-    const nextFlight = world.nextFlight;
+    const stagedBefore = world.seats[1].staging?.length ?? 0;
     stepComs(world);
-    for (const flight of world.flights.filter((flight) => flight.id >= nextFlight)) {
-      const unit = recruitableUnits.find((unit) => unit.id === flight.unit)!;
-      spentMeat += unit.meatCost * flight.count;
+    for (const troop of (world.seats[1].staging ?? []).slice(stagedBefore)) {
+      spentMeat += troop.cost;
       raids++;
-      expect(flight.to).toBe(0);
+      expect(troop.target).toBe(0);
     }
     stepWorld(world);
   }
@@ -140,7 +144,10 @@ test('COM policy respects resources, traffic limits, and targets other COMs in f
     elapsed: 0,
     nextSpawn: 0,
   }));
+  expect(chooseComAction(world, com)?.type).toBe('send');
+  com.staging = Array.from({ length: 30 }, () => ({ unit: 'warrior', target: 0, cost: 1 }));
   expect(chooseComAction(world, com)).toBeUndefined();
+  com.staging = [];
   world.flights = [
     { id: 1, from: 2, to: 0, unit: 'warrior', remaining: 48, count: 48, elapsed: 0, nextSpawn: 0 },
   ];
@@ -582,4 +589,382 @@ test('capacity changes are atomic and larger lobbies can fill and remove the fin
   world = worldCommand(world, 'host', 18, { type: 'remove-com', target: 15 });
   expect(world.seats[15].owner).toBeNull();
   expect(freshWorld().seats).toHaveLength(4);
+});
+
+test('shared completion holds wave numbers, income and drafts until all islands clear', () => {
+  let world = joinWorld(joinWorld(freshWorld(), 'a'), 'b');
+  world.round = { phase: 'combat', remaining: 0 };
+  for (const seat of world.seats.filter((seat) => seat.owner)) {
+    seat.state.phase = 'combat';
+    seat.state.offers = [];
+  }
+  world.seats[1].state.queue = ['turtle'];
+  const gold = world.seats[0].state.gold;
+  stepWorld(world);
+  expect(world.seats[0].state.phase).toBe('combat');
+  expect(world.seats[0].state.wave).toBe(0);
+  expect(world.seats[0].state.gold).toBe(gold);
+  expect(world.seats[0].state.offers).toEqual([]);
+  world = JSON.parse(JSON.stringify(world));
+  world.seats[1].state.queue = [];
+  world.seats[1].state.enemies = [];
+  world.flights.push({
+    id: 1,
+    from: 0,
+    to: 1,
+    unit: 'archer',
+    count: 1,
+    remaining: 1,
+    elapsed: 0,
+    nextSpawn: 0,
+  });
+  stepWorld(world);
+  expect(world.round?.phase).toBe('combat');
+  expect(world.seats[0].state.gold).toBe(gold);
+  world.flights = [];
+  stepWorld(world);
+  expect(world.round?.phase).toBe('draft');
+  for (const seat of world.seats.filter((seat) => seat.owner)) {
+    expect(seat.state.wave).toBe(1);
+    expect(seat.state.statistics?.waves).toBe(1);
+  }
+  expect(world.seats[0].state.gold).toBeGreaterThan(gold);
+  const awarded = world.seats[0].state.gold;
+  stepWorld(world);
+  expect(world.seats[0].state.gold).toBe(awarded);
+});
+
+function stagingMatch() {
+  let world = joinWorld(joinWorld(joinWorld(freshWorld(), 'a'), 'b'), 'c');
+  world = worldCommand(world, 'a', 0, { type: 'begin' });
+  world.round = { phase: 'combat', remaining: 0 };
+  for (const seat of world.seats.filter((seat) => seat.owner)) {
+    seat.state.phase = 'combat';
+    seat.state.meat = 10000;
+    seat.state.queue = ['turtle'];
+    seat.state.spawnIn = 100;
+  }
+  return world;
+}
+function nextDeparture(world: ReturnType<typeof freshWorld>) {
+  world.round = { phase: 'prepare', remaining: 0 };
+  for (const seat of world.seats.filter((seat) => seat.owner && seat.state.phase !== 'lost')) {
+    seat.state.phase = 'prepare';
+    seat.state.queue = [];
+    seat.state.enemies = [];
+  }
+  stepWorld(world);
+}
+
+test('paid mixed recruits persist beside the keep and depart exactly at the next wave start', () => {
+  let world = stagingMatch();
+  const meat = world.seats[0].state.meat;
+  world = worldCommand(world, 'a', 1, { type: 'send', target: 1, kind: 'warrior', count: 6 });
+  world = worldCommand(world, 'a', 2, { type: 'send', target: 1, kind: 'archer', count: 6 });
+  expect(world.flights).toHaveLength(0);
+  expect(world.seats[0].staging).toHaveLength(12);
+  const cost = world.seats[0].staging!.reduce((sum, troop) => sum + troop.cost, 0);
+  expect(world.seats[0].state.meat).toBe(meat - cost);
+  stepWorld(world);
+  expect(world.flights).toHaveLength(0);
+  world = JSON.parse(JSON.stringify(world));
+  nextDeparture(world);
+  expect(world.flights.map((flight) => flight.count)).toEqual([10, 2]);
+  expect(world.flights[0].units).toEqual([...Array(6).fill('warrior'), ...Array(4).fill('archer')]);
+  expect(world.seats[0].staging).toEqual([]);
+  expect(world.seats[0].state.statistics?.sent).toBe(12);
+  expect(world.seats[0].state.meat).toBe(meat - cost);
+  world.seats[1].state.queue = [];
+  for (const flight of world.flights) {
+    flight.elapsed = 8;
+    flight.nextSpawn = 0;
+  }
+  stepWorld(world);
+  expect(world.seats[1].state.enemies.map((enemy) => enemy.kind)).toEqual(['warrior', 'archer']);
+  expect(world.seats[1].state.enemies.every((enemy) => enemy.captainSlot === 0)).toBe(true);
+  expect(world.flights).toHaveLength(2);
+});
+
+test('staging enforces three ten-unit ships and rejects overflow without spending', () => {
+  let world = stagingMatch();
+  for (let i = 0; i < 3; i++) {
+    world = worldCommand(world, 'a', i + 1, {
+      type: 'send',
+      target: 1,
+      kind: 'warrior',
+      count: 10,
+    });
+  }
+  const before = JSON.stringify(world);
+  expect(() =>
+    worldCommand(world, 'a', 4, { type: 'send', target: 1, kind: 'archer', count: 1 }),
+  ).toThrow('capacity');
+  expect(JSON.stringify(world)).toBe(before);
+  nextDeparture(world);
+  expect(world.flights.map((flight) => flight.count)).toEqual([10, 10, 10]);
+});
+
+test('targets remain attached to purchases and eliminated targets refund before departure', () => {
+  let world = stagingMatch();
+  const meat = world.seats[0].state.meat;
+  world = worldCommand(world, 'a', 1, { type: 'send', target: 1, kind: 'warrior', count: 1 });
+  world = worldCommand(world, 'a', 2, { type: 'send', target: 2, kind: 'archer', count: 1 });
+  const archerCost = world.seats[0].staging![1].cost;
+  world.seats[1].state.phase = 'lost';
+  nextDeparture(world);
+  expect(world.flights).toHaveLength(1);
+  expect(world.flights[0].to).toBe(2);
+  expect(world.seats[0].state.meat).toBe(meat - archerCost);
+  expect(world.seats[0].state.statistics?.meatSpent).toBe(archerCost);
+  expect(world.seats[0].state.statistics?.sent).toBe(1);
+});
+
+// Exercise the same scheduler entry point used by the world module.
+function speedMatch(players = 4) {
+  let world = freshWorld();
+  for (const owner of ['a', 'b', 'c', 'd'].slice(0, players)) {
+    world = joinWorld(world, owner);
+  }
+  world = worldCommand(world, 'a', 0, { type: 'begin' });
+  world.round = { phase: 'combat', remaining: 0 };
+  for (const seat of world.seats.filter((seat) => seat.owner)) {
+    seat.state.phase = 'combat';
+    seat.state.queue = ['turtle'];
+    seat.state.spawnIn = 1000;
+  }
+  return world;
+}
+
+test('speed votes unlock after thirty scheduler seconds and reject invalid or ineligible orders', () => {
+  let world = speedMatch();
+  expect(() => worldCommand(world, 'a', 1, { type: 'speed-vote', count: 1 })).toThrow(
+    'not available',
+  );
+  for (let tick = 0; tick < 299; tick++) {
+    advanceWorld(world);
+  }
+  expect(combatSpeed(world).available).toBe(false);
+  advanceWorld(world);
+  expect(combatSpeed(world).available).toBe(true);
+  expect(() => worldCommand(world, 'watcher', 0, { type: 'speed-vote', count: 1 })).toThrow();
+  expect(() => worldCommand(world, 'a', 1, { type: 'speed-vote', count: 2 })).toThrow('Choose');
+  world = worldCommand(world, 'a', 1, { type: 'speed-vote', count: 1 });
+  expect(combatSpeed(world).multiplier).toBe(1.75);
+  expect(() => worldCommand(world, 'a', 1, { type: 'speed-vote', count: 0 })).toThrow('changed');
+  world = worldCommand(world, 'a', 2, { type: 'speed-vote', count: 1 });
+  expect(combatSpeed(world).voters).toEqual([0]);
+  world = worldCommand(world, 'b', 0, { type: 'speed-vote', count: 1 });
+  world = worldCommand(world, 'c', 0, { type: 'speed-vote', count: 1 });
+  world = worldCommand(world, 'd', 0, { type: 'speed-vote', count: 1 });
+  expect(combatSpeed(world).multiplier).toBe(4);
+  world = worldCommand(world, 'a', 3, { type: 'speed-vote', count: 0 });
+  expect(combatSpeed(world).multiplier).toBe(3.25);
+  world.seats[0].state.phase = 'lost';
+  expect(combatSpeed(world).multiplier).toBe(4);
+  expect(() => worldCommand(world, 'a', 4, { type: 'speed-vote', count: 1 })).toThrow(
+    'not available',
+  );
+});
+
+test('fractional speed, votes and real-time delay survive save restoration', () => {
+  let world = speedMatch();
+  world.round!.combatElapsed = 30;
+  world = worldCommand(world, 'a', 1, { type: 'speed-vote', count: 1 });
+  advanceWorld(world); // 1.75 steps: one step and 0.75 saved credit.
+  expect(world.round!.stepRemainder).toBeCloseTo(0.75);
+  const restored = JSON.parse(JSON.stringify(world));
+  for (let tick = 0; tick < 7; tick++) {
+    advanceWorld(world);
+    advanceWorld(restored);
+  }
+  expect(restored).toEqual(world);
+  expect(world.seats[0].state.spawnIn).toBeCloseTo(1000 - 1.4);
+  expect(world.seats[0].state.statistics!.seconds).toBeCloseTo(0.8);
+  expect(world.round!.combatElapsed).toBeCloseTo(30.8);
+  expect(joinWorld(world, 'a')).toBe(world);
+  expect(combatSpeed(world).multiplier).toBe(1.75);
+});
+
+test('4x runs four identical combat, airship and COM steps while survival time stays real', () => {
+  const world = worldCommand(soloWithCom(), 'alice', 1, { type: 'begin' });
+  world.round = { phase: 'combat', remaining: 0, combatElapsed: 30, speedVotes: [0] };
+  for (const seat of world.seats.filter((seat) => seat.owner)) {
+    seat.state.phase = 'combat';
+    seat.state.queue = ['turtle'];
+    seat.state.spawnIn = 10;
+  }
+  world.seats[0].state.enemies.push({
+    id: 1,
+    kind: 'turtle',
+    progress: 1,
+    health: 1000,
+    maxHealth: 1000,
+    cooldown: 0,
+    chill: { remaining: 2, strength: 0.3 },
+    burn: { remaining: 2, dps: 3, stacks: 1 },
+  });
+  world.seats[0].state.towers.push({
+    id: 2,
+    kind: 'watchtower',
+    x: 0,
+    y: -1,
+    ranks: {},
+    cooldown: 0,
+    spent: 60,
+  });
+  world.seats[0].state.nextId = 3;
+  world.seats[1].com!.decisionIn = 100;
+  world.seats[1].com!.raidIn = 100;
+  world.flights.push({
+    id: 1,
+    from: 0,
+    to: 1,
+    unit: 'warrior',
+    count: 1,
+    remaining: 1,
+    elapsed: 0,
+    nextSpawn: 0,
+  });
+  for (const [index, unit] of recruitableUnits.entries()) {
+    const ability = recruitAbility(unit.id, 100)!;
+    ability.cooldown = 0;
+    world.seats[1].state.enemies.push({
+      id: index + 20,
+      kind: unit.id,
+      captainSlot: 0,
+      health: 40,
+      maxHealth: 100,
+      progress: 1,
+      cooldown: 0,
+      ability,
+    });
+  }
+  world.seats[1].state.nextId = 40;
+  const ordinary = JSON.parse(JSON.stringify(world));
+  for (let i = 0; i < 4; i++) {
+    stepComs(ordinary);
+    stepWorld(ordinary);
+  }
+  expect(combatSpeed(world).multiplier).toBe(4);
+  advanceWorld(world);
+  expect(world.flights).toEqual(ordinary.flights);
+  expect(world.seats[0].state.enemies[0].burn!.remaining).toBeCloseTo(1.6);
+  expect(world.seats[0].state.towers[0].casts).toBeGreaterThan(0);
+  expect(world.seats[1].com).toEqual(ordinary.seats[1].com);
+  for (const seat of world.seats.filter((seat) => seat.owner)) {
+    expect(seat.state.statistics!.seconds).toBeCloseTo(0.1);
+    ordinary.seats[seat.slot].state.statistics.seconds = seat.state.statistics!.seconds;
+    expect(seat.state).toEqual(ordinary.seats[seat.slot].state);
+  }
+});
+
+test('combat speed never consumes planning time, and the next wave starts without votes', () => {
+  const world = speedMatch(2);
+  world.round = { phase: 'combat', remaining: 0, combatElapsed: 30, speedVotes: [0, 1] };
+  for (const seat of world.seats) {
+    seat.state.queue = [];
+  }
+  advanceWorld(world);
+  expect(world.round).toEqual({ phase: 'draft', remaining: 10 });
+  expect(combatSpeed(world).multiplier).toBe(1);
+  expect(() => worldCommand(world, 'a', 1, { type: 'speed-vote', count: 1 })).toThrow(
+    'not available',
+  );
+  advanceWorld(world);
+  expect(world.round.remaining).toBeCloseTo(9.9);
+  world.round = { phase: 'prepare', remaining: 0 };
+  for (const seat of world.seats.filter((seat) => seat.owner)) {
+    seat.state.phase = 'prepare';
+  }
+  advanceWorld(world);
+  expect(world.round).toEqual({ phase: 'combat', remaining: 0 });
+  expect(combatSpeed(world).available).toBe(false);
+  expect(combatSpeed(world).remaining).toBe(30);
+});
+
+test('withdrawing with fractional credit pending keeps the survival clock at real time', () => {
+  let world = speedMatch();
+  world.round!.combatElapsed = 30;
+  world = worldCommand(world, 'a', 1, { type: 'speed-vote', count: 1 });
+  advanceWorld(world);
+  world = worldCommand(world, 'a', 2, { type: 'speed-vote', count: 0 });
+  advanceWorld(world);
+  expect(combatSpeed(world).multiplier).toBe(1);
+  expect(world.seats[0].state.statistics!.seconds).toBeCloseTo(0.2);
+});
+
+test('recruitment display stacks unit types across targets without changing purchases', () => {
+  const world = stagingMatch();
+  const seat = world.seats[0];
+  seat.staging = [
+    { unit: 'warrior', target: 1, cost: 5 },
+    { unit: 'warrior', target: 2, cost: 5 },
+    { unit: 'warrior', target: 1, cost: 5 },
+    { unit: 'archer', target: 2, cost: 2 },
+  ];
+  const before = JSON.stringify(seat.staging);
+  const stacks = recruitmentStacks(seat);
+  expect(stacks.map(({ unit, count }) => ({ unit, count }))).toEqual([
+    { unit: 'warrior', count: 3 },
+    { unit: 'archer', count: 1 },
+  ]);
+  expect(JSON.stringify(seat.staging)).toBe(before);
+  seat.staging = seat.staging.filter((troop) => troop.unit === 'archer');
+  expect(recruitmentStacks(seat)[0].slot).toBe(stacks[1].slot);
+});
+
+test('recruit wave scaling remains useful through wave twenty and campaign rollover', () => {
+  expect(scaledRecruitStats('warrior', 1).health).toBe(63);
+  expect(scaledRecruitStats('warrior', 10).health).toBe(330);
+  expect(scaledRecruitStats('warrior', 20).health).toBe(924);
+  expect(scaledRecruitStats('king', 20).health).toBe(2955);
+  expect(scaledRecruitStats('warrior', 21).health).toBeGreaterThan(
+    scaledRecruitStats('warrior', 20).health,
+  );
+  expect(scaledRecruitStats('warrior', 100).speed).toBe(scaledRecruitStats('warrior', 31).speed);
+  const world = stagingMatch();
+  const seat = world.seats[0];
+  seat.state.wave = 19;
+  expect(recruitDepartureWave(world, seat)).toBe(21);
+  seat.cycles = 1;
+  seat.state.wave = 0;
+  world.round!.phase = 'draft';
+  expect(recruitDepartureWave(world, seat)).toBe(21);
+});
+
+test('next-wave recruit preview matches frozen mixed-flight arrivals after restore', () => {
+  let world = stagingMatch();
+  for (const seat of world.seats.filter((seat) => seat.owner)) {
+    seat.state.wave = 18;
+  }
+  const departure = recruitDepartureWave(world, world.seats[0]);
+  expect(departure).toBe(20);
+  const preview = scaledRecruitStats('warrior', departure);
+  world = worldCommand(world, 'a', 1, { type: 'send', target: 1, kind: 'warrior', count: 1 });
+  world = worldCommand(world, 'a', 2, { type: 'send', target: 1, kind: 'king', count: 1 });
+  for (const seat of world.seats.filter((seat) => seat.owner)) {
+    seat.state.wave = 19;
+  }
+  nextDeparture(world);
+  expect(world.flights[0].recruitWave).toBe(departure);
+  expect(world.flights[0].recruitStats?.warrior).toEqual(preview);
+  const king = world.flights[0].recruitStats!.king;
+  world = JSON.parse(JSON.stringify(world));
+  // Arrival cannot adopt a different wave if another snapshot/state change occurs in transit.
+  world.seats[0].state.wave = 0;
+  world.seats[1].state.wave = 0;
+  world.flights[0].elapsed = 8;
+  world.seats[1].state.queue = [];
+  stepWorld(world);
+  const warrior = world.seats[1].state.enemies[0];
+  expect(warrior.maxHealth).toBe(preview.health);
+  expect(warrior.raidSpeed).toBe(preview.speed);
+  expect(warrior.progress).toBeCloseTo(preview.speed * 0.1);
+  world.flights[0].nextSpawn = 0;
+  stepWorld(world);
+  const landedKing = world.seats[1].state.enemies.find((enemy) => enemy.kind === 'king')!;
+  expect(landedKing.maxHealth).toBe(king.health);
+  expect(landedKing.raidSpeed).toBe(king.speed);
+  expect(landedKing.leak).toBe(3);
+  expect(landedKing.reward).toBe(30);
 });

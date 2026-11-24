@@ -41,9 +41,11 @@ export const worldIslands = [
 export const worldBalance = {
   draftSeconds: 10,
   preparationSeconds: 20,
+  speedUpDelaySeconds: 30,
+  maxCombatSpeed: 4,
   flightSeconds: 8,
   landingInterval: 0.65,
-  maxFlightUnits: 6,
+  maxFlightUnits: 10,
   maxFlightsPerCaptain: 3,
   maxIncomingUnits: 48,
 } as const;

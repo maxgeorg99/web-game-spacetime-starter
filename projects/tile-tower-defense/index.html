@@ -6,8 +6,63 @@
     <meta name="theme-color" content="#c6d3d6" />
     <title data-i18n="app.title">Tiled Tower Defense · Tile Tower Defense</title>
     <link rel="icon" href="%BASE_URL%art/keep.png" />
+    <style>
+      /* Visible before JavaScript, fonts or artwork arrive. */
+      #boot-loading {
+        position: fixed;
+        inset: 0;
+        z-index: 10000;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 18px;
+        padding: 24px;
+        background: #c6d3d6;
+        color: #354c46;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        text-align: center;
+      }
+      #boot-loading[hidden] {
+        display: none;
+      }
+      #boot-loading a {
+        color: inherit;
+        padding: 12px;
+      }
+      .loading-spinner {
+        display: inline-block;
+        width: 28px;
+        height: 28px;
+        border: 3px solid #354c4630;
+        border-top-color: #354c46;
+        border-radius: 50%;
+        animation: loading-spin 1s linear infinite;
+      }
+      .loading-failed .loading-spinner {
+        display: none;
+      }
+      @keyframes loading-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .loading-spinner {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body data-screen="menu">
+    <div id="boot-loading">
+      <strong>Tiled Tower Defense</strong>
+      <span class="loading-spinner" aria-hidden="true"></span>
+      <p id="boot-message" role="status" data-i18n="loading.harbor">Opening harbor…</p>
+      <a href="" data-i18n="loading.reload">Reload</a>
+      <noscript>JavaScript is required to play.</noscript>
+    </div>
     <main class="game-shell">
       <section
         id="session-menu"
@@ -49,7 +104,10 @@
             <h1>
               <img
                 class="harbor-logo"
-                src="%BASE_URL%art/branding/tiled-tower-defense-logo.png"
+                src="%BASE_URL%art/branding/tiled-tower-defense-logo.webp"
+                width="1774"
+                height="887"
+                decoding="async"
                 alt="Tiled Tower Defense"
               />
             </h1>
@@ -113,9 +171,35 @@
                 </button>
               </form>
               <div id="session-list"></div>
+              <nav
+                id="session-pagination"
+                class="session-pagination"
+                aria-label="World pages"
+                data-i18n-aria-label="session.pages"
+                hidden
+              ></nav>
               <p id="menu-error" role="alert"></p>
               <button id="coordinator-retry" data-i18n="connection.reconnect">Reconnect</button>
               <p id="world-status" role="status"></p>
+              <div class="world-load-meter">
+                <progress
+                  id="world-load-progress"
+                  max="1"
+                  value="0"
+                  aria-label="Artwork loading"
+                  data-i18n-aria-label="loading.assets"
+                  hidden
+                ></progress>
+                <span id="world-load-percent" aria-hidden="true" hidden></span>
+              </div>
+              <a
+                id="loading-reload"
+                class="loading-reload"
+                href=""
+                data-i18n="loading.reload"
+                hidden
+                >Reload</a
+              >
               <div id="world-actions" hidden>
                 <button id="world-retry" data-i18n="session.rejoin">Rejoin world</button>
                 <button id="world-back" data-i18n="session.back">Back to sessions</button>
@@ -256,7 +340,36 @@
         aria-label="World islands"
         data-i18n-aria-label="a11y.islands"
         hidden
-      ></aside>
+      >
+        <button
+          id="roster-up"
+          class="roster-scroll"
+          aria-label="Previous players"
+          data-i18n-aria-label="world.previousPlayers"
+          aria-controls="world-roster"
+          hidden
+        >
+          ⌃
+        </button>
+        <div class="roster-viewport">
+          <div
+            id="world-roster"
+            tabindex="0"
+            aria-label="Players"
+            data-i18n-aria-label="a11y.islands"
+          ></div>
+        </div>
+        <button
+          id="roster-down"
+          class="roster-scroll"
+          aria-label="More players"
+          data-i18n-aria-label="world.nextPlayers"
+          aria-controls="world-roster"
+          hidden
+        >
+          ⌄
+        </button>
+      </aside>
       <div id="world-controls" class="world-controls" hidden>
         <button id="world-home"><span data-i18n="world.home">My island</span></button
         ><button id="world-overview"><span data-i18n="world.overview">World view</span></button>

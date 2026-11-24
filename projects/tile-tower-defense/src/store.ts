@@ -27,6 +27,7 @@ export class GameStore {
   private connection?: DbConnection;
   private generation = 0;
   private reconnecting = false;
+  private connectionTimeout?: number;
   private listeners = new Set<() => void>();
   get faction() {
     return worldIslands[this.ownSlot ?? 0].faction;
@@ -41,6 +42,7 @@ export class GameStore {
     }
   }
   leave() {
+    window.clearTimeout(this.connectionTimeout);
     this.generation++;
     this.connection?.disconnect();
     this.connection = undefined;
@@ -65,6 +67,12 @@ export class GameStore {
     this.leave();
     this.destination = destination;
     const generation = this.generation;
+    this.connectionTimeout = window.setTimeout(() => {
+      if (generation !== this.generation || this.ready) return;
+      this.generation++;
+      this.connection?.disconnect();
+      this.failed(Error(t('loading.connectionTimeout')));
+    }, 30_000);
     this.status = t('connection.connectingWorld', { name: destination.name });
     this.notify();
     const captain = new URLSearchParams(location.search).get('captain')?.slice(0, 32);
@@ -109,6 +117,7 @@ export class GameStore {
               : fresh(false, biomeDef(world.biome).campaign);
             this.sequence = seat?.sequence ?? 0;
             this.ready = true;
+            window.clearTimeout(this.connectionTimeout);
             this.reconnecting = false;
             this.error = '';
             this.status = t('connection.worldStatus', {
@@ -174,6 +183,7 @@ export class GameStore {
       .build();
   }
   private failed(error: unknown) {
+    window.clearTimeout(this.connectionTimeout);
     this.ready = false;
     this.error = error instanceof Error ? error.message : String(error);
     this.status = t('connection.failed');

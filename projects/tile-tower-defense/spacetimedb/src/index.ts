@@ -2,12 +2,11 @@ import { statistics, type RunReport } from '../../shared/game/statistics';
 import { verifiedAccountProfile } from '../../shared/config/auth';
 import { matchOutcome } from '../../shared/game/outcome';
 import { cleanName } from '../../shared/game/names';
-import { stepComs } from '../../shared/game/com';
+import { advanceWorld } from '../../shared/game/world-clock';
 import {
   freshWorld,
   joinWorld,
   worldCommand,
-  stepWorld,
   type WorldState,
   type WorldAction,
 } from '../../shared/game/world';
@@ -224,8 +223,7 @@ export const tick = db.reducer({ onSchedule: clock }, { timer: clock.rowType }, 
   }
   const shared = ctx.db.world.id.find(1);
   const worldState: WorldState | undefined = shared ? JSON.parse(shared.state) : undefined;
-  const comChanged = worldState ? stepComs(worldState) : false;
-  if (shared && worldState && (stepWorld(worldState) || comChanged)) {
+  if (shared && worldState && advanceWorld(worldState)) {
     ctx.db.world.id.update({
       ...shared,
       state: JSON.stringify(worldState),

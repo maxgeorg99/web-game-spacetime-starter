@@ -1,9 +1,19 @@
+import { monkHealArt, monkHealEffectArt } from '../shared/config/recruit-effect-art';
+import { hasAbility, royalGuard, recruitSpeedMultiplier } from '../shared/game/recruit-effects';
+import { recruitEffects } from '../shared/config/recruit-effects';
+import { recruitmentCells } from '../shared/game/recruitment';
+import { unitSpritePresentation } from '../shared/config/unit-sprites';
 import { biomeDef, campaignBiome } from '../shared/config/biomes';
 import { deathArt, deathPresentation } from '../shared/config/death-art';
 import { pathFor, pathExtensions, extensionAt } from '../shared/game/paths';
 import { mageAspect, mageMastered } from '../shared/game/magic';
 import { magicColors } from '../shared/config/magic';
-import { landmarkArt, watchtowerGroundY, uiIcons } from '../shared/config/presentation';
+import {
+  landmarkArt,
+  watchtowerGroundY,
+  uiIcons,
+  recruitEffectPresentation,
+} from '../shared/config/presentation';
 import { discoveries, rarityColors, terrainBonuses } from '../shared/config/drafting';
 import type { TileId } from '../shared/config';
 import { placementEffect } from '../shared/game/rules';
@@ -27,6 +37,10 @@ export class IslandView {
     {
       sprite: Phaser.GameObjects.Sprite;
       bar: Phaser.GameObjects.Graphics;
+      heal?: Phaser.GameObjects.Sprite;
+      healMark?: Phaser.GameObjects.Graphics;
+      castObserved?: boolean;
+      castUntil?: number;
       burn?: { badge: Phaser.GameObjects.Container; count: Phaser.GameObjects.Text };
     }
   >();
@@ -34,6 +48,7 @@ export class IslandView {
   private lastNextId = 0;
   private landKey = '';
   private catapults = new Map<number, Phaser.GameObjects.Image>();
+  private castle?: Phaser.GameObjects.Image;
 
   private hover?: Point;
   private draftKind?: TileId;
@@ -41,6 +56,7 @@ export class IslandView {
   private previewSignature = '';
   private knownTiles = new Set<string>();
   private lastImpacts: unknown;
+  private seenRecruitEvents = new Set<number>();
   constructor(
     private scene: Phaser.Scene,
     public state: State,
@@ -55,10 +71,13 @@ export class IslandView {
       this.removeBody(body);
     }
     this.lastNextId = 0;
+    this.seenRecruitEvents.clear();
     for (const actor of this.actors.values()) {
       actor.sprite.destroy();
       actor.bar.destroy();
       actor.burn?.badge.destroy();
+      actor.heal?.destroy();
+      actor.healMark?.destroy();
     }
     this.actors.clear();
     for (const sprite of this.projectiles.values()) {
@@ -67,6 +86,7 @@ export class IslandView {
     }
     this.projectiles.clear();
     this.catapults.clear();
+    this.castle = undefined;
     this.land.removeAll(true);
     this.landKey = '';
     this.knownTiles.clear();
@@ -100,7 +120,7 @@ export class IslandView {
     const height = sprite.displayHeight;
     sprite.anims.stop();
     sprite.clearTint().setTexture(key, 0).setDisplaySize(width, height);
-    sprite.setPosition(position.x, position.y - 9).setDepth(499 + position.y / 10);
+    sprite.setPosition(position.x, position.y).setDepth(499 + position.y / 10);
     this.bodies.add(sprite);
     sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
       this.tweens.add({
@@ -181,6 +201,9 @@ export class IslandView {
       y: Math.round((y - this.origin.y - 302) / 46 - (x - this.origin.x - 500) / 92),
     };
   }
+  castleBounds() {
+    return this.castle?.getBounds();
+  }
   clearSelection() {
     this.selected = undefined;
     this.drawSelection();
@@ -194,6 +217,7 @@ export class IslandView {
   bounds() {
     const cells = [
       ...this.state.tiles,
+      ...recruitmentCells(this.state),
       ...(this.state.phase === 'draft'
         ? pathExtensions(this.state).flatMap((option) => option.land)
         : []),
@@ -202,7 +226,7 @@ export class IslandView {
     const left = Math.min(...points.map((p) => p.x)) - 80;
     const right = Math.max(...points.map((p) => p.x)) + 80;
     const top = Math.min(...points.map((p) => p.y)) - 125;
-    const bottom = Math.max(...points.map((p) => p.y)) + 85;
+    const bottom = Math.max(...points.map((p) => p.y)) + (this.state.path ? 125 : 85);
     return {
       x: (left + right) / 2,
       y: (top + bottom) / 2,
@@ -212,15 +236,21 @@ export class IslandView {
   }
   private drawLand() {
     this.catapults.clear();
+    this.castle = undefined;
     this.land.removeAll(true);
     const s = this.state;
     const biome = campaignBiome(s.campaign);
     const theme = biomeDef(biome);
-    const list = [...s.tiles].sort((a, b) => a.x + a.y - (b.x + b.y) || a.x - b.x);
+    const reserved = recruitmentCells(s);
+    const list = [
+      ...s.tiles.filter((tile) => !reserved.some((cell) => sameCell(cell, tile))),
+      ...reserved.map((cell) => ({ ...cell, kind: 'meadow' as const })),
+    ].sort((a, b) => a.x + a.y - (b.x + b.y) || a.x - b.x);
     for (const tile of list) {
       const { x, y } = this.project(tile),
         g = this.add.graphics(),
         path = onRoad(tile, s);
+      const recruitment = reserved.some((cell) => sameCell(cell, tile));
       this.polygon(
         g,
         [
@@ -249,7 +279,7 @@ export class IslandView {
           [x + 45, y],
           [x, y + 23],
         ],
-        path ? theme.road : theme.terrain[tile.kind],
+        recruitment ? theme.paving : path ? theme.road : theme.terrain[tile.kind],
       );
       g.lineStyle(1, theme.edge, 0.7).strokePoints(
         [
@@ -260,6 +290,11 @@ export class IslandView {
         ],
         true,
       );
+      if (recruitment) {
+        g.lineStyle(2, 0xe6ce91, 0.9).strokeEllipse(x, y, 48, 22);
+        this.land.add(g);
+        continue;
+      }
       if (!path && discoveries[tile.kind].rarity !== 'common') {
         g.lineStyle(2, rarityColors[discoveries[tile.kind].rarity], 0.9).strokeEllipse(
           x,
@@ -345,6 +380,7 @@ export class IslandView {
           this.catapults.set(building.id, sprite);
         }
         sprite.setDisplaySize(width, (width * sprite.height) / sprite.width);
+        if (core) this.castle = sprite;
         this.land.add(sprite);
       }
     }
@@ -613,6 +649,9 @@ export class IslandView {
         live.add(f.id);
         const def = unitDef(f.kind),
           p = this.project(position(f.progress, this.state));
+        const visual = unitSpritePresentation[f.kind];
+        const bodyHeight = (visual.groundY - visual.topY) * visual.frameSize * visual.scale;
+        const barY = p.y - bodyHeight - 8;
         const faction = ally
           ? this.faction
           : f.captainSlot !== undefined
@@ -622,8 +661,9 @@ export class IslandView {
         let actor = this.actors.get(f.id);
         if (!actor) {
           const sprite = this.add
-            .sprite(p.x, p.y - 9, art)
-            .setDisplaySize(ally ? 90 : 88, ally ? 90 : 88)
+            .sprite(p.x, p.y, art)
+            .setOrigin(0.5, visual.groundY)
+            .setScale(visual.scale)
             .setFlipX(ally);
           if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
             sprite.play(art);
@@ -649,7 +689,22 @@ export class IslandView {
         if (Math.abs(facing.x - p.x) > 0.01) {
           actor.sprite.setFlipX(facing.x < p.x);
         }
-        actor.sprite.setPosition(p.x, p.y - 9).setDepth(500 + p.y / 10);
+        actor.sprite.setPosition(p.x, p.y).setDepth(500 + p.y / 10);
+        actor.heal?.setPosition(p.x, p.y - 9).setDepth(601 + p.y / 10);
+        actor.healMark?.setPosition(p.x, barY - 16).setDepth(705 + p.y / 10);
+        const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const casting = hasAbility(f, 'monk') && (f.ability?.cast ?? 0) > 0;
+        if (casting && !actor.castObserved) {
+          actor.castUntil = this.scene.time.now + recruitEffectPresentation.heal.castMilliseconds;
+        }
+        actor.castObserved = casting;
+        const healing = casting || (actor.castUntil ?? 0) > this.scene.time.now;
+        const animation = healing ? monkHealArt(faction ?? this.faction) : art;
+        if (!reducedMotion) actor.sprite.play(animation, true);
+        else {
+          actor.sprite.anims.stop();
+          actor.sprite.setTexture(animation, healing ? 5 : 0);
+        }
         actor.sprite.clearTint();
         if ((f.freeze ?? 0) > 0) {
           actor.sprite.setTint(0x92eaff);
@@ -666,9 +721,45 @@ export class IslandView {
           .clear()
           .setDepth(600 + p.y / 10)
           .fillStyle(0x354b42)
-          .fillRoundedRect(p.x - 16, p.y - 32, 32, 4, 2)
+          .fillRoundedRect(p.x - 16, barY, 32, 4, 2)
           .fillStyle(faction ? factions[faction].color : 0xe4a17f)
-          .fillRect(p.x - 15, p.y - 31, 30 * Math.max(0, f.health / f.maxHealth), 2);
+          .fillRect(p.x - 15, barY + 1, 30 * Math.max(0, f.health / f.maxHealth), 2);
+        if (f.ability) {
+          if (f.ability.shield > 0) {
+            const shield = recruitEffectPresentation.shield;
+            const fraction = Math.min(
+              1,
+              f.ability.shield / (f.maxHealth * recruitEffects.warrior.fraction),
+            );
+            const left = p.x - shield.width / 2;
+            const top = barY - 9;
+            actor.bar
+              .fillStyle(shield.background)
+              .fillRoundedRect(left - 1, top - 1, shield.width + 2, shield.height + 2, 2)
+              .fillStyle(shield.color)
+              .fillRect(left, top, shield.width * fraction, shield.height)
+              .fillStyle(shield.highlight)
+              .fillRect(left, top, shield.width * fraction, 1);
+          }
+          if (hasAbility(f, 'king')) {
+            actor.bar
+              .lineStyle(1, 0xf4d276, 0.25)
+              .strokeEllipse(
+                p.x,
+                p.y,
+                recruitEffects.king.range * 128,
+                recruitEffects.king.range * 64,
+              );
+          }
+          if (royalGuard(s, f))
+            actor.bar.lineStyle(2, 0xf4d276, 0.8).strokeEllipse(p.x, p.y, 30, 14);
+          if (recruitSpeedMultiplier(f) > 1) {
+            actor.bar
+              .lineStyle(2, f.kind === 'berserker' ? 0xf18265 : 0xf4d276, 0.9)
+              .lineBetween(p.x - 22, p.y - 7, p.x - 12, p.y - 7)
+              .lineBetween(p.x - 25, p.y - 2, p.x - 15, p.y - 2);
+          }
+        }
         if (f.chill || (f.freeze ?? 0) > 0) {
           actor.bar
             .lineStyle((f.freeze ?? 0) > 0 ? 3 : 1, magicColors.frost, 0.9)
@@ -698,7 +789,7 @@ export class IslandView {
             actor.burn = { badge: this.add.container(0, 0, [backing, flame, count]), count };
           }
           actor.burn.badge
-            .setPosition(p.x, p.y - 49)
+            .setPosition(p.x, barY - 18)
             .setDepth(700 + p.y / 10)
             .setVisible(true);
           actor.burn.count.setText(String(f.burn.stacks));
@@ -717,6 +808,8 @@ export class IslandView {
         }
         actor.bar.destroy();
         actor.burn?.badge.destroy();
+        actor.heal?.destroy();
+        actor.healMark?.destroy();
         this.actors.delete(id);
       }
     }
@@ -774,6 +867,115 @@ export class IslandView {
         this.projectiles.delete(id);
       }
     }
+    const events = s.recruitEvents ?? [];
+    for (const event of events) {
+      if (this.seenRecruitEvents.has(event.id)) continue;
+      const p = this.project(event);
+      const from = this.project(event.from ?? event);
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const style = recruitEffectPresentation;
+      const color = event.kind === 'heal' ? style.heal.color : style.intercept.color;
+      const flash = this.add.graphics().setDepth(1003).lineStyle(3, color, 0.9);
+      if (event.kind === 'heal') {
+        // The link makes the healing source legible; the cross follows the recipient.
+        flash.lineBetween(from.x, from.y - 20, p.x, p.y - 20);
+        const target = s.enemies.find((f) => f.id === event.target);
+        const actor = target ? this.actors.get(target.id) : undefined;
+        const faction =
+          target?.captainSlot !== undefined
+            ? worldIslands[target.captainSlot]?.faction
+            : this.faction;
+        if (actor) {
+          actor.heal?.destroy();
+          actor.healMark?.destroy();
+          const key = monkHealEffectArt(faction ?? this.faction);
+          const effect = this.add
+            .sprite(p.x, p.y - 9, key, reduced ? 5 : 0)
+            .setDisplaySize(style.heal.size, style.heal.size)
+            .setDepth(601 + p.y / 10);
+          actor.heal = effect;
+          const mark = this.add
+            .graphics()
+            .setPosition(p.x, p.y - 48)
+            .setDepth(705 + p.y / 10);
+          mark.fillStyle(0x203e30, 0.95).fillRoundedRect(-8, -8, 16, 16, 3);
+          mark.fillStyle(color).fillRect(-2, -6, 4, 12).fillRect(-6, -2, 12, 4);
+          actor.healMark = mark;
+          this.tweens.add({
+            targets: mark,
+            alpha: 0,
+            delay: style.heal.milliseconds - 250,
+            duration: 250,
+            onComplete: () => {
+              if (actor.healMark === mark) actor.healMark = undefined;
+              mark.destroy();
+            },
+          });
+          const dispose = () => {
+            if (actor.heal === effect) actor.heal = undefined;
+            effect.destroy();
+          };
+          if (reduced)
+            this.tweens.add({
+              targets: effect,
+              alpha: 0,
+              delay: 700,
+              duration: 400,
+              onComplete: dispose,
+            });
+          else {
+            effect.play(key).once('animationcomplete', dispose);
+            effect.anims.timeScale = 11 / ((14 * style.heal.milliseconds) / 1000);
+          }
+        }
+      } else {
+        // Lift the interception above the body so self-cover still has visible travel.
+        const impactY = p.y - 38;
+        const startY = from.y - 12;
+        flash
+          .lineBetween(p.x - 9, impactY - 9, p.x + 9, impactY + 9)
+          .lineBetween(p.x + 9, impactY - 9, p.x - 9, impactY + 9)
+          .strokeCircle(p.x, impactY, 12);
+        flash.setVisible(reduced);
+        if (!reduced) {
+          const trail = this.add
+            .graphics()
+            .setDepth(1003)
+            .lineStyle(2, color, 0.65)
+            .lineBetween(from.x, startY, p.x, impactY);
+          this.tweens.add({
+            targets: trail,
+            alpha: 0,
+            duration: style.intercept.flashMilliseconds,
+            onComplete: () => trail.destroy(),
+          });
+          const arrow = this.add
+            .image(from.x, startY, 'arrow')
+            .setDisplaySize(style.intercept.arrowWidth, style.intercept.arrowWidth / 2)
+            .setRotation(Math.atan2(impactY - startY, p.x - from.x))
+            .setDepth(1004);
+          this.tweens.add({
+            targets: arrow,
+            x: p.x,
+            y: impactY,
+            duration: style.intercept.flightMilliseconds,
+            onComplete: () => {
+              arrow.destroy();
+              flash.setVisible(true);
+            },
+          });
+        }
+      }
+      this.tweens.add({
+        targets: flash,
+        alpha: 0,
+        delay: event.kind === 'intercept' && !reduced ? style.intercept.flightMilliseconds : 0,
+        duration:
+          event.kind === 'heal' ? style.heal.milliseconds : style.intercept.flashMilliseconds,
+        onComplete: () => flash.destroy(),
+      });
+    }
+    this.seenRecruitEvents = new Set(events.map((e) => e.id));
     if (s.impacts !== this.lastImpacts) {
       this.lastImpacts = s.impacts;
       for (const impact of s.impacts) {

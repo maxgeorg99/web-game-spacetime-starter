@@ -10,6 +10,7 @@ import { DbConnection } from './coordinator_bindings';
 import type { Session, Slots } from './coordinator_bindings/types';
 import { cleanName } from '../shared/game/names';
 import type { GameStore } from './store';
+import type { GameLoadProgress } from './game-runtime';
 
 /** The coordinator remains connected while the game connects to one independent world. */
 export class SessionMenu {
@@ -20,11 +21,20 @@ export class SessionMenu {
   private token = '';
   private identity = '';
   private connected = false;
+  private connecting = true;
+  private connectionTimeout?: number;
   private retryAfterRenewal = false;
   private busy = false;
+  private entering?: number;
+  private loadingGame = false;
+  private loadingFailed = false;
+  private loadingStage: 'engine' | 'assets' | 'scene' = 'engine';
+  private loadingProgress?: number;
   private error = '';
   private status = t('session.connecting');
   private sessions: Session[] = [];
+  private sessionPage = 0;
+  private readonly sessionsPerPage = 5;
   private slots = new Map<number, Slots>();
   private visited = new Set<number>();
   private provisioner = import.meta.env.VITE_PROVISIONER_URL as string | undefined;
@@ -33,7 +43,10 @@ export class SessionMenu {
   private provisioning = new Set<number>();
   private name = document.getElementById('captain-name') as HTMLInputElement;
   private sessionName = document.getElementById('session-name') as HTMLInputElement;
-  constructor(private game: GameStore) {
+  constructor(
+    private game: GameStore,
+    private prepareGame: (progress: (value: GameLoadProgress) => void) => Promise<void>,
+  ) {
     this.account.onRenewed = () => {
       this.token = this.account.token!;
       if (this.retryAfterRenewal) {
@@ -81,6 +94,14 @@ export class SessionMenu {
     document.getElementById('run-history-open')!.onclick = () => historyDialog.showModal();
     document.getElementById('run-history-close')!.onclick = () => historyDialog.close();
     document.getElementById('coordinator-retry')!.onclick = () => this.connect();
+    document.getElementById('session-pagination')!.onclick = (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-page]');
+      if (!button || button.disabled) return;
+      this.sessionPage = Number(button.dataset.page);
+      this.render();
+      document.getElementById('session-list')!.scrollTop = 0;
+      document.querySelector<HTMLElement>('#session-pagination [aria-current="page"]')?.focus();
+    };
     const createForm = document.getElementById('session-create-form') as HTMLFormElement;
     const createToggle = document.getElementById('session-create-open')!;
     const showCreate = (open: boolean) => {
@@ -101,6 +122,7 @@ export class SessionMenu {
         const worldName = cleanName(this.sessionName.value, t('form.sessionName'), 40);
         await this.saveName();
         await this.connection!.reducers.createSession({ name: worldName });
+        this.sessionPage = 0;
         this.sessionName.value = '';
         showCreate(false);
         createToggle.focus();
@@ -148,9 +170,18 @@ export class SessionMenu {
   private async connectAccount() {
     this.retryAfterRenewal = false;
     const generation = ++this.generation;
+    window.clearTimeout(this.connectionTimeout);
+    this.connectionTimeout = window.setTimeout(() => {
+      if (generation !== this.generation || this.connected) return;
+      this.generation++;
+      this.connection?.disconnect();
+      this.failed(Error(t('loading.connectionTimeout')));
+    }, 30_000);
     this.connection?.disconnect();
     this.connected = false;
+    this.connecting = true;
     this.sessions = [];
+    this.sessionPage = 0;
     this.slots.clear();
     this.error = this.account.error;
     this.accountPicture = '';
@@ -264,6 +295,8 @@ export class SessionMenu {
             }
             history();
             this.connected = true;
+            this.connecting = false;
+            window.clearTimeout(this.connectionTimeout);
             this.status = t('harbor.joinHint');
             this.name.value =
               conn.db.captain.owner.find(identity)?.name ??
@@ -360,7 +393,9 @@ export class SessionMenu {
     }
   }
   private failed(error: unknown) {
+    window.clearTimeout(this.connectionTimeout);
     this.connected = false;
+    this.connecting = false;
     this.status = t('session.unavailable');
     this.error = error instanceof Error ? error.message : String(error);
     this.render();
@@ -395,13 +430,36 @@ export class SessionMenu {
   }
   private async enter(id: number) {
     await this.run(async () => {
-      const token = this.account.token ? await this.account.getToken() : this.token;
+      const generation = this.generation;
       const session = this.sessions.find((row) => row.id === id && row.status === 'ready');
       if (!session) {
         throw Error(t('session.notReady'));
       }
       await this.saveName();
+      this.entering = id;
+      this.loadingGame = true;
+      this.loadingStage = 'engine';
+      this.loadingProgress = undefined;
+      this.render();
+      try {
+        await this.prepareGame((value) => {
+          this.loadingStage = value.stage;
+          this.loadingProgress = value.progress;
+          if (this.loadingGame) this.render();
+        });
+      } catch (error) {
+        console.error('Battlefield startup failed', error);
+        this.loadingFailed = true;
+        throw Error(t('loading.failed'));
+      } finally {
+        this.loadingGame = false;
+        this.entering = undefined;
+      }
+      // Loading can outlive an account change. Never join with the previous captain.
+      if (generation !== this.generation) return;
+      const token = this.account.token ? await this.account.getToken() : this.token;
       await this.connection!.reducers.visitSession({ id });
+      if (generation !== this.generation) return;
       this.game.enter(
         session,
         this.name.value,
@@ -424,6 +482,7 @@ export class SessionMenu {
     }
     const signIn = document.getElementById('captain-sign-in') as HTMLButtonElement;
     signIn.disabled = this.account.initializing || this.account.pending || this.busy;
+    signIn.classList.toggle('is-loading', this.account.initializing || this.account.pending);
     signIn.querySelector('span')!.textContent = t(
       this.account.token && !this.account.needsSignIn ? 'account.signOut' : 'account.signIn',
     );
@@ -449,21 +508,82 @@ export class SessionMenu {
       portrait.src = fallback;
       portrait.classList.remove('account-photo');
     };
-    document.getElementById('menu-status')!.textContent = this.status;
+    const menuStatus = document.getElementById('menu-status')!;
+    menuStatus.textContent = this.status;
+    menuStatus.classList.toggle('is-loading', this.connecting);
     document.getElementById('menu-error')!.textContent = this.error;
-    document.getElementById('world-status')!.textContent = this.game.destination
-      ? `${this.game.status}${this.game.error ? ': ' + this.game.error : ''}`
-      : '';
+    const worldStatus = document.getElementById('world-status')!;
+    worldStatus.textContent = this.loadingGame
+      ? t(`loading.${this.loadingStage}`)
+      : this.game.destination
+        ? `${this.game.status}${this.game.error ? ': ' + this.game.error : ''}`
+        : '';
+    worldStatus.classList.toggle(
+      'is-loading',
+      this.loadingGame || (!!this.game.destination && !this.game.ready && !this.game.error),
+    );
+    const progress = document.getElementById('world-load-progress') as HTMLProgressElement;
+    progress.hidden = !this.loadingGame || this.loadingStage !== 'assets';
+    progress.value = this.loadingProgress ?? 0;
+    const percent = document.getElementById('world-load-percent')!;
+    percent.hidden = progress.hidden;
+    percent.textContent = `${Math.floor((this.loadingProgress ?? 0) * 100)}%`;
+    document.getElementById('loading-reload')!.hidden = !this.loadingFailed;
     document.getElementById('world-actions')!.hidden = !this.game.destination;
     (document.getElementById('world-retry') as HTMLButtonElement).disabled =
-      !this.connected || this.busy;
-    (document.getElementById('coordinator-retry') as HTMLButtonElement).hidden = this.connected;
+      !this.connected || this.busy || this.loadingFailed;
+    (document.getElementById('coordinator-retry') as HTMLButtonElement).hidden =
+      this.connected || this.connecting;
     for (const id of ['session-create-open', 'session-create']) {
       (document.getElementById(id) as HTMLButtonElement).disabled = !this.connected || this.busy;
     }
+    document
+      .getElementById('session-create')!
+      .classList.toggle(
+        'is-loading',
+        this.busy && !(document.getElementById('session-create-form') as HTMLFormElement).hidden,
+      );
+    // Progress events can be frequent. Preserve row focus and avoid rebuilding the list.
     const list = document.getElementById('session-list')!;
+    list.setAttribute('aria-busy', String(this.connecting));
+    const sessions = this.sessions.filter((session) => session.status !== 'finished');
+    const pages = Math.max(1, Math.ceil(sessions.length / this.sessionsPerPage));
+    this.sessionPage = Math.min(this.sessionPage, pages - 1);
+    const pagination = document.getElementById('session-pagination')!;
+    pagination.hidden = pages <= 1;
+    const pageSignature = `${pages}:${this.sessionPage}:${this.busy}`;
+    if (pagination.dataset.signature !== pageSignature) {
+      pagination.dataset.signature = pageSignature;
+      pagination.innerHTML = `<button data-page="${this.sessionPage - 1}" aria-label="${th('session.previousPage')}" ${this.busy || this.sessionPage === 0 ? 'disabled' : ''}>‹</button>
+        ${Array.from({ length: pages }, (_, page) => `<button data-page="${page}" aria-label="${th('session.page', { page: page + 1 })}" ${page === this.sessionPage ? 'aria-current="page"' : ''} ${this.busy ? 'disabled' : ''}>${page + 1}</button>`).join('')}
+        <button data-page="${this.sessionPage + 1}" aria-label="${th('session.nextPage')}" ${this.busy || this.sessionPage === pages - 1 ? 'disabled' : ''}>›</button>`;
+    }
+    const signature = JSON.stringify([
+      this.sessions.map((session) => [session.id, session.name, session.status, session.message]),
+      [...this.slots].map(([id, slots]) => [
+        id,
+        slots.claimed,
+        slots.capacity,
+        String(slots.updatedAt.microsSinceUnixEpoch),
+      ]),
+      [...this.visited],
+      [...this.provisioning],
+      this.identity,
+      this.connected,
+      this.connecting,
+      this.busy,
+      this.entering,
+      this.loadingFailed,
+      this.sessionPage,
+      Math.floor(Date.now() / 15_000),
+    ]);
+    if (list.dataset.signature === signature) return;
+    list.dataset.signature = signature;
     list.replaceChildren();
-    for (const session of this.sessions.filter((session) => session.status !== 'finished')) {
+    for (const session of sessions.slice(
+      this.sessionPage * this.sessionsPerPage,
+      (this.sessionPage + 1) * this.sessionsPerPage,
+    )) {
       const row = document.createElement('div');
       row.className = 'session-row';
       row.dataset.status = session.status;
@@ -496,16 +616,27 @@ export class SessionMenu {
           (Boolean(this.provisioner) &&
             session.status === 'pending' &&
             !this.provisioning.has(session.id)));
-      button.textContent = retry
-        ? t('common.retry')
-        : session.status === 'pending'
-          ? t('common.preparing')
-          : this.visited.has(session.id)
-            ? t('session.resume')
-            : slots && slots.claimed >= slots.capacity
-              ? t('session.spectate')
-              : t('session.join');
-      button.disabled = !this.connected || this.busy || (session.status !== 'ready' && !retry);
+      button.textContent =
+        this.entering === session.id
+          ? t('loading.joining')
+          : retry
+            ? t('common.retry')
+            : session.status === 'pending'
+              ? t('common.preparing')
+              : this.visited.has(session.id)
+                ? t('session.resume')
+                : slots && slots.claimed >= slots.capacity
+                  ? t('session.spectate')
+                  : t('session.join');
+      button.classList.toggle(
+        'is-loading',
+        this.entering === session.id || (session.status === 'pending' && !retry),
+      );
+      button.disabled =
+        !this.connected ||
+        this.busy ||
+        this.loadingFailed ||
+        (session.status !== 'ready' && !retry);
       button.onclick = () => {
         if (retry) {
           void this.run(async () => {
@@ -521,10 +652,10 @@ export class SessionMenu {
       row.append(details, button);
       list.append(row);
     }
-    if (!this.sessions.some((session) => session.status !== 'finished')) {
+    if (!sessions.length) {
       const empty = document.createElement('div');
       empty.className = 'departure-empty';
-      empty.innerHTML = `<strong>${th(this.connected ? 'harbor.emptyTitle' : 'session.connecting')}</strong><p>${th(this.connected ? 'harbor.emptyHint' : 'session.reconnectHint')}</p>`;
+      empty.innerHTML = `<strong>${th(this.connected ? 'harbor.emptyTitle' : this.connecting ? 'loading.worlds' : 'session.unavailable')}</strong><p>${th(this.connected ? 'harbor.emptyHint' : this.connecting ? 'loading.worldsHint' : 'session.reconnectHint')}</p>`;
       list.append(empty);
     }
   }

@@ -1,3 +1,4 @@
+import { interceptProjectile } from './recruit-effects';
 import { dealDamage, type DamageSource } from './statistics';
 import { damageMultiplier, type AttackType } from '../config/damage';
 import { unitDef } from '../config';
@@ -53,6 +54,7 @@ export function advanceProjectiles(state: State, delta: number) {
     const remaining = distance(projectile, projectile.aim);
     projectile.age += delta;
     if (remaining <= projectile.speed * delta) {
+      if (interceptProjectile(state, projectile, target)) continue;
       for (const unit of opponents) {
         if (unit.health <= 0) {
           continue;
@@ -69,6 +71,7 @@ export function advanceProjectiles(state: State, delta: number) {
               damageMultiplier(projectile.attackType, unitDef(unit.kind).defenseType),
             projectile.ally,
             projectile.source,
+            unit.id !== target?.id,
           );
           if (unit.id === target?.id && projectile.magic) {
             applyMagic(unit, projectile.magic, projectile.attackType, projectile.source);
@@ -90,6 +93,7 @@ export function advanceProjectiles(state: State, delta: number) {
                 damageMultiplier(projectile.attackType, unitDef(unit.kind).defenseType),
               projectile.ally,
               projectile.source,
+              unit.id !== target?.id,
             );
           }
         }

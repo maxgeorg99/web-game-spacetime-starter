@@ -499,9 +499,23 @@
   flex: 1;
 }
 .compact-layout .settings .world-navigation {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-direction: column;
   overflow: visible;
+}
+.compact-layout .settings .roster-viewport::before {
+  background: linear-gradient(#f3f2e8, transparent);
+}
+.compact-layout .settings .roster-viewport::after {
+  background: linear-gradient(transparent, #f3f2e8);
+}
+.compact-layout .settings #world-roster {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-height: min(40dvh, 280px);
+}
+.compact-layout .settings .world-navigation .roster-scroll {
+  justify-content: center;
+  padding: 0 8px;
 }
 .compact-layout .settings .world-navigation button {
   justify-content: start;

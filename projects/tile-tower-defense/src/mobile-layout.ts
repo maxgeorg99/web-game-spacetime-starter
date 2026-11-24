@@ -61,7 +61,7 @@ export class MobileLayout {
     });
     panel.addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest('button');
-      if (button && button.id !== 'audio-mute') {
+      if (button && button.id !== 'audio-mute' && !button.classList.contains('roster-scroll')) {
         this.menu.open = false;
         if (this.menu.contains(document.activeElement)) {
           this.menu.querySelector('summary')!.focus();

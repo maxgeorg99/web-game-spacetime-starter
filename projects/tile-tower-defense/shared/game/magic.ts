@@ -1,3 +1,5 @@
+import { hasAbility } from './recruit-effects';
+import { recruitEffects } from '../config/recruit-effects';
 import { credit, dealDamage, type DamageSource } from './statistics';
 import { damageMultiplier, type AttackType } from '../config/damage';
 import { unitDef } from '../config';
@@ -64,17 +66,19 @@ export function applyMagic(
   if (spell.chained) {
     return;
   }
-  if (spell.slow) {
+  const control = hasAbility(target, 'lancer') ? recruitEffects.lancer.controlMultiplier : 1;
+  const slow = spell.slow * control;
+  if (slow) {
     target.chill = {
-      source: spell.slow >= (target.chill?.strength ?? 0) ? source : target.chill?.source,
-      strength: Math.max(target.chill?.strength ?? 0, spell.slow),
+      source: slow >= (target.chill?.strength ?? 0) ? source : target.chill?.source,
+      strength: Math.max(target.chill?.strength ?? 0, slow),
       remaining: Math.max(target.chill?.remaining ?? 0, spell.slowSeconds),
     };
   }
   if (spell.freeze && !(target.freezeGuard && target.freezeGuard > 0)) {
-    target.freeze = b.freezeSeconds;
+    target.freeze = b.freezeSeconds * control;
     target.freezeSource = source;
-    target.freezeGuard = b.freezeSeconds + b.freezeImmunity;
+    target.freezeGuard = target.freeze + b.freezeImmunity;
   }
   if (spell.burnDps) {
     const previous = target.burn;
