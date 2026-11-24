@@ -113,11 +113,16 @@ export function dealDamage(
   source?: DamageSource,
   collateral = false,
 ) {
-  if (target.health <= 0) return;
+  if (target.health <= 0) {
+    return;
+  }
   amount = Math.max(0, amount);
-  if (state && royalGuard(state, target)) amount *= 1 - recruitEffects.king.reduction;
-  if (collateral && hasAbility(target, 'swordsman'))
+  if (state && royalGuard(state, target)) {
+    amount *= 1 - recruitEffects.king.reduction;
+  }
+  if (collateral && hasAbility(target, 'swordsman')) {
     amount *= 1 - recruitEffects.swordsman.reduction;
+  }
   if (target.ability) {
     const absorbed = Math.min(target.ability.shield, amount);
     target.ability.shield -= absorbed;

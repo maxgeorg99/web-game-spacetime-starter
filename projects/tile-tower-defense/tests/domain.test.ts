@@ -646,7 +646,9 @@ describe('landed recruit abilities', () => {
     horse.raidSpeed = 0;
     s.enemies = [horse];
     expect(recruitSpeedMultiplier(horse)).toBe(1.4);
-    for (let i = 0; i < 30; i++) step(s, false, false, undefined, false);
+    for (let i = 0; i < 30; i++) {
+      step(s, false, false, undefined, false);
+    }
     expect(recruitSpeedMultiplier(horse)).toBe(1);
   });
 });

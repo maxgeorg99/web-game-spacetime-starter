@@ -96,7 +96,9 @@ export class SessionMenu {
     document.getElementById('coordinator-retry')!.onclick = () => this.connect();
     document.getElementById('session-pagination')!.onclick = (event) => {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-page]');
-      if (!button || button.disabled) return;
+      if (!button || button.disabled) {
+        return;
+      }
       this.sessionPage = Number(button.dataset.page);
       this.render();
       document.getElementById('session-list')!.scrollTop = 0;
@@ -172,7 +174,9 @@ export class SessionMenu {
     const generation = ++this.generation;
     window.clearTimeout(this.connectionTimeout);
     this.connectionTimeout = window.setTimeout(() => {
-      if (generation !== this.generation || this.connected) return;
+      if (generation !== this.generation || this.connected) {
+        return;
+      }
       this.generation++;
       this.connection?.disconnect();
       this.failed(Error(t('loading.connectionTimeout')));
@@ -445,21 +449,27 @@ export class SessionMenu {
         await this.prepareGame((value) => {
           this.loadingStage = value.stage;
           this.loadingProgress = value.progress;
-          if (this.loadingGame) this.render();
+          if (this.loadingGame) {
+            this.render();
+          }
         });
       } catch (error) {
         console.error('Battlefield startup failed', error);
         this.loadingFailed = true;
-        throw Error(t('loading.failed'));
+        throw Error(t('loading.failed'), { cause: error });
       } finally {
         this.loadingGame = false;
         this.entering = undefined;
       }
       // Loading can outlive an account change. Never join with the previous captain.
-      if (generation !== this.generation) return;
+      if (generation !== this.generation) {
+        return;
+      }
       const token = this.account.token ? await this.account.getToken() : this.token;
       await this.connection!.reducers.visitSession({ id });
-      if (generation !== this.generation) return;
+      if (generation !== this.generation) {
+        return;
+      }
       this.game.enter(
         session,
         this.name.value,
@@ -577,7 +587,9 @@ export class SessionMenu {
       this.sessionPage,
       Math.floor(Date.now() / 15_000),
     ]);
-    if (list.dataset.signature === signature) return;
+    if (list.dataset.signature === signature) {
+      return;
+    }
     list.dataset.signature = signature;
     list.replaceChildren();
     for (const session of sessions.slice(

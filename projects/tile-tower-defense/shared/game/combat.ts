@@ -146,7 +146,9 @@ export function step(
     advance(enemy, s.recruits, 1);
   }
   for (const enemy of s.enemies) {
-    if (enemy.ability) enemy.ability.charge = Math.max(0, enemy.ability.charge - dt);
+    if (enemy.ability) {
+      enemy.ability.charge = Math.max(0, enemy.ability.charge - dt);
+    }
     if (enemy.health <= 0) {
       s.gold += enemy.reward ?? unitDef(enemy.kind).reward;
       s.kills++;

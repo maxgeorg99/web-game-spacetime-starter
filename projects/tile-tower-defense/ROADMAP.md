@@ -1124,3 +1124,11 @@ list shrinkage; no page errors. Screenshots are in ignored `.local/visuals/`.
 The production build also passed, with the existing deferred Phaser chunk-size
 warning. These are real UI components with disposable client fixtures, not a
 multiplayer or full-campaign test. No server changes or deployment were needed.
+
+### 2026-11-24 — pre-push lint repair
+
+Fixed all 49 lint errors reported after the previous commit: added required braces
+at 48 control-flow sites and retained the original startup error with `Error.cause`.
+No gameplay rules changed. Formatted the affected authored files and reran
+`bun run lint`: passed with zero warnings. No additional tests or build were run
+for this syntax/error-diagnostics repair; the normal pre-push gate remains enabled.

@@ -81,7 +81,9 @@ export class IslandScene extends Phaser.Scene {
       this.loading.failed(new Error(`Could not load ${file.key}`));
     });
     this.load.once('complete', () => {
-      if (!this.assetFailed) this.loading.complete();
+      if (!this.assetFailed) {
+        this.loading.complete();
+      }
     });
     for (const key of images) {
       this.load.image(key, `${assetUrl(`art/${key}.png`)}`);
@@ -100,7 +102,9 @@ export class IslandScene extends Phaser.Scene {
   }
   create() {
     // Phaser calls create even after failed downloads. Never expose a partial battlefield.
-    if (this.assetFailed) return;
+    if (this.assetFailed) {
+      return;
+    }
     try {
       this.createBattlefield();
       this.loading.ready();
@@ -254,7 +258,9 @@ export class IslandScene extends Phaser.Scene {
         }
       }
       const point = this.cameraPoint(pointer.x, pointer.y);
-      if (!tracked && !this.castlePinned) this.showCastleName(this.castleAt(point));
+      if (!tracked && !this.castlePinned) {
+        this.showCastleName(this.castleAt(point));
+      }
       this.ownView?.setHover(this.ownView.unproject(point.x, point.y));
     };
     const pointerUp = (event: PointerEvent) => {
@@ -281,7 +287,9 @@ export class IslandScene extends Phaser.Scene {
       const point = this.cameraPoint(pointer.x, pointer.y);
       const castle = this.castleAt(point);
       this.showCastleName(castle, castle !== undefined);
-      if (castle !== undefined) return;
+      if (castle !== undefined) {
+        return;
+      }
       for (let slot = 0; slot < this.views.length; slot++) {
         if (this.store.world?.round && !this.store.world.seats[slot]?.owner) {
           continue;
@@ -330,13 +338,19 @@ export class IslandScene extends Phaser.Scene {
       this.dragged = true;
     };
     const pointerLeave = () => {
-      if (!this.castlePinned) this.showCastleName();
+      if (!this.castlePinned) {
+        this.showCastleName();
+      }
     };
     const dismissOutside = (event: PointerEvent) => {
-      if (event.target !== canvas) this.showCastleName();
+      if (event.target !== canvas) {
+        this.showCastleName();
+      }
     };
     const dismissEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') this.showCastleName();
+      if (event.key === 'Escape') {
+        this.showCastleName();
+      }
     };
     canvas.addEventListener('pointerdown', pointerDown);
     canvas.addEventListener('pointermove', pointerMove);
@@ -396,7 +410,9 @@ export class IslandScene extends Phaser.Scene {
   }
 
   private castleAt(point: Point) {
-    if (!this.store.ready) return undefined;
+    if (!this.store.ready) {
+      return undefined;
+    }
     const slot = this.views.findIndex(
       (view, slot) =>
         (!this.store.online || !!this.store.world?.seats[slot]?.owner) &&
@@ -415,7 +431,9 @@ export class IslandScene extends Phaser.Scene {
     const bounds = slot !== undefined ? this.views[slot]?.castleBounds() : undefined;
     const visible = this.store.ready && !!bounds && (!this.store.online || !!seat?.owner);
     this.castleLabel?.setVisible(visible);
-    if (!visible || !bounds) return;
+    if (!visible || !bounds) {
+      return;
+    }
     const name =
       seat?.name ??
       (seat?.owner ? t('world.captain', { id: seat.owner.slice(-4) }) : t('island.yours'));
@@ -744,9 +762,13 @@ export class IslandScene extends Phaser.Scene {
   }
   private renderFleets() {
     const world = this.store.world;
-    if (!world?.round) return;
+    if (!world?.round) {
+      return;
+    }
     for (const seat of world.seats) {
-      if (!seat.owner || ['lobby', 'finished'].includes(world.round.phase)) continue;
+      if (!seat.owner || ['lobby', 'finished'].includes(world.round.phase)) {
+        continue;
+      }
       if (!this.fleets.has(seat.slot)) {
         this.fleets.set(
           seat.slot,
@@ -772,7 +794,9 @@ export class IslandScene extends Phaser.Scene {
     const alive = new Set((this.store.world?.flights ?? []).map((flight) => flight.id));
     // Free berths before assigning this snapshot's new departures.
     for (const [id, ship] of this.airships) {
-      if (alive.has(id)) continue;
+      if (alive.has(id)) {
+        continue;
+      }
       const fleet = [...this.fleets].find(([, berths]) =>
         berths.some((berth) => berth.flight === id),
       );
@@ -792,8 +816,9 @@ export class IslandScene extends Phaser.Scene {
           ship.setPosition(home.x, home.y);
           art.setFlipX(false).setY(0).setRotation(0);
         };
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches || !ship.visible) finish();
-        else
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches || !ship.visible) {
+          finish();
+        } else {
           this.tweens.add({
             targets: ship,
             x: home.x,
@@ -802,7 +827,10 @@ export class IslandScene extends Phaser.Scene {
             ease: 'Sine.easeInOut',
             onComplete: finish,
           });
-      } else ship.destroy(true);
+        }
+      } else {
+        ship.destroy(true);
+      }
       this.airships.delete(id);
       this.flightSnapshots.delete(id);
       this.departures.delete(id);
@@ -826,16 +854,18 @@ export class IslandScene extends Phaser.Scene {
           berth.flight = flight.id;
           berth.returning = false;
           berth.parked = false;
-          if (departing)
+          if (departing) {
             this.departures.set(flight.id, {
               origin: { x: ship.x, y: ship.y },
               started: this.time.now,
             });
-          else {
+          } else {
             const point = this.flightPosition(flight, flight.elapsed);
             ship.setPosition(point.x, point.y);
           }
-        } else ship = this.createAirship(flight.from, this.flightPosition(flight, flight.elapsed));
+        } else {
+          ship = this.createAirship(flight.from, this.flightPosition(flight, flight.elapsed));
+        }
         ship.setVisible(true);
         (ship.getAt(0) as Phaser.GameObjects.Image).setFlipX(to.x < from.x);
         (ship.getAt(1) as Phaser.GameObjects.Text)
@@ -871,7 +901,9 @@ export class IslandScene extends Phaser.Scene {
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     for (const [slot, fleet] of this.fleets) {
       for (const berth of fleet) {
-        if (berth.flight !== undefined || berth.returning) continue;
+        if (berth.flight !== undefined || berth.returning) {
+          continue;
+        }
         const point = this.berthPosition(slot, berth.index);
         const bob = reducedMotion ? 0 : Math.sin(time / 900 + berth.index * 1.8) * 3;
         berth.ship.setPosition(point.x, point.y + bob);
@@ -904,7 +936,9 @@ export class IslandScene extends Phaser.Scene {
         point.y =
           Phaser.Math.Linear(departure.origin.y, point.y, eased) -
           (reducedMotion ? 0 : Math.sin(progress * Math.PI) * airshipPresentation.takeoffLift);
-        if (progress === 1) this.departures.delete(flight.id);
+        if (progress === 1) {
+          this.departures.delete(flight.id);
+        }
       }
       const blend = 1 - Math.exp(-Math.min(delta, 100) / 65);
       ship.setPosition(

@@ -380,7 +380,9 @@ export class IslandView {
           this.catapults.set(building.id, sprite);
         }
         sprite.setDisplaySize(width, (width * sprite.height) / sprite.width);
-        if (core) this.castle = sprite;
+        if (core) {
+          this.castle = sprite;
+        }
         this.land.add(sprite);
       }
     }
@@ -700,8 +702,9 @@ export class IslandView {
         actor.castObserved = casting;
         const healing = casting || (actor.castUntil ?? 0) > this.scene.time.now;
         const animation = healing ? monkHealArt(faction ?? this.faction) : art;
-        if (!reducedMotion) actor.sprite.play(animation, true);
-        else {
+        if (!reducedMotion) {
+          actor.sprite.play(animation, true);
+        } else {
           actor.sprite.anims.stop();
           actor.sprite.setTexture(animation, healing ? 5 : 0);
         }
@@ -751,8 +754,9 @@ export class IslandView {
                 recruitEffects.king.range * 64,
               );
           }
-          if (royalGuard(s, f))
+          if (royalGuard(s, f)) {
             actor.bar.lineStyle(2, 0xf4d276, 0.8).strokeEllipse(p.x, p.y, 30, 14);
+          }
           if (recruitSpeedMultiplier(f) > 1) {
             actor.bar
               .lineStyle(2, f.kind === 'berserker' ? 0xf18265 : 0xf4d276, 0.9)
@@ -869,7 +873,9 @@ export class IslandView {
     }
     const events = s.recruitEvents ?? [];
     for (const event of events) {
-      if (this.seenRecruitEvents.has(event.id)) continue;
+      if (this.seenRecruitEvents.has(event.id)) {
+        continue;
+      }
       const p = this.project(event);
       const from = this.project(event.from ?? event);
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -907,15 +913,19 @@ export class IslandView {
             delay: style.heal.milliseconds - 250,
             duration: 250,
             onComplete: () => {
-              if (actor.healMark === mark) actor.healMark = undefined;
+              if (actor.healMark === mark) {
+                actor.healMark = undefined;
+              }
               mark.destroy();
             },
           });
           const dispose = () => {
-            if (actor.heal === effect) actor.heal = undefined;
+            if (actor.heal === effect) {
+              actor.heal = undefined;
+            }
             effect.destroy();
           };
-          if (reduced)
+          if (reduced) {
             this.tweens.add({
               targets: effect,
               alpha: 0,
@@ -923,7 +933,7 @@ export class IslandView {
               duration: 400,
               onComplete: dispose,
             });
-          else {
+          } else {
             effect.play(key).once('animationcomplete', dispose);
             effect.anims.timeScale = 11 / ((14 * style.heal.milliseconds) / 1000);
           }

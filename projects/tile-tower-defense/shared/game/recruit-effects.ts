@@ -3,7 +3,9 @@ import type { Fighter, Point, Projectile, State } from './model';
 import { distance, position } from './geometry';
 
 export function recruitAbility(kind: string, health: number): Fighter['ability'] {
-  if (!recruitEffect(kind)) return undefined;
+  if (!recruitEffect(kind)) {
+    return undefined;
+  }
   return {
     version: 1,
     cooldown: kind === 'monk' ? effects.monk.interval : 0,
@@ -32,10 +34,12 @@ export function royalGuard(s: State, target: Fighter) {
   );
 }
 export function recruitSpeedMultiplier(f: Fighter) {
-  if (hasAbility(f, 'berserker') && f.health < f.maxHealth * effects.berserker.threshold)
+  if (hasAbility(f, 'berserker') && f.health < f.maxHealth * effects.berserker.threshold) {
     return 1 + effects.berserker.speedBonus;
-  if (hasAbility(f, 'horseman') && (f.ability?.charge ?? 0) > 0)
+  }
+  if (hasAbility(f, 'horseman') && (f.ability?.charge ?? 0) > 0) {
     return 1 + effects.horseman.speedBonus;
+  }
   return 1;
 }
 export function effectEvent(
@@ -64,7 +68,9 @@ export function tickRecruitAbilities(s: State, dt: number) {
   }
   for (const f of fighters) {
     const a = f.ability!;
-    if (!hasAbility(f, 'monk') || a.cooldown > 0.000001 || (f.freeze ?? 0) > 0) continue;
+    if (!hasAbility(f, 'monk') || a.cooldown > 0.000001 || (f.freeze ?? 0) > 0) {
+      continue;
+    }
     const targets = fighters
       .filter(
         (t) =>
@@ -76,7 +82,9 @@ export function tickRecruitAbilities(s: State, dt: number) {
       )
       .sort((a, b) => a.health / a.maxHealth - b.health / b.maxHealth || a.id - b.id)
       .slice(0, effects.monk.targets);
-    if (!targets.length) continue;
+    if (!targets.length) {
+      continue;
+    }
     for (const t of targets) {
       t.health = Math.min(t.maxHealth, t.health + t.maxHealth * effects.monk.fraction);
       t.ability!.healLock = effects.monk.interval;
@@ -88,8 +96,9 @@ export function tickRecruitAbilities(s: State, dt: number) {
 }
 /** Intercept immediately before impact, making the shot visibly reach its defenders. */
 export function interceptProjectile(s: State, p: Projectile, target: Fighter | undefined) {
-  if (!p.ally || !p.source || !target?.ability || target.health <= 0 || p.magic?.chained)
+  if (!p.ally || !p.source || !target?.ability || target.health <= 0 || p.magic?.chained) {
     return false;
+  }
   const archer = s.enemies
     .filter(
       (f) =>
@@ -101,7 +110,9 @@ export function interceptProjectile(s: State, p: Projectile, target: Fighter | u
         distance(position(f.progress, s), position(target.progress, s)) <= effects.archer.range,
     )
     .sort((a, b) => a.id - b.id)[0];
-  if (!archer) return false;
+  if (!archer) {
+    return false;
+  }
   archer.ability!.cooldown = effects.archer.interval;
   effectEvent(s, 'intercept', p.aim, position(archer.progress, s));
   return true;

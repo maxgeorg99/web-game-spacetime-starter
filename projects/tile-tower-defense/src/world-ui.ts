@@ -304,10 +304,11 @@ export class WorldUI {
       })
       .join('');
     roster.scrollTop = scroll;
-    if (focused)
+    if (focused) {
       roster
         .querySelector<HTMLElement>(`[data-island="${focused}"]`)
         ?.focus({ preventScroll: true });
+    }
     requestAnimationFrame(() => this.updateRosterOverflow());
     document
       .querySelectorAll<HTMLImageElement>('.captain-avatar.account-photo')

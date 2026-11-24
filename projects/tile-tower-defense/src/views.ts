@@ -226,7 +226,9 @@ function catalogTower(tower: Localized<TowerDef>) {
 export function recruitEffectDescription(kind: string) {
   const unit = kind as RecruitEffectUnit;
   const effect = recruitEffects[unit];
-  if (!effect) return '';
+  if (!effect) {
+    return '';
+  }
   const values = Object.fromEntries(
     Object.entries(effect).map(([key, value]) => [
       key,

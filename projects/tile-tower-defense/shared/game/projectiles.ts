@@ -54,7 +54,9 @@ export function advanceProjectiles(state: State, delta: number) {
     const remaining = distance(projectile, projectile.aim);
     projectile.age += delta;
     if (remaining <= projectile.speed * delta) {
-      if (interceptProjectile(state, projectile, target)) continue;
+      if (interceptProjectile(state, projectile, target)) {
+        continue;
+      }
       for (const unit of opponents) {
         if (unit.health <= 0) {
           continue;

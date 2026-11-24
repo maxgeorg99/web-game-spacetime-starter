@@ -68,7 +68,9 @@ export class GameStore {
     this.destination = destination;
     const generation = this.generation;
     this.connectionTimeout = window.setTimeout(() => {
-      if (generation !== this.generation || this.ready) return;
+      if (generation !== this.generation || this.ready) {
+        return;
+      }
       this.generation++;
       this.connection?.disconnect();
       this.failed(Error(t('loading.connectionTimeout')));
