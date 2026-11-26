@@ -39,8 +39,8 @@ Ordered follow-up from the multiplayer playtest. Implementation is not verificat
    Votes and the delay reset each wave. Drafting/preparation remain normal speed.
 4. **Wave-scaled soldiers and stronger raids — implemented, awaiting playtest.**
    Scale recruit HP and movement speed with departure wave, with matching previews
-   and frozen flight stats. Keep damage stays unchanged. First tuning pass reduces
-   tower base damage 20% and raises neutral HP 25%; full-match balance is unverified.
+   and frozen flight stats. Early raid HP is reduced, and neutral HP ramps up
+   through Sky's opening. See [wave-scaled recruitment balance](docs/CONTENT.md#wave-scaled-recruitment-balance).
 5. **Distinct sent-unit effects — implemented, awaiting visual playtest.** All eight
    recruits have explicit effects. Archer intercepts projectiles; Monk heals 7% of
    scaled max HP. Saved state and shared simulation own all abilities. See below.
@@ -51,10 +51,10 @@ Ordered follow-up from the multiplayer playtest. Implementation is not verificat
 7. **Wave-20 endgame.** Decide between lethal escalating waves/sudden death and a
    finite result based on remaining HP, damage or economy, with explicit ties.
    Current campaigns loop; this feedback does not yet select a replacement win rule.
-8. **Balance simulations.** Add deterministic, seeded full-match simulations across
-   biomes, routes, tower builds and raid compositions. Report duration, elimination
-   wave, survivors, leaks and economic/raid efficiency; compare candidate tuning.
-   Automated execution remains opt-in and supplements human playtesting.
+8. **Balance simulations — benchmark implemented.** Paired seeded COM matches
+   compare defense and free-for-all across four biomes, with wave checkpoints and
+   an opt-in wave-4 regression gate. See [Balance benchmark](docs/BALANCE.md).
+   Human strategy and larger lobbies still need playtesting.
 9. **First load and menu loading — implemented, awaiting manual verification.**
    Show immediate startup feedback, load Phaser/battlefield assets on Join, show
    actual artwork progress and distinct connection/provisioning states, and offer
@@ -1132,3 +1132,62 @@ at 48 control-flow sites and retained the original startup error with `Error.cau
 No gameplay rules changed. Formatted the affected authored files and reran
 `bun run lint`: passed with zero warnings. No additional tests or build were run
 for this syntax/error-diagnostics repair; the normal pre-push gate remains enabled.
+
+### 2026-11-26 — SpacetimeDB 2.16.3
+
+Pinned the client, coordinator, world module, release CLI, Vercel compiler, and
+worker image to 2.16.3. Refreshed the lockfiles and regenerated the client and IDC
+bindings. Tables retain the default in-memory cache policy.
+
+All three TypeScript targets and 140 local tests passed. Three server tests and
+the IDC integration test passed against a disposable 2.16.3 server. Production
+deployment and existing-world migration are pending.
+
+### 2026-11-26 — tower upgrade alignment
+
+Upgrade branches share row heights for headings and tiers. Options wrap localized
+text, reserve space for their lock messages, and align prices across each tier.
+Refreshing the selected tower preserves its scroll position. Build card prices
+also align along the bottom of the tray. Pending manual playtest on desktop and
+compact screens, especially after unlocking an upgrade or reaching its max rank.
+
+### 2026-11-26 — COM balance benchmark
+
+Ran 96 four-seat simulations with 12 paired seeds per biome. Across 144 COM
+seats per scenario, 144 reached wave 4 with recruitment disabled and 61 reached
+it with normal raids. In free-for-all, 34 COMs lost their keeps before wave 4
+and 49 were still alive when their match ended before wave 4. Wave-4 clears
+were 123 with recruitment disabled and 38 with raids enabled.
+
+An isolated Sky trial reducing the neutral health multiplier from 1.25 to 1.0
+raised free-for-all COM clears at wave 4 from 7 to 13 out of 36. Early COM
+eliminations fell from 12 to 6. Production balance values were not edited.
+Same-seed replays matched, and the strict gate detected the downgrade when
+comparing the current Sky results against that trial. Raw baseline and trial
+reports are in the workspace's ignored `.context/` directory. No project
+lint, type checks, test suites, builds, or browser checks ran.
+
+### 2026-11-26 — opening health tuning
+
+Set Sky's extra neutral HP multiplier to 1.0 for waves 1–4, 1.08 for wave 5
+and 1.17 for wave 6. It returns to 1.25 at wave 7. New expeditions departing
+on lifetime waves 1–3 have 20% less HP before rounding. Shared combat and
+previews use the same scaling, and existing flights retain their frozen stats.
+
+In the 96-match baseline comparison, free-for-all wave-4 clears increased
+from 38 to 52 of 144, including 7 to 14 of 36 in Sky. Eliminations before
+wave 4 stayed at 34 of 144 overall and fell from 12 to 8 in Sky. Wave-20
+clears fell from 16 to 12 of 144. In the separate raid-only run, wave-4
+clears increased to 45 of 144 and early eliminations increased to 37.
+Manual playtesting is pending. Updated boundary tests and spawn assertions
+were formatted but not run. No module publish ran.
+
+### 2026-11-26 — add COM captains in groups
+
+The 8- and 16-seat captain picker shows available seats and a quantity
+selector on each card. One lobby order fills the selected number of seats.
+A captain's lobby count expands to show individual removal controls.
+Four-seat lobbies still use the single-captain picker. Large lobbies require
+the updated world module for group additions. The existing reducer arguments
+carry the order, so bindings stay compatible. The new domain test, browser
+playtest, and module publish are pending.

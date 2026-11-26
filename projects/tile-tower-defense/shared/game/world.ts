@@ -77,6 +77,7 @@ export type WorldAction =
   | { type: 'set-biome'; kind: string }
   | { type: 'set-capacity'; count: number }
   | { type: 'add-com'; kind?: string }
+  | { type: 'add-coms'; kind: string; count: number }
   | { type: 'remove-com'; target: number }
   | Command
   | { type: 'send'; target: number; kind: string; count: number };
@@ -278,17 +279,28 @@ export function worldCommand(
     seat.sequence++;
     return next;
   }
-  if (action.type === 'add-com' || action.type === 'remove-com') {
+  if (action.type === 'add-com' || action.type === 'add-coms' || action.type === 'remove-com') {
     if (!next.round || next.round.phase !== 'lobby') {
       throw Error('COM players can only change in the lobby.');
     }
     if (next.seats.find((s) => s.owner && !s.com)?.owner !== owner) {
       throw Error('Only the host can manage COM players.');
     }
-    if (action.type === 'add-com') {
-      const empty = next.seats.find((s) => !s.owner);
-      if (!empty) {
+    if (action.type !== 'remove-com') {
+      const largeLobby = next.seats.length > 4;
+      const count = action.type === 'add-coms' ? action.count : 1;
+      if (action.type === 'add-coms' && (!largeLobby || !action.kind)) {
+        throw Error('Choose a captain in a larger lobby to add a group.');
+      }
+      if (!Number.isInteger(count) || count < 1) {
+        throw Error('Choose a positive whole number of captains.');
+      }
+      const emptySeats = next.seats.filter((s) => !s.owner);
+      if (!emptySeats.length) {
         throw Error('All seats are occupied.');
+      }
+      if (count > emptySeats.length) {
+        throw Error(`Only ${emptySeats.length} seats are open. Choose a smaller group.`);
       }
       const used = new Set(
         next.seats.filter((s) => s.com).map((s) => comCaptain(s.com?.captain, s.slot).id),
@@ -296,20 +308,22 @@ export function worldCommand(
       const captain = action.kind
         ? comCaptains.find((captain) => captain.id === action.kind)
         : (comCaptains.find((captain) => !used.has(captain.id)) ??
-          (next.seats.length > 4 ? comCaptains[empty.slot % comCaptains.length] : undefined));
-      if (!captain || (next.seats.length <= 4 && used.has(captain.id))) {
+          (largeLobby ? comCaptains[emptySeats[0].slot % comCaptains.length] : undefined));
+      if (!captain || (!largeLobby && used.has(captain.id))) {
         throw Error('Choose an available COM captain.');
       }
-      next.comSerial = (next.comSerial ?? 0) + 1;
-      empty.owner = `com:${empty.slot}`;
-      empty.name = next.seats.length > 4 ? `${captain.name} · ${empty.slot + 1}` : captain.name;
-      empty.com = {
-        captain: captain.id,
-        seed: ((next.seed ?? 1) ^ Math.imul(next.comSerial, 2654435761) ^ empty.slot) >>> 0,
-        decisionIn: 0.5 + empty.slot * 0.4,
-        raidIn: captain.raidSeconds / 2,
-      };
-      empty.state = fresh(true, next.biome ? biomeDef(next.biome).campaign : undefined);
+      for (const empty of emptySeats.slice(0, count)) {
+        next.comSerial = (next.comSerial ?? 0) + 1;
+        empty.owner = `com:${empty.slot}`;
+        empty.name = largeLobby ? `${captain.name} · ${empty.slot + 1}` : captain.name;
+        empty.com = {
+          captain: captain.id,
+          seed: ((next.seed ?? 1) ^ Math.imul(next.comSerial, 2654435761) ^ empty.slot) >>> 0,
+          decisionIn: 0.5 + empty.slot * 0.4,
+          raidIn: captain.raidSeconds / 2,
+        };
+        empty.state = fresh(true, next.biome ? biomeDef(next.biome).campaign : undefined);
+      }
     } else {
       const target = next.seats.find((s) => s.slot === action.target);
       if (!target?.com) {

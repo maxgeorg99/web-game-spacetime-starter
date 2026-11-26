@@ -1531,6 +1531,28 @@ body {
   flex: 1;
   margin: 10px 0 16px;
 }
+.captain-actions {
+  display: grid;
+  gap: 6px;
+}
+.captain-batch {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.captain-batch select {
+  min-width: 56px;
+  min-height: 44px;
+  padding: 4px 5px;
+  border: 1px solid #9da78d;
+  border-radius: 5px;
+  background: #fffbed;
+  color: #35432f;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.captain-batch select:focus-visible {
+  outline: 3px solid #e0a947;
+  outline-offset: 3px;
+}
 .captain-choice button {
   background: var(--captain-color);
   color: #fffbed;
@@ -1556,6 +1578,23 @@ body {
   margin-top: 10px;
   font-size: 11px;
   color: #65705e;
+}
+.captain-seats {
+  margin-top: 10px;
+  color: #56604f;
+  font-size: 12px;
+}
+.captain-seats summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 2px;
+  min-height: 30px;
+}
+.captain-seats button {
+  width: 100%;
+  margin-top: 4px;
 }
 #captain-picker-status {
   color: #a04736;
@@ -1588,8 +1627,9 @@ body {
   .captain-choice small {
     margin: 0;
   }
-  .captain-choice button,
-  .captain-choice small {
+  .captain-actions,
+  .captain-seats,
+  .captain-choice > small {
     grid-column: 2;
   }
   .captain-choice p {

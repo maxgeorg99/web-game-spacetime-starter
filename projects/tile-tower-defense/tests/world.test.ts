@@ -591,6 +591,30 @@ test('capacity changes are atomic and larger lobbies can fill and remove the fin
   expect(freshWorld().seats).toHaveLength(4);
 });
 
+test('the host adds six copies of a captain with one order and no partial overflow', () => {
+  let world = joinWorld(joinWorld(freshWorld(42, 16), 'host'), 'guest');
+  world = worldCommand(world, 'host', 0, { type: 'set-biome', kind: 'ocean' });
+  const sixMaras = { type: 'add-coms', kind: 'mara', count: 6 } as const;
+  expect(() => worldCommand(world, 'guest', 0, sixMaras)).toThrow('Only the host');
+  expect(() => worldCommand(joinWorld(freshWorld(), 'host'), 'host', 0, sixMaras)).toThrow(
+    'larger lobby',
+  );
+  world = worldCommand(world, 'host', 1, sixMaras);
+  const added = world.seats.filter((seat) => seat.com);
+  expect(added.map((seat) => seat.slot)).toEqual([2, 3, 4, 5, 6, 7]);
+  expect(added.every((seat) => seat.com?.captain === 'mara')).toBe(true);
+  expect(added.every((seat) => seat.state.campaign === 'ocean-v1')).toBe(true);
+  expect(new Set(added.map((seat) => seat.com?.seed)).size).toBe(6);
+  expect(world.seats[0].sequence).toBe(2);
+  const before = JSON.stringify(world);
+  expect(() => worldCommand(world, 'host', 2, { ...sixMaras, count: 9 })).toThrow('8 seats');
+  expect(() => worldCommand(world, 'host', 2, { ...sixMaras, count: 0 })).toThrow('positive');
+  expect(JSON.stringify(world)).toBe(before);
+  world = worldCommand(world, 'host', 2, { type: 'remove-com', target: 4 });
+  expect(world.seats[4].owner).toBeNull();
+  expect(world.seats.filter((seat) => seat.com)).toHaveLength(5);
+});
+
 test('shared completion holds wave numbers, income and drafts until all islands clear', () => {
   let world = joinWorld(joinWorld(freshWorld(), 'a'), 'b');
   world.round = { phase: 'combat', remaining: 0 };

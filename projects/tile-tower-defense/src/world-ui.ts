@@ -87,12 +87,30 @@ export class WorldUI {
     document.getElementById('world-home')!.onclick = () => scene.focusIsland(store.ownSlot ?? 0);
     document.getElementById('world-overview')!.onclick = () => scene.overview();
     const picker = document.getElementById('captain-picker') as HTMLDialogElement;
+    const choices = document.getElementById('captain-choices')!;
     document.getElementById('add-com')!.onclick = () => {
+      choices.querySelectorAll<HTMLSelectElement>('select').forEach((quantity) => {
+        quantity.value = '1';
+      });
       this.render(true);
       picker.showModal();
     };
     document.getElementById('captain-picker-close')!.onclick = () => picker.close();
-    document.getElementById('captain-choices')!.onclick = (event) => {
+    choices.onchange = (event) => {
+      const quantity = event.target as HTMLSelectElement;
+      const button =
+        quantity.parentElement?.querySelector<HTMLButtonElement>('button[data-captain]');
+      const captain = comCaptains.find(({ id }) => id === button?.dataset.captain);
+      if (button && captain) {
+        const count = Number(quantity.value);
+        button.textContent = t('captain.addCount', { count });
+        button.setAttribute(
+          'aria-label',
+          t('captain.addNamedCount', { count, name: captain.name }),
+        );
+      }
+    };
+    choices.onclick = (event) => {
       const remove = (event.target as HTMLElement).closest<HTMLButtonElement>(
         'button[data-remove-com]',
       );
@@ -113,11 +131,24 @@ export class WorldUI {
       const existing = store.world?.seats.find(
         (seat) => seat.com && comCaptain(seat.com.captain, seat.slot).id === captain.id,
       );
-      void store.send(
-        existing && (store.world?.seats.length ?? 4) <= 4
-          ? { type: 'remove-com', target: existing.slot }
-          : { type: 'add-com', kind: captain.id },
-      );
+      const count = Number(button.parentElement?.querySelector('select')?.value ?? 1);
+      void store
+        .send(
+          existing && (store.world?.seats.length ?? 4) <= 4
+            ? { type: 'remove-com', target: existing.slot }
+            : count > 1
+              ? { type: 'add-coms', kind: captain.id, count }
+              : { type: 'add-com', kind: captain.id },
+        )
+        .then(() => {
+          const focus = document.activeElement;
+          if (picker.open && (focus === document.body || focus === picker)) {
+            const card = choices.querySelector(`[data-personality="${captain.id}"]`);
+            card
+              ?.querySelector<HTMLElement>('select:not(:disabled), button:not(:disabled), summary')
+              ?.focus({ preventScroll: true });
+          }
+        });
     };
     document.getElementById('opponent')!.onchange = (event) => {
       this.target = Number((event.target as HTMLSelectElement).value);
@@ -246,36 +277,59 @@ export class WorldUI {
     if (!canManage && picker.open) {
       picker.close();
     }
-    const full = world.seats.every((seat) => seat.owner);
-    document.getElementById('captain-choices')!.innerHTML = comCaptains
+    const largeLobby = capacity > 4;
+    const freeSeats = world.seats.filter((seat) => !seat.owner).length;
+    const full = freeSeats === 0;
+    const canEditCaptains = canManage && this.store.ready && !this.store.pending;
+    const hint = document.getElementById('captain-picker-hint')!;
+    const hintText = largeLobby ? t('captain.freeSeats', { count: freeSeats }) : t('captain.hint');
+    if (hint.textContent !== hintText) {
+      hint.textContent = hintText;
+    }
+    const choices = document.getElementById('captain-choices')!;
+    choices.innerHTML = comCaptains
       .map((captain) => {
-        const selected =
-          world.seats.length <= 4 &&
-          world.seats.some(
-            (seat) => seat.com && comCaptain(seat.com.captain, seat.slot).id === captain.id,
-          );
-        const disabled =
-          !canManage || !this.store.ready || this.store.pending || (!selected && full);
+        const copies = world.seats.filter(
+          (seat) => seat.com && comCaptain(seat.com.captain, seat.slot).id === captain.id,
+        );
+        const selected = !largeLobby && copies.length > 0;
+        const disabled = !canEditCaptains || (!selected && full);
+        const previous = choices.querySelector(`[data-personality="${captain.id}"]`);
+        const maxQuantity = Math.max(1, freeSeats);
+        const count = Math.min(Number(previous?.querySelector('select')?.value || 1), maxQuantity);
+        const options = largeLobby
+          ? Array.from({ length: maxQuantity }, (_, index) => {
+              const value = index + 1;
+              return `<option value="${value}"${value === count ? ' selected' : ''}>${value}</option>`;
+            }).join('')
+          : '';
+        const addLabel = largeLobby
+          ? th('captain.addNamedCount', { count, name: captain.name })
+          : th(selected ? 'match.removeNamedCom' : 'captain.addNamed', { name: captain.name });
+        const actionLabel = selected
+          ? th('captain.remove')
+          : full
+            ? th('captain.full')
+            : largeLobby
+              ? th('captain.addCount', { count })
+              : th('captain.add');
         return `<article class="captain-choice ${selected ? 'selected' : ''}" data-personality="${captain.id}">
         <div class="captain-portrait-stage"><img src="${assetUrl(`art/${captain.portrait}.png`)}" alt="${escapeHtml(captain.name)}"></div>
         <h3>${escapeHtml(captain.name)}</h3>
         <strong class="captain-playstyle">${th(`captain.${captain.id}.style`)}</strong>
         <p>${th(`captain.${captain.id}.description`)}</p>
-        <button data-captain="${captain.id}" ${disabled ? 'disabled' : ''} aria-label="${th(selected ? 'match.removeNamedCom' : 'captain.addNamed', { name: captain.name })}">${th(selected ? 'captain.remove' : full ? 'captain.full' : 'captain.add')}</button>
+        <div class="captain-actions${largeLobby ? ' captain-batch' : ''}">
+          ${largeLobby ? `<select aria-label="${th('captain.quantity', { name: captain.name })}" ${disabled ? 'disabled' : ''}>${options}</select>` : ''}
+          <button data-captain="${captain.id}" ${disabled ? 'disabled' : ''} aria-label="${addLabel}">${actionLabel}</button>
+        </div>
         ${
-          world.seats.length > 4
-            ? world.seats
-                .filter(
-                  (seat) => seat.com && comCaptain(seat.com.captain, seat.slot).id === captain.id,
-                )
-                .map(
-                  (seat) =>
-                    `<button data-remove-com="${seat.slot}" ${!canManage || this.store.pending ? 'disabled' : ''}>${th('captain.remove')} · ${seat.slot + 1}</button>`,
-                )
-                .join('')
-            : ''
+          largeLobby && copies.length
+            ? `<details class="captain-seats"${previous?.querySelector('details')?.open ? ' open' : ''}>
+              <summary class="disclosure-summary">${th('captain.inLobbyCount', { count: copies.length })}</summary>
+              ${copies.map((seat) => `<button data-remove-com="${seat.slot}" ${canEditCaptains ? '' : 'disabled'}>${th('captain.removeSeat', { number: seat.slot + 1 })}</button>`).join('')}
+            </details>`
+            : `<small>${largeLobby ? th('captain.inLobbyCount', { count: 0 }) : selected ? th('captain.inSession') : th(`captain.${captain.id}.signature`)}</small>`
         }
-        <small>${selected ? th('captain.inSession') : th(`captain.${captain.id}.signature`)}</small>
       </article>`;
       })
       .join('');

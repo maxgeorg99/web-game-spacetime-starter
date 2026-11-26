@@ -22,13 +22,17 @@ To add a unit, add its data, copy the required licensed art, and register measur
 `combat-balance.ts` owns the provisional global tuning; `shared/game/unit-balance.ts`
 provides the authoritative helpers used by recruitment comparisons and wave previews.
 For one-based lifetime departure wave `w`, let `n = w - 1`: recruit HP is
-`ceil(baseHP × 1.25 × (1 + 0.25n + 0.025n²))`; speed is
+`ceil(baseHP × 1.25 × (1 + 0.25n + 0.025n²) × openingScale)`.
+`openingScale` is 0.8 for departures on waves 1–3 and 1 afterward. Speed is
 `baseSpeed × 1.15 × (1 + min(0.75, 0.025n))`, rounded to three decimals.
 Campaign cycles continue the wave count. HP and speed are frozen in new shared-round
 flight manifests at departure and copied to fighters at landing. Legacy flights
 without these fields retain base stats. Prices, bounty and keep damage are unchanged.
-Neutral spawn HP gains a global 1.25 multiplier on top of the configured wave multiplier.
-Tower base damage is reduced 20% in `towers.ts`. These are unverified playtest values.
+Neutral spawn HP uses the authored wave multiplier and an additional scale.
+Sky uses 1.0 for waves 1–4, 1.08 for wave 5, 1.17 for wave 6, and 1.25 from
+wave 7 onward. Other campaigns use 1.25 throughout. On a campaign rollover,
+neutral scaling follows the repeated wave's index while recruits use lifetime
+departure waves.
 
 Unit comparisons and guide cards show HP, movement speed and keep damage; obsolete
 unit attack-damage/attack-interval rows are removed. Tower attack stats remain visible.
@@ -240,7 +244,7 @@ Highlands adds twenty explicit waves in `campaigns/highlands.ts`: gnomes and gno
 
 The host selects **4, 8 or 16 players** beside the biome control before starting. Saved seat-array length is the authoritative capacity; old four-seat snapshots remain four-seat worlds. Only the host can resize a lobby. Downsizing rejects if any removed slot is occupied, without moving or removing players. New seats inherit the selected campaign. Starting locks capacity; overflow joins spectate and reconnects retain their slot.
 
-The original four island positions and factions remain stable. Twelve outer positions reuse the four faction art sets; numbered navigation/attack targets distinguish players. The roster scrolls and larger worlds can zoom further out. Larger lobbies may add multiple instances of the three COM personalities and remove each by slot; four-seat captain selection retains its existing behavior.
+The original four island positions and factions remain stable. Twelve outer positions reuse the four faction art sets; numbered navigation/attack targets distinguish players. The roster scrolls and larger worlds can zoom further out. In 8- and 16-seat lobbies, the captain picker shows open seats and lets the host choose a quantity on each card. A group fills open slots in seat order through one lobby order. The server rejects the whole order if there is too little room. Expand a captain's lobby count to remove a specific seat. Four-seat lobbies use one copy of each captain.
 
 Directory capacity reporting and coordinator result validation accept up to sixteen players. Capacity-only directory changes may take the existing thirty-second reporting interval to appear. No schema/reducer signature changes or binding regeneration were needed. Replication remains one complete JSON world snapshot and rendering remains unoptimized; this enables playtesting, not a sixteen-client performance guarantee. Publish coordinator validation before dependent world modules. Create a new world to use updated code; existing saved worlds are not automatically republished.
 
