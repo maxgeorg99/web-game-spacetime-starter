@@ -129,35 +129,52 @@ export function draftCards(state: State, selected: string | undefined, locked: b
     .join('');
 }
 
-function skillButton(state: State, tower: Tower, node: Localized<SkillNode>, locked: boolean) {
+function skillButton(
+  state: State,
+  tower: Tower,
+  tree: LocalizedSkillTree,
+  node: Localized<SkillNode>,
+  locked: boolean,
+) {
   const failure = upgradeFailure(state, tower, node.id);
-  const reason =
-    failure?.kind === 'points'
-      ? t('mage.pointLimit', { count: failure.limit })
-      : failure?.kind === 'branch'
-        ? t('mage.branchRequired', { count: failure.points })
-        : failure?.kind === 'maxed'
-          ? t('upgrade.maxed')
-          : failure?.kind === 'gold'
-            ? t('upgrade.needGold', { gold: failure.amount })
-            : failure?.kind === 'prerequisite'
-              ? t('skill.requires', {
-                  name: treeDef(tower.kind).nodes.find((parent) => parent.id === failure.skill)!
-                    .name,
-                  rank: failure.rank,
-                })
-              : failure?.kind === 'unknown'
-                ? t('upgrade.unknown')
-                : undefined;
+  const messages = {
+    points: tree.pointLimit && t('mage.pointLimit', { count: tree.pointLimit }),
+    branch: node.branchPoints && t('mage.branchRequired', { count: node.branchPoints }),
+    prerequisite:
+      node.requires &&
+      t('skill.requires', {
+        name: tree.nodes.find((parent) => parent.id === node.requires!.id)!.name,
+        rank: node.requires.rank,
+      }),
+    gold: t('upgrade.needGold', { gold: node.goldCost }),
+  };
   const rank = tower.ranks[node.id] ?? 0;
+  const maxed = rank >= node.maxRank;
+  const reason =
+    failure?.kind === 'maxed'
+      ? t('upgrade.maxed')
+      : failure?.kind === 'unknown'
+        ? t('upgrade.unknown')
+        : failure && messages[failure.kind];
+  // Hidden messages still size the row, so a change in eligibility never reflows it.
+  const status = Object.entries(messages)
+    .filter(([, message]) => typeof message === 'string')
+    .map(
+      ([kind, message]) =>
+        `<em${!maxed && failure?.kind === kind ? '' : ' aria-hidden="true"'}>${escapeHtml(String(message))}</em>`,
+    )
+    .join('');
   return `
     <button data-node="${node.id}" class="skill ${node.capstone ? 'capstone' : ''} ${rank ? 'invested' : ''}"
-      ${disabled(locked || state.phase !== 'prepare' || !!reason)} title="${escapeHtml(reason ?? node.description)}">
+      ${disabled(locked || state.phase !== 'prepare' || !!failure)} title="${escapeHtml(reason || node.description)}">
       <span class="skill-image"><img src="${assetUrl(`art/${node.icon}.png`)}" alt="" /><span>${rank}/${node.maxRank}</span></span>
       <b>${node.capstone ? '✦ ' : ''}${escapeHtml(node.name)}</b>
       <small>${escapeHtml(node.description)}</small>
-      <span class="skill-price">${rank >= node.maxRank ? th('tower.maxed') : `${icon('gold')}${node.goldCost}`}</span>
-      ${reason && rank < node.maxRank ? `<em>${escapeHtml(reason)}</em>` : ''}
+      <span class="skill-status">${status}</span>
+      <span class="skill-price">
+        <span${maxed ? ' aria-hidden="true"' : ''}>${icon('gold')}${node.goldCost}</span>
+        <span${maxed ? '' : ' aria-hidden="true"'}>${th('tower.maxed')}</span>
+      </span>
     </button>
   `;
 }
@@ -166,14 +183,16 @@ export function towerPanel(state: State, tower: Tower, locked: boolean, faction:
   const definition = towerDef(tower.kind);
   const stats = effectiveStats(tower, state);
   const tree = treeDef(tower.kind);
-  const branches = tree.branches
+  const branchNodes = tree.branches.map((_, index) =>
+    tree.nodes.filter((node) => node.branch === index),
+  );
+  const skillRows = Math.max(...branchNodes.map((nodes) => nodes.length));
+  const branches = branchNodes
     .map(
-      (branch, index) => `
-    <section class="skill-branch" ${tower.kind === 'sentinel' ? `style="--school:#${magicColors[schools[index]].toString(16)}"` : ''}><h4>${escapeHtml(branch)} ${tower.kind === 'sentinel' ? `<small>${branchPoints(tower, schools[index])}/10</small>` : ''}</h4>
-      ${tree.nodes
-        .filter((node) => node.branch === index)
-        .map((node) => skillButton(state, tower, node, locked))
-        .join('')}
+      (nodes, index) => `
+    <section class="skill-branch" ${tower.kind === 'sentinel' ? `style="--school:#${magicColors[schools[index]].toString(16)}"` : ''}>
+      <h4><span>${escapeHtml(tree.branches[index])}</span>${tower.kind === 'sentinel' ? `<small>${branchPoints(tower, schools[index])}/10</small>` : ''}</h4>
+      ${nodes.map((node) => skillButton(state, tower, tree, node, locked)).join('')}
     </section>
   `,
     )
@@ -187,7 +206,7 @@ export function towerPanel(state: State, tower: Tower, locked: boolean, faction:
     </div>
     ${tower.kind === 'sentinel' ? `<div class="mage-summary"><b>${th('mage.points', { count: magePoints(tower), limit: tree.pointLimit! })}</b><span>${th(`mage.aspect.${mageAspect(tower)}`)}${mageMastered(tower) ? ` · ${th('mage.mastered')}` : ''}</span><details class="stat-help"><summary>${th('ui.details')}</summary><p>${th('mage.hybrids')}</p></details></div>` : ''}
     <p id="selected-tower-statistics" data-tower="${tower.id}" class="statistics-note">${th('stats.towerSummary', { damage: Math.round(tower.statistics?.damage ?? 0), kills: tower.statistics?.kills ?? 0, shots: tower.statistics?.shots ?? 0 })}</p>
-    <div class="skill-tree">${branches}</div>
+    <div class="skill-tree" style="--skill-rows:${skillRows}">${branches}</div>
     <button class="sell" data-sell="yes" ${disabled(locked || state.phase !== 'prepare')}>
       ${th('tower.sell')} ${icon('gold')}${Math.floor(tower.spent * balance.sellFraction)}
     </button>

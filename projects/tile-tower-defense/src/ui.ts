@@ -347,10 +347,13 @@ export class UI {
       element('instruction').textContent = t('match.finishedHint');
     }
     const tower = state.towers.find((tower) => this.selected && sameCell(tower, this.selected));
-    element('selection-panel').hidden = !tower || state.phase === 'draft';
-    const towerHelpOpen =
-      element('selection').querySelector<HTMLDetailsElement>('.stat-help')?.open;
-    element('selection').innerHTML = tower
+    const panel = element('selection-panel');
+    const selection = element('selection');
+    const towerId = tower ? String(tower.id) : '';
+    const scrollTop = selection.dataset.tower === towerId ? panel.scrollTop : 0;
+    panel.hidden = !tower || state.phase === 'draft';
+    const towerHelpOpen = selection.querySelector<HTMLDetailsElement>('.stat-help')?.open;
+    selection.innerHTML = tower
       ? towerPanel(
           state,
           tower,
@@ -358,10 +361,12 @@ export class UI {
           this.store.faction,
         )
       : '';
-    const towerHelp = element('selection').querySelector<HTMLDetailsElement>('.stat-help');
+    selection.dataset.tower = towerId;
+    const towerHelp = selection.querySelector<HTMLDetailsElement>('.stat-help');
     if (towerHelp && towerHelpOpen) {
       towerHelp.open = true;
     }
+    panel.scrollTop = scrollTop;
     element('draft').hidden = state.phase !== 'draft';
     element('action-dock').hidden = state.phase === 'draft' || ended;
     if (state.phase !== 'draft') {
