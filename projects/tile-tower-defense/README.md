@@ -52,6 +52,10 @@ bun run test:server  # legacy solo integration suite, not coordinator coverage
 
 Agents format files and ask before running automated verification. The IDC integration suite is available as `bun run test:idc` with an isolated `TEST_IDC_HOST`; browser playtesting is separate. Module generation/publishing bundles code but is not a substitute for type checking or gameplay verification.
 
+## Balance benchmark
+
+Run `bun run balance:bench` for seeded COM matches with and without raids. See [Balance benchmark](docs/BALANCE.md) for baseline comparisons and a wave-4 regression gate.
+
 ## Push gate
 
 Run `bun run hooks:install` once per clone. The native Git pre-push hook checks only changes to this project or its two CI workflows. It preserves existing hook configurations instead of overwriting them. No hook framework or global Git setting is required.

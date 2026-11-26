@@ -4,7 +4,10 @@ import { combatSpeed } from './speed';
 import { stepWorld, type WorldState } from './world';
 
 /** One scheduler tick. Keep combat steps fixed; speed changes how many run, never their size. */
-export function advanceWorld(world: WorldState): boolean {
+export function advanceWorld(
+  world: WorldState,
+  runComs: (world: WorldState) => boolean = stepComs,
+): boolean {
   const phase = world.round?.phase;
   const speed = combatSpeed(world).multiplier;
   const survived = world.seats.map((seat) =>
@@ -20,7 +23,7 @@ export function advanceWorld(world: WorldState): boolean {
     changed = true;
   }
   for (let i = 0; i < steps; i++) {
-    changed = stepComs(world) || changed;
+    changed = runComs(world) || changed;
     changed = stepWorld(world) || changed;
     // Never spend combat speed credit on drafting, preparation or another wave.
     if (world.round?.phase !== phase) {

@@ -44,7 +44,11 @@ function pick<T>(choices: { value: T; score: number }[], seed: number): T | unde
 }
 
 /** Read-only policy. The scheduler persists seed advancement after each decision. */
-export function chooseComAction(world: WorldState, seat: WorldSeat): WorldAction | undefined {
+export function chooseComAction(
+  world: WorldState,
+  seat: WorldSeat,
+  allowRaids = true,
+): WorldAction | undefined {
   const s = seat.state;
   if (!seat.com || !seat.owner || s.phase === 'lost') {
     return;
@@ -74,6 +78,9 @@ export function chooseComAction(world: WorldState, seat: WorldSeat): WorldAction
     );
   }
   const raid = (): WorldAction | undefined => {
+    if (!allowRaids) {
+      return;
+    }
     if (!['prepare', 'combat'].includes(world.round?.phase ?? '') || seat.com!.raidIn > 0.000001) {
       return;
     }
@@ -199,7 +206,7 @@ export function chooseComAction(world: WorldState, seat: WorldSeat): WorldAction
 }
 
 /** Saved timers and seeds continue identically after serialization or a server restart. */
-export function stepComs(world: WorldState): boolean {
+export function stepComs(world: WorldState, allowRaids = true): boolean {
   let changed = false;
   // Upgrade old generic COM saves in place, including lobbies. Preserve their economies.
   for (const seat of world.seats) {
@@ -226,7 +233,7 @@ export function stepComs(world: WorldState): boolean {
     if (agent.decisionIn > 0.000001) {
       continue;
     }
-    const action = chooseComAction(world, seat);
+    const action = chooseComAction(world, seat, allowRaids);
     agent.seed = nextComSeed(agent.seed!);
     agent.decisionIn = profile.decisionSeconds * (0.75 + roll(agent.seed, 101) * 0.5);
     if (!action) {
