@@ -914,7 +914,10 @@ test('recruitment display stacks unit types across targets without changing purc
 });
 
 test('recruit wave scaling remains useful through wave twenty and campaign rollover', () => {
-  expect(scaledRecruitStats('warrior', 1).health).toBe(63);
+  expect(scaledRecruitStats('warrior', 1).health).toBe(50);
+  expect(scaledRecruitStats('warrior', 2).health).toBe(64);
+  expect(scaledRecruitStats('warrior', 3).health).toBe(80);
+  expect(scaledRecruitStats('warrior', 4).health).toBe(124);
   expect(scaledRecruitStats('warrior', 10).health).toBe(330);
   expect(scaledRecruitStats('warrior', 20).health).toBe(924);
   expect(scaledRecruitStats('king', 20).health).toBe(2955);

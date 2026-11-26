@@ -6,7 +6,7 @@ import {
 import { dealDamage } from '../shared/game/statistics';
 import { applyMagic, magicSpell } from '../shared/game/magic';
 import type { Fighter } from '../shared/game/model';
-import { neutralWaveHealth } from '../shared/game/unit-balance';
+import { neutralHealthScale, neutralWaveHealth } from '../shared/game/unit-balance';
 import { campaignWaves } from '../shared/config/campaigns';
 import { biomeDef, campaignBiome } from '../shared/config/biomes';
 import { wavesFor } from '../src/i18n/content';
@@ -456,7 +456,16 @@ describe('confirmed death presentation records', () => {
   });
 });
 
-test.each(['volcano-v1', 'ocean-v1', 'highlands-v1'] as const)(
+test('only Sky neutral health ramps back to the standard scaling after the opening', () => {
+  expect(Array.from({ length: 7 }, (_, index) => neutralHealthScale(index))).toEqual([
+    1, 1, 1, 1, 1.08, 1.17, 1.25,
+  ]);
+  expect(neutralHealthScale(0, 'volcano-v1')).toBe(1.25);
+  expect(neutralHealthScale(0, 'ocean-v1')).toBe(1.25);
+  expect(neutralHealthScale(0, 'highlands-v1')).toBe(1.25);
+});
+
+test.each(['sky-v1', 'volcano-v1', 'ocean-v1', 'highlands-v1'] as const)(
   '%s previews agree with every authored spawn and preserve saves',
   (campaignId) => {
     expect(campaignWaves()).toEqual(waves);
@@ -480,7 +489,9 @@ test.each(['volcano-v1', 'ocean-v1', 'highlands-v1'] as const)(
       step(state);
       const first = state.enemies[0];
       expect(first.kind).toBe(unitDef(wave.groups[0].unit).id);
-      expect(first.maxHealth).toBe(neutralWaveHealth(first.kind, wave.healthMultiplier));
+      expect(first.maxHealth).toBe(
+        neutralWaveHealth(first.kind, wave.healthMultiplier, index, campaignId),
+      );
       expect(state.spawnIn).toBeCloseTo(wave.interval - balance.tickSeconds);
     }
     const restarted = command({ ...fresh(false, campaignId), phase: 'lost' }, { type: 'restart' });

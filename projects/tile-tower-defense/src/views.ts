@@ -3,8 +3,11 @@ import {
   recruitEffectIcons,
   type RecruitEffectUnit,
 } from '../shared/config/recruit-effects';
-import { neutralWaveHealth, scaledRecruitStats } from '../shared/game/unit-balance';
-import { combatBalance } from '../shared/config/combat-balance';
+import {
+  neutralHealthScale,
+  neutralWaveHealth,
+  scaledRecruitStats,
+} from '../shared/game/unit-balance';
 import { biomeDef, campaignBiome } from '../shared/config/biomes';
 import type { CampaignId } from '../shared/config/campaigns';
 import { damageMatrix, type AttackType, type DefenseType } from '../shared/config/damage';
@@ -295,13 +298,13 @@ export function catalogContent(campaign?: CampaignId, recruitWave = 1) {
           <div class="catalog-wave-content">
             ${wave.description ? `<p class="catalog-wave-description">${escapeHtml(wave.description)}</p>` : ''}
             <div class="catalog-wave-modifiers">
-              <span>${icon('health')}<b>×${Number((wave.healthMultiplier * combatBalance.neutralHealthMultiplier).toFixed(3))}</b> ${th('catalog.waveHealth')}</span>
+              <span>${icon('health')}<b>×${Number((wave.healthMultiplier * neutralHealthScale(index, campaign)).toFixed(3))}</b> ${th('catalog.waveHealth')}</span>
               <span>${icon('cooldown')}<b>${wave.interval}s</b> ${th('catalog.waveSpacing')}</span>
             </div>
             <div class="catalog-wave-groups">${wave.groups
               .map((group) => {
                 const unit = unitDef(group.unit);
-                return `<div class="catalog-wave-unit">${avatar(unit)}<div><strong>${group.count} × ${escapeHtml(unit.name)}</strong><div class="catalog-wave-unit-stats">${stat('health', neutralWaveHealth(unit.id, wave.healthMultiplier))}${stat('leak', unit.leak)}${combatTypes({ defenseType: unit.defenseType })}</div></div></div>`;
+                return `<div class="catalog-wave-unit">${avatar(unit)}<div><strong>${group.count} × ${escapeHtml(unit.name)}</strong><div class="catalog-wave-unit-stats">${stat('health', neutralWaveHealth(unit.id, wave.healthMultiplier, index, campaign))}${stat('leak', unit.leak)}${combatTypes({ defenseType: unit.defenseType })}</div></div></div>`;
               })
               .join('')}</div>
           </div>

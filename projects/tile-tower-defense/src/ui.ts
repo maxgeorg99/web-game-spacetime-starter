@@ -254,9 +254,10 @@ export class UI {
       !this.store.ready || this.store.pending || (this.store.online && this.store.ownSlot === null);
     const ended = state.phase === 'won' || state.phase === 'lost';
     const waves = wavesFor(state.campaign);
-    const wave = waves[Math.min(state.wave, waves.length - 1)];
+    const waveIndex = Math.min(state.wave, waves.length - 1);
+    const wave = waves[waveIndex];
     element('wave-number').textContent = t('wave.number', {
-      number: Math.min(state.wave + 1, waves.length),
+      number: waveIndex + 1,
       total: waves.length,
     });
     element('phase').textContent = t(`phase.${state.phase}`);
@@ -271,7 +272,7 @@ export class UI {
         const unit = unitDef(group.unit);
         return `
         <div class="wave-unit">${avatar(unit)}
-          <span><b>${group.count} × ${escapeHtml(unit.name)}</b><small class="wave-stat-row">${stat('health', `${neutralWaveHealth(unit.id, wave.healthMultiplier)} HP`)} ${stat('leak', `${unit.leak} DMG`)} ${combatTypes({ defenseType: unit.defenseType })}</small></span>
+          <span><b>${group.count} × ${escapeHtml(unit.name)}</b><small class="wave-stat-row">${stat('health', `${neutralWaveHealth(unit.id, wave.healthMultiplier, waveIndex, state.campaign)} HP`)} ${stat('leak', `${unit.leak} DMG`)} ${combatTypes({ defenseType: unit.defenseType })}</small></span>
         </div>
       `;
       })

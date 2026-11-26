@@ -45,10 +45,11 @@ export function step(
   advanceProjectiles(s, dt);
   s.spawnIn -= dt;
   if (s.phase === 'combat' && s.queue.length && s.spawnIn <= 0) {
-    const kind = s.queue.shift()!,
-      health = neutralWaveHealth(kind, campaignWaves(s.campaign)[s.wave].healthMultiplier);
+    const kind = s.queue.shift()!;
+    const wave = campaignWaves(s.campaign)[s.wave];
+    const health = neutralWaveHealth(kind, wave.healthMultiplier, s.wave, s.campaign);
     s.enemies.push({ id: s.nextId++, kind, progress: 0, health, maxHealth: health, cooldown: 0 });
-    s.spawnIn += campaignWaves(s.campaign)[s.wave].interval;
+    s.spawnIn += wave.interval;
   }
   for (const tower of s.towers) {
     tower.cooldown = Math.max(0, tower.cooldown - dt);
