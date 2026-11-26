@@ -15,7 +15,9 @@ Open http://127.0.0.1:5175, choose a captain name, then join/resume a world or c
 
 ## Run locally
 
-Use SpacetimeDB CLI/server **2.14.0**, matching the pinned client and module SDKs. See the [IDC architecture](docs/SESSIONS.md#idc-slot-reporting).
+Use SpacetimeDB CLI/server **2.16.3**, matching the pinned client and module SDKs. See the [IDC architecture](docs/SESSIONS.md#idc-slot-reporting).
+
+SpacetimeDB 2.16 keeps tables resident in memory by default. To let a table page cold data to local disk, set `cachePolicy: 'required_on_disk'` in its table definition and republish the module. See the [SpacetimeDB cache policy documentation](https://spacetimedb.com/docs/tables/storage-and-cache-policies/).
 
 ```sh
 bun install --frozen-lockfile

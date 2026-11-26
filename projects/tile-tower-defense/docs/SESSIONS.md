@@ -58,7 +58,7 @@ The current automated results are below; manual gameplay verification is separat
 
 ## IDC slot reporting
 
-SpacetimeDB 2.14.0 is required for the client, coordinator, world modules and host. Worlds send occupancy changes and 30-second heartbeats directly to the coordinator through typed outboxes. Both databases must be on the same server. Actual delivery has been verified locally and on Maincloud.
+SpacetimeDB 2.16.3 is required for the client, coordinator, world modules and host. Worlds send occupancy changes and 30-second heartbeats directly to the coordinator through typed outboxes. Both databases must be on the same server. Actual delivery has been verified locally and on Maincloud.
 
 The publisher registers an immutable mapping from world database identity to session. `receive_world_slots` derives the session from the authenticated sender, with no caller-supplied session ID. The world's `init` records its publisher privately; only that identity can configure its coordinator target. Setup is idempotent and cannot redirect pending calls to a different coordinator.
 

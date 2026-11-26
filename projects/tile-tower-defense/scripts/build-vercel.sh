@@ -4,8 +4,8 @@ set -euo pipefail
 curl --fail --silent --show-error --location https://install.spacetimedb.com -o /tmp/install-spacetime.sh
 sh /tmp/install-spacetime.sh --yes
 export PATH="$HOME/.local/bin:$PATH"
-spacetime version install 2.14.0
-spacetime version use 2.14.0
+spacetime version install 2.16.3
+spacetime version use 2.16.3
 (cd spacetimedb && bun install)
 spacetime build --module-path spacetimedb
 VITE_PROVISIONER_URL=/api/provision bun run build:itch
