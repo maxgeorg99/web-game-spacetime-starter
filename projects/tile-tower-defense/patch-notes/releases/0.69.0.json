@@ -1,0 +1,131 @@
+{
+  "version": "0.69.0",
+  "highlights": [
+    "Add several computer captains at once in 8- and 16-seat lobbies. Expand a captain’s count to remove individual seats.",
+    "Tower upgrade cards line up across branches, making them easier to compare.",
+    "Sky’s first six waves are easier. Airship recruits departing in the first three waves have 20% less health before rounding."
+  ],
+  "changes": [
+    {
+      "section": "Units",
+      "label": "Mage",
+      "avatar": "avatars/mage",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Health",
+          "before": 80,
+          "after": 90
+        }
+      ]
+    },
+    {
+      "section": "Tower upgrades",
+      "label": "Counterweight",
+      "icon": "icons/skill-115",
+      "tower": {
+        "id": "catapult",
+        "label": "Catapult",
+        "avatar": "catapult-avatar"
+      },
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Damage bonus per rank",
+          "before": "+20%",
+          "after": "+18%"
+        }
+      ]
+    },
+    {
+      "section": "Tower upgrades",
+      "label": "Great boulders",
+      "icon": "icons/skill-90",
+      "tower": {
+        "id": "catapult",
+        "label": "Catapult",
+        "avatar": "catapult-avatar"
+      },
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Damage bonus per rank",
+          "before": "+35%",
+          "after": "+30%"
+        }
+      ]
+    },
+    {
+      "section": "Tower upgrades",
+      "label": "Scattershot",
+      "icon": "icons/skill-70",
+      "tower": {
+        "id": "catapult",
+        "label": "Catapult",
+        "avatar": "catapult-avatar"
+      },
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Damage bonus per rank",
+          "before": "+20%",
+          "after": "+18%"
+        }
+      ]
+    },
+    {
+      "section": "Combat balance",
+      "label": "Sky enemy health",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave 1 health multiplier",
+          "before": 1.25,
+          "after": 1
+        },
+        {
+          "label": "Wave 2 health multiplier",
+          "before": 1.25,
+          "after": 1
+        },
+        {
+          "label": "Wave 3 health multiplier",
+          "before": 1.25,
+          "after": 1
+        },
+        {
+          "label": "Wave 4 health multiplier",
+          "before": 1.25,
+          "after": 1
+        },
+        {
+          "label": "Wave 5 health multiplier",
+          "before": 1.25,
+          "after": 1.08
+        },
+        {
+          "label": "Wave 6 health multiplier",
+          "before": 1.25,
+          "after": 1.17
+        }
+      ]
+    },
+    {
+      "section": "Combat balance",
+      "label": "Airship raids",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Opening-wave health multiplier",
+          "before": 1,
+          "after": 0.8
+        },
+        {
+          "label": "Waves affected by opening modifier",
+          "before": 0,
+          "after": 3
+        }
+      ]
+    }
+  ]
+}

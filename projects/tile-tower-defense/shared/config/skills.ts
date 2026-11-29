@@ -83,7 +83,7 @@ export const skillTrees: readonly SkillTree[] = [
         maxRank: 3,
         goldCost: 30,
         stat: 'damage',
-        perRank: 0.2,
+        perRank: 0.18,
       },
       {
         id: 'boulder',
@@ -94,7 +94,7 @@ export const skillTrees: readonly SkillTree[] = [
         goldCost: 55,
         requires: { id: 'counterweight', rank: 3 },
         stat: 'damage',
-        perRank: 0.35,
+        perRank: 0.3,
       },
       {
         id: 'trajectory',
@@ -136,7 +136,7 @@ export const skillTrees: readonly SkillTree[] = [
         goldCost: 50,
         requires: { id: 'fragments', rank: 3 },
         stat: 'damage',
-        perRank: 0.2,
+        perRank: 0.18,
       },
     ],
   },

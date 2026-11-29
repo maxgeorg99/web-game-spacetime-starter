@@ -1020,6 +1020,13 @@ body[data-screen='game'] .harbor-airship {
   align-self: center;
   text-align: center;
 }
+.patch-notes-link {
+  display: inline-block;
+  padding: 0.3rem 0.45rem;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .harbor-heading h1 {
   margin: 0;
   line-height: 0;

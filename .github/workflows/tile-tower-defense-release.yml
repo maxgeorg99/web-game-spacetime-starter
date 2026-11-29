@@ -3,8 +3,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "projects/tile-tower-defense/**"
-      - ".github/workflows/tile-tower-defense-release.yml"
+      - "projects/tile-tower-defense/patch-notes/releases/*.json"
   workflow_dispatch:
 permissions:
   contents: read
@@ -40,6 +39,11 @@ jobs:
       - run: bun run format:check
       - run: bun run lint
       - run: bun run test
+      - name: Validate patch notes and read release version
+        id: version
+        run: |
+          bun run patchnotes:check
+          echo "game=$(bun -p 'require("./package.json").version')" >> "$GITHUB_OUTPUT"
       - name: Build itch.io release
         run: bun run build:itch
       - name: Install SpacetimeDB CLI
@@ -56,6 +60,13 @@ jobs:
       - name: Deploy Vercel production
         # Remote build uses vercel.json; only Vercel's stored production secret reaches the function.
         run: bunx vercel@50.38.2 deploy --prod --yes --token "$VERCEL_TOKEN"
+      - name: Verify published patch notes
+        env:
+          GAME_VERSION: ${{ steps.version.outputs.game }}
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            https://tiled-tower-defense.vercel.app/patch-notes/ -o "$RUNNER_TEMP/patch-notes.html"
+          grep --fixed-strings --quiet "id=\"v${GAME_VERSION%.0}\"" "$RUNNER_TEMP/patch-notes.html"
       - uses: actions/upload-artifact@v4
         with:
           name: tiled-tower-defense-html5
@@ -67,4 +78,6 @@ jobs:
           unzip -q /tmp/butler.zip -d /tmp/butler
           chmod +x /tmp/butler/butler
       - name: Publish itch.io after backend deployment succeeds
-        run: /tmp/butler/butler push dist ucfreakyy/tiled-tower-defense:html5 --userversion "$GITHUB_SHA"
+        env:
+          GAME_VERSION: ${{ steps.version.outputs.game }}
+        run: /tmp/butler/butler push dist ucfreakyy/tiled-tower-defense:html5 --userversion "$GAME_VERSION"

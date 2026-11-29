@@ -83,3 +83,7 @@ Play signing remains follow-up work.
 Edit the English UI/content catalogs under `src/i18n/locales/en`; see [Localization](docs/LOCALIZATION.md) for typed keys, plural counts and adding languages.
 
 On phones, drag to pan and pinch to zoom. Use **Hide actions** to free the battlefield. Recruit cards scroll sideways; selecting a tower opens a scrollable upgrade sheet. Compact layouts live in `src/responsive.css`, including safe-area spacing and a landscape side dock.
+
+## Releases
+
+See [Patch notes and releases](docs/PATCH-NOTES.md) for the version bump, generated balance notes, and Vercel and itch.io release flow.

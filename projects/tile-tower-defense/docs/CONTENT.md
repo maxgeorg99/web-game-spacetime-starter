@@ -93,7 +93,7 @@ The **? Field guide** shows every tower, unit portrait, upgrade icon, prerequisi
 
 ## Full Bevy sending roster
 
-`bevy-units.ts` contains all 40 configured units from the Bevy `units.toml`. These are editable, serializable TS definitions, not a runtime import. `meatCost` is the purchase price; `health`, `speed`, `reward` and `leak` drive arrival/combat. Source pixel speed/range values are divided by 64 to express tiles. Source health, bounty and keep damage are retained. Source combat values omitted by TOML remain zero, with a one-second cooldown placeholder; no healing, armor matrix or special abilities are promised. Archer shots use the existing projectile behavior.
+`bevy-units.ts` contains all 40 configured units from the Bevy `units.toml`. These are editable, serializable TS definitions, not a runtime import. `meatCost` is the purchase price; `health`, `speed`, `reward` and `leak` drive arrival/combat. Source pixel speed/range values are divided by 64 to express tiles. The roster started with source health, bounty and keep damage. For v0.69, neutral Mage base health increased from 80 to 90. Source combat values omitted by TOML remain zero, with a one-second cooldown placeholder; no healing, armor matrix or special abilities are promised. Archer shots use the existing projectile behavior.
 
 Warrior, Archer, Lancer and Monk retain their source meat prices. Berserker, Horseman, King and Swordsman have explicit initial prices of 5, 5, 7 and 3 meat. Only these eight are purchaseable; server validation rejects all enemy IDs. Legacy flight definitions remain available for expeditions already in transit.
 
