@@ -1,4 +1,5 @@
 {
+  "app.patchNotes": "Notas del parche",
   "session.connecting": "Conectando…",
   "session.choose": "Elige un mundo o crea uno nuevo",
   "connection.lost": "Conexión perdida.",

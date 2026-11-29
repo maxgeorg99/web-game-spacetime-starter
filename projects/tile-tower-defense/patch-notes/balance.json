@@ -1,0 +1,2150 @@
+{
+  "version": "0.69.0",
+  "balance": {
+    "Towers": {
+      "watchtower": {
+        "label": "Watchtower",
+        "avatar": "archer",
+        "stats": {
+          "Cost (gold)": 50,
+          "Damage": 11.2,
+          "Range (tiles)": 2.6,
+          "Attack interval (s)": 0.7,
+          "Splash radius (tiles)": 0,
+          "Attack type": "Pierce",
+          "Projectile speed": 7
+        }
+      },
+      "catapult": {
+        "label": "Catapult",
+        "avatar": "catapult-avatar",
+        "stats": {
+          "Cost (gold)": 90,
+          "Damage": 24,
+          "Range (tiles)": 2.9,
+          "Attack interval (s)": 1.8,
+          "Splash radius (tiles)": 0.85,
+          "Attack type": "Blunt",
+          "Projectile speed": 4
+        }
+      },
+      "sentinel": {
+        "label": "Mage Tower",
+        "avatar": "mage-arcane",
+        "stats": {
+          "Cost (gold)": 120,
+          "Damage": 16,
+          "Range (tiles)": 2.8,
+          "Attack interval (s)": 1.1,
+          "Splash radius (tiles)": 0,
+          "Attack type": "Magic",
+          "Projectile speed": 6
+        }
+      }
+    },
+    "Units": {
+      "warrior": {
+        "label": "Warrior",
+        "avatar": "avatars/warrior",
+        "stats": {
+          "Health": 50,
+          "Damage": 20,
+          "Range (tiles)": 0.344,
+          "Attack interval (s)": 1,
+          "Move speed": 0.781,
+          "Recruitable": "Yes",
+          "Cost (meat)": 5,
+          "Bounty (gold)": 10,
+          "Keep damage": 1,
+          "Attack type": "Blunt",
+          "Defense type": "Armor"
+        }
+      },
+      "archer": {
+        "label": "Archer",
+        "avatar": "avatars/archer",
+        "stats": {
+          "Health": 30,
+          "Damage": 12,
+          "Range (tiles)": 1.875,
+          "Attack interval (s)": 0.8,
+          "Move speed": 0.938,
+          "Recruitable": "Yes",
+          "Cost (meat)": 2,
+          "Bounty (gold)": 8,
+          "Keep damage": 1,
+          "Attack type": "Pierce",
+          "Defense type": "Agility",
+          "Projectile speed": 6
+        }
+      },
+      "lancer": {
+        "label": "Lancer",
+        "avatar": "avatars/lancer",
+        "stats": {
+          "Health": 80,
+          "Damage": 15,
+          "Range (tiles)": 0.469,
+          "Attack interval (s)": 1.2,
+          "Move speed": 0.625,
+          "Recruitable": "Yes",
+          "Cost (meat)": 3,
+          "Bounty (gold)": 15,
+          "Keep damage": 2,
+          "Attack type": "Pierce",
+          "Defense type": "Armor"
+        }
+      },
+      "monk": {
+        "label": "Monk",
+        "avatar": "avatars/monk",
+        "stats": {
+          "Health": 80,
+          "Damage": 18,
+          "Range (tiles)": 0.938,
+          "Attack interval (s)": 1.5,
+          "Move speed": 0.625,
+          "Recruitable": "Yes",
+          "Cost (meat)": 3,
+          "Bounty (gold)": 25,
+          "Keep damage": 3,
+          "Attack type": "Divine",
+          "Defense type": "Mystical"
+        }
+      },
+      "skull": {
+        "label": "Skull",
+        "avatar": "avatars/skull",
+        "stats": {
+          "Health": 70,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.703,
+          "Recruitable": "No",
+          "Cost (meat)": 4,
+          "Bounty (gold)": 12,
+          "Keep damage": 2,
+          "Attack type": "Magic",
+          "Defense type": "Mystical"
+        }
+      },
+      "paddle_fish": {
+        "label": "Paddle Fish",
+        "avatar": "avatars/paddle_fish",
+        "stats": {
+          "Health": 40,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 1.016,
+          "Recruitable": "No",
+          "Cost (meat)": 2,
+          "Bounty (gold)": 9,
+          "Keep damage": 1,
+          "Attack type": "Blunt",
+          "Defense type": "Agility"
+        }
+      },
+      "harpoon_fish": {
+        "label": "Harpoon Fish",
+        "avatar": "avatars/harpoon_fish",
+        "stats": {
+          "Health": 35,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 1.094,
+          "Recruitable": "No",
+          "Cost (meat)": 2,
+          "Bounty (gold)": 10,
+          "Keep damage": 1,
+          "Attack type": "Pierce",
+          "Defense type": "Agility"
+        }
+      },
+      "goblin_lancer": {
+        "label": "Goblin Lancer",
+        "avatar": "avatars/goblin_lancer",
+        "stats": {
+          "Health": 60,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.859,
+          "Recruitable": "No",
+          "Cost (meat)": 4,
+          "Bounty (gold)": 12,
+          "Keep damage": 2,
+          "Attack type": "Pierce",
+          "Defense type": "Armor"
+        }
+      },
+      "shaman": {
+        "label": "Shaman",
+        "avatar": "avatars/shaman",
+        "stats": {
+          "Health": 30,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.781,
+          "Recruitable": "No",
+          "Cost (meat)": 4,
+          "Bounty (gold)": 14,
+          "Keep damage": 3,
+          "Attack type": "Magic",
+          "Defense type": "Mystical"
+        }
+      },
+      "thief": {
+        "label": "Thief",
+        "avatar": "avatars/thief",
+        "stats": {
+          "Health": 25,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 1.25,
+          "Recruitable": "No",
+          "Cost (meat)": 2,
+          "Bounty (gold)": 8,
+          "Keep damage": 1,
+          "Attack type": "Pierce",
+          "Defense type": "Agility"
+        }
+      },
+      "snake": {
+        "label": "Snake",
+        "avatar": "avatars/snake",
+        "stats": {
+          "Health": 20,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 1.172,
+          "Recruitable": "No",
+          "Cost (meat)": 2,
+          "Bounty (gold)": 7,
+          "Keep damage": 1,
+          "Attack type": "Magic",
+          "Defense type": "Agility"
+        }
+      },
+      "turtle": {
+        "label": "Turtle",
+        "avatar": "avatars/turtle",
+        "stats": {
+          "Health": 120,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.312,
+          "Recruitable": "No",
+          "Cost (meat)": 4,
+          "Bounty (gold)": 15,
+          "Keep damage": 1,
+          "Attack type": "Blunt",
+          "Defense type": "Armor"
+        }
+      },
+      "minotaur": {
+        "label": "Minotaur",
+        "avatar": "avatars/minotaur",
+        "stats": {
+          "Health": 150,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.547,
+          "Recruitable": "No",
+          "Cost (meat)": 7,
+          "Bounty (gold)": 20,
+          "Keep damage": 3,
+          "Attack type": "Blunt",
+          "Defense type": "Armor"
+        }
+      },
+      "gnoll": {
+        "label": "Gnoll",
+        "avatar": "avatars/gnoll",
+        "stats": {
+          "Health": 45,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.781,
+          "Recruitable": "No",
+          "Cost (meat)": 3,
+          "Bounty (gold)": 9,
+          "Keep damage": 1,
+          "Attack type": "Pierce",
+          "Defense type": "Armor"
+        }
+      },
+      "spider": {
+        "label": "Spider",
+        "avatar": "avatars/spider",
+        "stats": {
+          "Health": 25,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 1.406,
+          "Recruitable": "No",
+          "Cost (meat)": 2,
+          "Bounty (gold)": 8,
+          "Keep damage": 1,
+          "Attack type": "Magic",
+          "Defense type": "Agility"
+        }
+      },
+      "panda": {
+        "label": "Panda",
+        "avatar": "avatars/panda",
+        "stats": {
+          "Health": 100,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.703,
+          "Recruitable": "No",
+          "Cost (meat)": 5,
+          "Bounty (gold)": 18,
+          "Keep damage": 2,
+          "Attack type": "Blunt",
+          "Defense type": "Armor"
+        }
+      },
+      "lizard": {
+        "label": "Lizard",
+        "avatar": "avatars/lizard",
+        "stats": {
+          "Health": 60,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.625,
+          "Recruitable": "No",
+          "Cost (meat)": 3,
+          "Bounty (gold)": 10,
+          "Keep damage": 1,
+          "Attack type": "Blunt",
+          "Defense type": "Armor"
+        }
+      },
+      "bear": {
+        "label": "Bear",
+        "avatar": "avatars/bear",
+        "stats": {
+          "Health": 140,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.469,
+          "Recruitable": "No",
+          "Cost (meat)": 7,
+          "Bounty (gold)": 20,
+          "Keep damage": 3,
+          "Attack type": "Blunt",
+          "Defense type": "Armor"
+        }
+      },
+      "gnome": {
+        "label": "Gnome",
+        "avatar": "avatars/gnome",
+        "stats": {
+          "Health": 25,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 1.328,
+          "Recruitable": "No",
+          "Cost (meat)": 2,
+          "Bounty (gold)": 7,
+          "Keep damage": 1,
+          "Attack type": "Blunt",
+          "Defense type": "Agility"
+        }
+      },
+      "ogre": {
+        "label": "Ogre",
+        "avatar": "avatars/ogre",
+        "stats": {
+          "Health": 400,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.391,
+          "Recruitable": "No",
+          "Cost (meat)": 15,
+          "Bounty (gold)": 50,
+          "Keep damage": 5,
+          "Attack type": "Blunt",
+          "Defense type": "Armor"
+        }
+      },
+      "dragon": {
+        "label": "Dragon",
+        "avatar": "avatars/dragon",
+        "stats": {
+          "Health": 200,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.547,
+          "Recruitable": "No",
+          "Cost (meat)": 8,
+          "Bounty (gold)": 30,
+          "Keep damage": 3,
+          "Attack type": "Blunt",
+          "Defense type": "Armor"
+        }
+      },
+      "mage": {
+        "label": "Mage",
+        "avatar": "avatars/mage",
+        "stats": {
+          "Health": 90,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.781,
+          "Recruitable": "No",
+          "Cost (meat)": 4,
+          "Bounty (gold)": 20,
+          "Keep damage": 2,
+          "Attack type": "Magic",
+          "Defense type": "Mystical"
+        }
+      },
+      "knight": {
+        "label": "Knight",
+        "avatar": "avatars/knight",
+        "stats": {
+          "Health": 150,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.859,
+          "Recruitable": "No",
+          "Cost (meat)": 6,
+          "Bounty (gold)": 25,
+          "Keep damage": 2,
+          "Attack type": "Blunt",
+          "Defense type": "Armor"
+        }
+      },
+      "werewolf": {
+        "label": "Werewolf",
+        "avatar": "avatars/werewolf",
+        "stats": {
+          "Health": 85,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 1.094,
+          "Recruitable": "No",
+          "Cost (meat)": 5,
+          "Bounty (gold)": 15,
+          "Keep damage": 2,
+          "Attack type": "Pierce",
+          "Defense type": "Agility"
+        }
+      },
+      "demon": {
+        "label": "Demon",
+        "avatar": "avatars/demon",
+        "stats": {
+          "Health": 180,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.547,
+          "Recruitable": "No",
+          "Cost (meat)": 9,
+          "Bounty (gold)": 30,
+          "Keep damage": 4,
+          "Attack type": "Magic",
+          "Defense type": "Mystical"
+        }
+      },
+      "stone_golem": {
+        "label": "Stone Golem",
+        "avatar": "avatars/stone_golem",
+        "stats": {
+          "Health": 500,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.312,
+          "Recruitable": "No",
+          "Cost (meat)": 16,
+          "Bounty (gold)": 25,
+          "Keep damage": 3,
+          "Attack type": "Blunt",
+          "Defense type": "Armor"
+        }
+      },
+      "lizardman": {
+        "label": "Lizardman",
+        "avatar": "avatars/lizardman",
+        "stats": {
+          "Health": 70,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.859,
+          "Recruitable": "No",
+          "Cost (meat)": 4,
+          "Bounty (gold)": 12,
+          "Keep damage": 2,
+          "Attack type": "Pierce",
+          "Defense type": "Armor"
+        }
+      },
+      "cerberus": {
+        "label": "Cerberus",
+        "avatar": "avatars/cerberus",
+        "stats": {
+          "Health": 200,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.703,
+          "Recruitable": "No",
+          "Cost (meat)": 8,
+          "Bounty (gold)": 28,
+          "Keep damage": 3,
+          "Attack type": "Blunt",
+          "Defense type": "Armor"
+        }
+      },
+      "skeleton_mage": {
+        "label": "Skeleton Mage",
+        "avatar": "avatars/skeleton_mage",
+        "stats": {
+          "Health": 40,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.781,
+          "Recruitable": "No",
+          "Cost (meat)": 3,
+          "Bounty (gold)": 14,
+          "Keep damage": 2,
+          "Attack type": "Magic",
+          "Defense type": "Mystical"
+        }
+      },
+      "gryphon": {
+        "label": "Gryphon",
+        "avatar": "avatars/gryphon",
+        "stats": {
+          "Health": 90,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 1.172,
+          "Recruitable": "No",
+          "Cost (meat)": 5,
+          "Bounty (gold)": 18,
+          "Keep damage": 2,
+          "Attack type": "Pierce",
+          "Defense type": "Agility"
+        }
+      },
+      "headless_horseman": {
+        "label": "Headless Horseman",
+        "avatar": "avatars/headless_horseman",
+        "stats": {
+          "Health": 160,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.859,
+          "Recruitable": "No",
+          "Cost (meat)": 7,
+          "Bounty (gold)": 25,
+          "Keep damage": 3,
+          "Attack type": "Magic",
+          "Defense type": "Mystical"
+        }
+      },
+      "pyromancer": {
+        "label": "Pyromancer",
+        "avatar": "avatars/pyromancer",
+        "stats": {
+          "Health": 50,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.781,
+          "Recruitable": "No",
+          "Cost (meat)": 4,
+          "Bounty (gold)": 16,
+          "Keep damage": 2,
+          "Attack type": "Magic",
+          "Defense type": "Mystical"
+        }
+      },
+      "dwarf": {
+        "label": "Dwarf",
+        "avatar": "avatars/dwarf",
+        "stats": {
+          "Health": 120,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.625,
+          "Recruitable": "No",
+          "Cost (meat)": 5,
+          "Bounty (gold)": 20,
+          "Keep damage": 2,
+          "Attack type": "Blunt",
+          "Defense type": "Armor"
+        }
+      },
+      "gargoyle": {
+        "label": "Gargoyle",
+        "avatar": "avatars/gargoyle",
+        "stats": {
+          "Health": 200,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.469,
+          "Recruitable": "No",
+          "Cost (meat)": 8,
+          "Bounty (gold)": 22,
+          "Keep damage": 3,
+          "Attack type": "Blunt",
+          "Defense type": "Mystical"
+        }
+      },
+      "satyr_archer": {
+        "label": "Satyr Archer",
+        "avatar": "avatars/satyr_archer",
+        "stats": {
+          "Health": 40,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 1.016,
+          "Recruitable": "No",
+          "Cost (meat)": 2,
+          "Bounty (gold)": 10,
+          "Keep damage": 1,
+          "Attack type": "Pierce",
+          "Defense type": "Agility"
+        }
+      },
+      "centaur": {
+        "label": "Centaur",
+        "avatar": "avatars/centaur",
+        "stats": {
+          "Health": 110,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.859,
+          "Recruitable": "No",
+          "Cost (meat)": 5,
+          "Bounty (gold)": 18,
+          "Keep damage": 2,
+          "Attack type": "Blunt",
+          "Defense type": "Armor"
+        }
+      },
+      "berserker": {
+        "label": "Berserker",
+        "avatar": "avatars/berserker",
+        "stats": {
+          "Health": 90,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.938,
+          "Recruitable": "Yes",
+          "Cost (meat)": 5,
+          "Bounty (gold)": 16,
+          "Keep damage": 2,
+          "Attack type": "Blunt",
+          "Defense type": "Armor"
+        }
+      },
+      "horseman": {
+        "label": "Horseman",
+        "avatar": "avatars/horseman",
+        "stats": {
+          "Health": 100,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 1.172,
+          "Recruitable": "Yes",
+          "Cost (meat)": 5,
+          "Bounty (gold)": 18,
+          "Keep damage": 2,
+          "Attack type": "Pierce",
+          "Defense type": "Armor"
+        }
+      },
+      "king": {
+        "label": "King",
+        "avatar": "avatars/king",
+        "stats": {
+          "Health": 160,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.625,
+          "Recruitable": "Yes",
+          "Cost (meat)": 7,
+          "Bounty (gold)": 30,
+          "Keep damage": 3,
+          "Attack type": "Blunt",
+          "Defense type": "Armor"
+        }
+      },
+      "swordsman": {
+        "label": "Swordsman",
+        "avatar": "avatars/swordsman",
+        "stats": {
+          "Health": 75,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.859,
+          "Recruitable": "Yes",
+          "Cost (meat)": 3,
+          "Bounty (gold)": 12,
+          "Keep damage": 1,
+          "Attack type": "Pierce",
+          "Defense type": "Armor"
+        }
+      },
+      "squire": {
+        "label": "Squire",
+        "avatar": "avatars/squire",
+        "stats": {
+          "Health": 110,
+          "Damage": 14,
+          "Range (tiles)": 0.65,
+          "Attack interval (s)": 1,
+          "Move speed": 0.8,
+          "Recruitable": "Yes",
+          "Cost (meat)": 5,
+          "Bounty (gold)": 0,
+          "Keep damage": 0
+        }
+      },
+      "ranger": {
+        "label": "Ranger",
+        "avatar": "avatars/ranger",
+        "stats": {
+          "Health": 60,
+          "Damage": 12,
+          "Range (tiles)": 2.1,
+          "Attack interval (s)": 0.85,
+          "Move speed": 0.75,
+          "Recruitable": "Yes",
+          "Cost (meat)": 4,
+          "Bounty (gold)": 0,
+          "Keep damage": 0,
+          "Projectile speed": 6
+        }
+      },
+      "guardian": {
+        "label": "Guardian",
+        "avatar": "avatars/guardian",
+        "stats": {
+          "Health": 230,
+          "Damage": 24,
+          "Range (tiles)": 0.7,
+          "Attack interval (s)": 1.6,
+          "Move speed": 0.5,
+          "Recruitable": "Yes",
+          "Cost (meat)": 9,
+          "Bounty (gold)": 0,
+          "Keep damage": 0
+        }
+      },
+      "goblin": {
+        "label": "Cave spider",
+        "avatar": "avatars/goblin",
+        "stats": {
+          "Health": 45,
+          "Damage": 8,
+          "Range (tiles)": 0.55,
+          "Attack interval (s)": 1.1,
+          "Move speed": 0.7,
+          "Recruitable": "No",
+          "Cost (meat)": 0,
+          "Bounty (gold)": 7,
+          "Keep damage": 1,
+          "Defense type": "Agility"
+        }
+      },
+      "raider": {
+        "label": "Sand serpent",
+        "avatar": "avatars/raider",
+        "stats": {
+          "Health": 115,
+          "Damage": 16,
+          "Range (tiles)": 0.65,
+          "Attack interval (s)": 1.2,
+          "Move speed": 0.55,
+          "Recruitable": "No",
+          "Cost (meat)": 0,
+          "Bounty (gold)": 12,
+          "Keep damage": 2,
+          "Defense type": "Armor"
+        }
+      },
+      "brute": {
+        "label": "Siege tortoise",
+        "avatar": "avatars/brute",
+        "stats": {
+          "Health": 300,
+          "Damage": 30,
+          "Range (tiles)": 0.7,
+          "Attack interval (s)": 1.7,
+          "Move speed": 0.4,
+          "Recruitable": "No",
+          "Cost (meat)": 0,
+          "Bounty (gold)": 24,
+          "Keep damage": 4,
+          "Defense type": "Armor"
+        }
+      }
+    },
+    "Tower upgrades": {
+      "watchtower": {
+        "label": "Skill tree",
+        "tower": {
+          "id": "watchtower",
+          "label": "Watchtower",
+          "avatar": "archer"
+        },
+        "stats": {}
+      },
+      "watchtower/quick-string": {
+        "label": "Quick string",
+        "icon": "icons/skill-48",
+        "tower": {
+          "id": "watchtower",
+          "label": "Watchtower",
+          "avatar": "archer"
+        },
+        "stats": {
+          "Branch": "Sharpshooter",
+          "Tier": 1,
+          "Max rank": 3,
+          "Cost (gold)": 20,
+          "Stat": "Attack speed",
+          "Bonus per rank (%)": 15
+        }
+      },
+      "watchtower/volley": {
+        "label": "Rapid volley",
+        "icon": "icons/skill-110",
+        "tower": {
+          "id": "watchtower",
+          "label": "Watchtower",
+          "avatar": "archer"
+        },
+        "stats": {
+          "Branch": "Sharpshooter",
+          "Tier": 2,
+          "Max rank": 2,
+          "Cost (gold)": 45,
+          "Stat": "Attack speed",
+          "Bonus per rank (%)": 25,
+          "Prerequisite": "Quick string rank 3"
+        }
+      },
+      "watchtower/longbow": {
+        "label": "Longbow",
+        "icon": "icons/skill-75",
+        "tower": {
+          "id": "watchtower",
+          "label": "Watchtower",
+          "avatar": "archer"
+        },
+        "stats": {
+          "Branch": "Ranger",
+          "Tier": 1,
+          "Max rank": 3,
+          "Cost (gold)": 20,
+          "Stat": "Range",
+          "Bonus per rank (%)": 12
+        }
+      },
+      "watchtower/eagle-eye": {
+        "label": "Eagle eye",
+        "icon": "icons/skill-31",
+        "tower": {
+          "id": "watchtower",
+          "label": "Watchtower",
+          "avatar": "archer"
+        },
+        "stats": {
+          "Branch": "Ranger",
+          "Tier": 2,
+          "Max rank": 2,
+          "Cost (gold)": 40,
+          "Stat": "Damage",
+          "Damage bonus per rank": "+20%",
+          "Prerequisite": "Longbow rank 3"
+        }
+      },
+      "watchtower/barbed": {
+        "label": "Barbed arrows",
+        "icon": "icons/skill-90",
+        "tower": {
+          "id": "watchtower",
+          "label": "Watchtower",
+          "avatar": "archer"
+        },
+        "stats": {
+          "Branch": "Executioner",
+          "Tier": 1,
+          "Max rank": 3,
+          "Cost (gold)": 25,
+          "Stat": "Damage",
+          "Damage bonus per rank": "+20%"
+        }
+      },
+      "watchtower/execution": {
+        "label": "Heavy draw",
+        "icon": "icons/skill-105",
+        "tower": {
+          "id": "watchtower",
+          "label": "Watchtower",
+          "avatar": "archer"
+        },
+        "stats": {
+          "Branch": "Executioner",
+          "Tier": 2,
+          "Max rank": 2,
+          "Cost (gold)": 55,
+          "Stat": "Damage",
+          "Damage bonus per rank": "+35%",
+          "Prerequisite": "Barbed arrows rank 3"
+        }
+      },
+      "catapult": {
+        "label": "Skill tree",
+        "tower": {
+          "id": "catapult",
+          "label": "Catapult",
+          "avatar": "catapult-avatar"
+        },
+        "stats": {}
+      },
+      "catapult/counterweight": {
+        "label": "Counterweight",
+        "icon": "icons/skill-115",
+        "tower": {
+          "id": "catapult",
+          "label": "Catapult",
+          "avatar": "catapult-avatar"
+        },
+        "stats": {
+          "Branch": "Siegecraft",
+          "Tier": 1,
+          "Max rank": 3,
+          "Cost (gold)": 30,
+          "Stat": "Damage",
+          "Damage bonus per rank": "+18%"
+        }
+      },
+      "catapult/boulder": {
+        "label": "Great boulders",
+        "icon": "icons/skill-90",
+        "tower": {
+          "id": "catapult",
+          "label": "Catapult",
+          "avatar": "catapult-avatar"
+        },
+        "stats": {
+          "Branch": "Siegecraft",
+          "Tier": 2,
+          "Max rank": 2,
+          "Cost (gold)": 55,
+          "Stat": "Damage",
+          "Damage bonus per rank": "+30%",
+          "Prerequisite": "Counterweight rank 3"
+        }
+      },
+      "catapult/trajectory": {
+        "label": "Trajectory",
+        "icon": "icons/skill-75",
+        "tower": {
+          "id": "catapult",
+          "label": "Catapult",
+          "avatar": "catapult-avatar"
+        },
+        "stats": {
+          "Branch": "Artillery",
+          "Tier": 1,
+          "Max rank": 3,
+          "Cost (gold)": 25,
+          "Stat": "Range",
+          "Bonus per rank (%)": 12
+        }
+      },
+      "catapult/winch": {
+        "label": "Quick winch",
+        "icon": "icons/skill-48",
+        "tower": {
+          "id": "catapult",
+          "label": "Catapult",
+          "avatar": "catapult-avatar"
+        },
+        "stats": {
+          "Branch": "Artillery",
+          "Tier": 2,
+          "Max rank": 2,
+          "Cost (gold)": 45,
+          "Stat": "Attack speed",
+          "Bonus per rank (%)": 25,
+          "Prerequisite": "Trajectory rank 3"
+        }
+      },
+      "catapult/fragments": {
+        "label": "Fragments",
+        "icon": "icons/skill-65",
+        "tower": {
+          "id": "catapult",
+          "label": "Catapult",
+          "avatar": "catapult-avatar"
+        },
+        "stats": {
+          "Branch": "Shrapnel",
+          "Tier": 1,
+          "Max rank": 3,
+          "Cost (gold)": 30,
+          "Stat": "Splash",
+          "Bonus per rank (%)": 20
+        }
+      },
+      "catapult/scatter": {
+        "label": "Scattershot",
+        "icon": "icons/skill-70",
+        "tower": {
+          "id": "catapult",
+          "label": "Catapult",
+          "avatar": "catapult-avatar"
+        },
+        "stats": {
+          "Branch": "Shrapnel",
+          "Tier": 2,
+          "Max rank": 2,
+          "Cost (gold)": 50,
+          "Stat": "Damage",
+          "Damage bonus per rank": "+18%",
+          "Prerequisite": "Fragments rank 3"
+        }
+      },
+      "sentinel": {
+        "label": "Skill tree",
+        "tower": {
+          "id": "sentinel",
+          "label": "Mage Tower",
+          "avatar": "mage-arcane"
+        },
+        "stats": {
+          "Skill point limit": 15
+        }
+      },
+      "sentinel/frost-attune": {
+        "label": "Chill",
+        "icon": "magic/frost-icon",
+        "tower": {
+          "id": "sentinel",
+          "label": "Mage Tower",
+          "avatar": "mage-arcane"
+        },
+        "stats": {
+          "Branch": "Frost",
+          "Tier": 1,
+          "Max rank": 3,
+          "Cost (gold)": 20,
+          "Stat": "Magic",
+          "Bonus per rank (%)": 100
+        }
+      },
+      "sentinel/frost-duration": {
+        "label": "Lingering winter",
+        "icon": "magic/frost-icon",
+        "tower": {
+          "id": "sentinel",
+          "label": "Mage Tower",
+          "avatar": "mage-arcane"
+        },
+        "stats": {
+          "Branch": "Frost",
+          "Tier": 2,
+          "Max rank": 3,
+          "Cost (gold)": 25,
+          "Stat": "Magic",
+          "Bonus per rank (%)": 100,
+          "Prerequisite": "Chill rank 3"
+        }
+      },
+      "sentinel/frost-power": {
+        "label": "Ice lance",
+        "icon": "magic/frost-icon",
+        "tower": {
+          "id": "sentinel",
+          "label": "Mage Tower",
+          "avatar": "mage-arcane"
+        },
+        "stats": {
+          "Branch": "Frost",
+          "Tier": 3,
+          "Max rank": 3,
+          "Cost (gold)": 35,
+          "Stat": "Magic",
+          "Bonus per rank (%)": 100,
+          "Prerequisite": "Lingering winter rank 3"
+        }
+      },
+      "sentinel/frost-capstone": {
+        "label": "Deep freeze",
+        "icon": "magic/frost-icon",
+        "tower": {
+          "id": "sentinel",
+          "label": "Mage Tower",
+          "avatar": "mage-arcane"
+        },
+        "stats": {
+          "Branch": "Frost",
+          "Tier": 4,
+          "Max rank": 1,
+          "Cost (gold)": 90,
+          "Stat": "Magic",
+          "Bonus per rank (%)": 100,
+          "Branch points required": 9,
+          "Prerequisite": "Ice lance rank 3",
+          "Capstone": "Yes"
+        }
+      },
+      "sentinel/fire-attune": {
+        "label": "Kindle",
+        "icon": "magic/fire-icon",
+        "tower": {
+          "id": "sentinel",
+          "label": "Mage Tower",
+          "avatar": "mage-arcane"
+        },
+        "stats": {
+          "Branch": "Fire",
+          "Tier": 1,
+          "Max rank": 3,
+          "Cost (gold)": 20,
+          "Stat": "Magic",
+          "Bonus per rank (%)": 100
+        }
+      },
+      "sentinel/fire-duration": {
+        "label": "Slow embers",
+        "icon": "magic/fire-icon",
+        "tower": {
+          "id": "sentinel",
+          "label": "Mage Tower",
+          "avatar": "mage-arcane"
+        },
+        "stats": {
+          "Branch": "Fire",
+          "Tier": 2,
+          "Max rank": 3,
+          "Cost (gold)": 25,
+          "Stat": "Magic",
+          "Bonus per rank (%)": 100,
+          "Prerequisite": "Kindle rank 3"
+        }
+      },
+      "sentinel/fire-power": {
+        "label": "Feed the flame",
+        "icon": "magic/fire-icon",
+        "tower": {
+          "id": "sentinel",
+          "label": "Mage Tower",
+          "avatar": "mage-arcane"
+        },
+        "stats": {
+          "Branch": "Fire",
+          "Tier": 3,
+          "Max rank": 3,
+          "Cost (gold)": 35,
+          "Stat": "Magic",
+          "Bonus per rank (%)": 100,
+          "Prerequisite": "Slow embers rank 3"
+        }
+      },
+      "sentinel/fire-capstone": {
+        "label": "Ignition",
+        "icon": "magic/fire-icon",
+        "tower": {
+          "id": "sentinel",
+          "label": "Mage Tower",
+          "avatar": "mage-arcane"
+        },
+        "stats": {
+          "Branch": "Fire",
+          "Tier": 4,
+          "Max rank": 1,
+          "Cost (gold)": 90,
+          "Stat": "Magic",
+          "Bonus per rank (%)": 100,
+          "Branch points required": 9,
+          "Prerequisite": "Feed the flame rank 3",
+          "Capstone": "Yes"
+        }
+      },
+      "sentinel/lightning-attune": {
+        "label": "Chain spark",
+        "icon": "magic/lightning-icon",
+        "tower": {
+          "id": "sentinel",
+          "label": "Mage Tower",
+          "avatar": "mage-arcane"
+        },
+        "stats": {
+          "Branch": "Lightning",
+          "Tier": 1,
+          "Max rank": 3,
+          "Cost (gold)": 20,
+          "Stat": "Magic",
+          "Bonus per rank (%)": 100
+        }
+      },
+      "sentinel/lightning-duration": {
+        "label": "Arcing reach",
+        "icon": "magic/lightning-icon",
+        "tower": {
+          "id": "sentinel",
+          "label": "Mage Tower",
+          "avatar": "mage-arcane"
+        },
+        "stats": {
+          "Branch": "Lightning",
+          "Tier": 2,
+          "Max rank": 3,
+          "Cost (gold)": 25,
+          "Stat": "Magic",
+          "Bonus per rank (%)": 100,
+          "Prerequisite": "Chain spark rank 3"
+        }
+      },
+      "sentinel/lightning-power": {
+        "label": "Conduction",
+        "icon": "magic/lightning-icon",
+        "tower": {
+          "id": "sentinel",
+          "label": "Mage Tower",
+          "avatar": "mage-arcane"
+        },
+        "stats": {
+          "Branch": "Lightning",
+          "Tier": 3,
+          "Max rank": 3,
+          "Cost (gold)": 35,
+          "Stat": "Magic",
+          "Bonus per rank (%)": 100,
+          "Prerequisite": "Arcing reach rank 3"
+        }
+      },
+      "sentinel/lightning-capstone": {
+        "label": "Overcharge",
+        "icon": "magic/lightning-icon",
+        "tower": {
+          "id": "sentinel",
+          "label": "Mage Tower",
+          "avatar": "mage-arcane"
+        },
+        "stats": {
+          "Branch": "Lightning",
+          "Tier": 4,
+          "Max rank": 1,
+          "Cost (gold)": 90,
+          "Stat": "Magic",
+          "Bonus per rank (%)": 100,
+          "Branch points required": 9,
+          "Prerequisite": "Conduction rank 3",
+          "Capstone": "Yes"
+        }
+      }
+    },
+    "Campaign waves": {
+      "sky-v1/first-footsteps": {
+        "label": "Sky · Wave 1",
+        "stats": {
+          "Wave": 1,
+          "Spawn interval (s)": 1.5,
+          "Wave health multiplier": 1,
+          "Enemies": "7 × Cave spider"
+        }
+      },
+      "sky-v1/raiding-party": {
+        "label": "Sky · Wave 2",
+        "stats": {
+          "Wave": 2,
+          "Spawn interval (s)": 1.2,
+          "Wave health multiplier": 1.1,
+          "Enemies": "6 × Cave spider, 3 × Sand serpent"
+        }
+      },
+      "sky-v1/green-tide": {
+        "label": "Sky · Wave 3",
+        "stats": {
+          "Wave": 3,
+          "Spawn interval (s)": 0.65,
+          "Wave health multiplier": 1.3,
+          "Enemies": "16 × Cave spider, 4 × Sand serpent"
+        }
+      },
+      "sky-v1/heavy-footfall": {
+        "label": "Sky · Wave 4",
+        "stats": {
+          "Wave": 4,
+          "Spawn interval (s)": 1.1,
+          "Wave health multiplier": 1.4,
+          "Enemies": "7 × Sand serpent, 2 × Siege tortoise"
+        }
+      },
+      "sky-v1/last-light": {
+        "label": "Sky · Wave 5",
+        "stats": {
+          "Wave": 5,
+          "Spawn interval (s)": 0.85,
+          "Wave health multiplier": 1.6,
+          "Enemies": "10 × Cave spider, 8 × Sand serpent, 4 × Siege tortoise"
+        }
+      },
+      "sky-v1/marsh-runners": {
+        "label": "Sky · Wave 6",
+        "stats": {
+          "Wave": 6,
+          "Spawn interval (s)": 0.75,
+          "Wave health multiplier": 1.7,
+          "Enemies": "12 × Snake, 10 × Spider, 8 × Gnoll"
+        }
+      },
+      "sky-v1/rising-tide": {
+        "label": "Sky · Wave 7",
+        "stats": {
+          "Wave": 7,
+          "Spawn interval (s)": 0.55,
+          "Wave health multiplier": 1.8,
+          "Enemies": "16 × Paddle Fish, 16 × Harpoon Fish"
+        }
+      },
+      "sky-v1/bone-banner": {
+        "label": "Sky · Wave 8",
+        "stats": {
+          "Wave": 8,
+          "Spawn interval (s)": 0.8,
+          "Wave health multiplier": 1.9,
+          "Enemies": "12 × Goblin Lancer, 10 × Skull, 6 × Shaman"
+        }
+      },
+      "sky-v1/wildwood-dash": {
+        "label": "Sky · Wave 9",
+        "stats": {
+          "Wave": 9,
+          "Spawn interval (s)": 0.45,
+          "Wave health multiplier": 2,
+          "Enemies": "12 × Gnome, 12 × Thief, 12 × Satyr Archer"
+        }
+      },
+      "sky-v1/scaled-column": {
+        "label": "Sky · Wave 10",
+        "stats": {
+          "Wave": 10,
+          "Spawn interval (s)": 0.85,
+          "Wave health multiplier": 2,
+          "Enemies": "8 × Turtle, 10 × Lizard, 10 × Lizardman"
+        }
+      },
+      "sky-v1/forest-giants": {
+        "label": "Sky · Wave 11",
+        "stats": {
+          "Wave": 11,
+          "Spawn interval (s)": 0.95,
+          "Wave health multiplier": 2.1,
+          "Enemies": "10 × Panda, 8 × Bear, 6 × Minotaur"
+        }
+      },
+      "sky-v1/ashen-procession": {
+        "label": "Sky · Wave 12",
+        "stats": {
+          "Wave": 12,
+          "Spawn interval (s)": 0.5,
+          "Wave health multiplier": 2.2,
+          "Enemies": "14 × Skeleton Mage, 12 × Pyromancer, 10 × Mage"
+        }
+      },
+      "sky-v1/iron-company": {
+        "label": "Sky · Wave 13",
+        "stats": {
+          "Wave": 13,
+          "Spawn interval (s)": 0.8,
+          "Wave health multiplier": 2.3,
+          "Enemies": "14 × Dwarf, 12 × Knight"
+        }
+      },
+      "sky-v1/moonlit-hunt": {
+        "label": "Sky · Wave 14",
+        "stats": {
+          "Wave": 14,
+          "Spawn interval (s)": 0.65,
+          "Wave health multiplier": 2.4,
+          "Enemies": "12 × Werewolf, 10 × Gryphon, 10 × Centaur"
+        }
+      },
+      "sky-v1/mountain-breakers": {
+        "label": "Sky · Wave 15",
+        "stats": {
+          "Wave": 15,
+          "Spawn interval (s)": 1.25,
+          "Wave health multiplier": 2.4,
+          "Enemies": "6 × Ogre, 6 × Stone Golem"
+        }
+      },
+      "sky-v1/hollow-cavalcade": {
+        "label": "Sky · Wave 16",
+        "stats": {
+          "Wave": 16,
+          "Spawn interval (s)": 0.8,
+          "Wave health multiplier": 2.5,
+          "Enemies": "10 × Gargoyle, 12 × Headless Horseman"
+        }
+      },
+      "sky-v1/hellgate": {
+        "label": "Sky · Wave 17",
+        "stats": {
+          "Wave": 17,
+          "Spawn interval (s)": 0.9,
+          "Wave health multiplier": 2.6,
+          "Enemies": "12 × Demon, 10 × Cerberus"
+        }
+      },
+      "sky-v1/dragonfall": {
+        "label": "Sky · Wave 18",
+        "stats": {
+          "Wave": 18,
+          "Spawn interval (s)": 0.75,
+          "Wave health multiplier": 2.7,
+          "Enemies": "12 × Gryphon, 14 × Dragon, 10 × Pyromancer"
+        }
+      },
+      "sky-v1/gathering-storm": {
+        "label": "Sky · Wave 19",
+        "stats": {
+          "Wave": 19,
+          "Spawn interval (s)": 0.65,
+          "Wave health multiplier": 2.8,
+          "Enemies": "14 × Werewolf, 6 × Stone Golem, 12 × Demon, 8 × Headless Horseman"
+        }
+      },
+      "sky-v1/last-horizon": {
+        "label": "Sky · Wave 20",
+        "stats": {
+          "Wave": 20,
+          "Spawn interval (s)": 0.7,
+          "Wave health multiplier": 3,
+          "Enemies": "12 × Knight, 12 × Cerberus, 14 × Dragon, 8 × Ogre"
+        }
+      },
+      "volcano-v1/volcano-cinder-scouts": {
+        "label": "Volcano · Wave 1",
+        "stats": {
+          "Wave": 1,
+          "Spawn interval (s)": 1.5,
+          "Wave health multiplier": 1,
+          "Enemies": "7 × Gnoll"
+        }
+      },
+      "volcano-v1/volcano-ash-trail": {
+        "label": "Volcano · Wave 2",
+        "stats": {
+          "Wave": 2,
+          "Spawn interval (s)": 1.2,
+          "Wave health multiplier": 1.1,
+          "Enemies": "6 × Gnoll, 3 × Skull"
+        }
+      },
+      "volcano-v1/volcano-coal-swarm": {
+        "label": "Volcano · Wave 3",
+        "stats": {
+          "Wave": 3,
+          "Spawn interval (s)": 0.65,
+          "Wave health multiplier": 1.3,
+          "Enemies": "16 × Spider, 4 × Skull"
+        }
+      },
+      "volcano-v1/volcano-hot-stones": {
+        "label": "Volcano · Wave 4",
+        "stats": {
+          "Wave": 4,
+          "Spawn interval (s)": 1.1,
+          "Wave health multiplier": 1.4,
+          "Enemies": "7 × Skull, 2 × Minotaur"
+        }
+      },
+      "volcano-v1/volcano-first-flame": {
+        "label": "Volcano · Wave 5",
+        "stats": {
+          "Wave": 5,
+          "Spawn interval (s)": 0.85,
+          "Wave health multiplier": 1.6,
+          "Enemies": "10 × Gnoll, 8 × Pyromancer, 4 × Minotaur"
+        }
+      },
+      "volcano-v1/volcano-ember-rush": {
+        "label": "Volcano · Wave 6",
+        "stats": {
+          "Wave": 6,
+          "Spawn interval (s)": 0.75,
+          "Wave health multiplier": 1.7,
+          "Enemies": "12 × Snake, 10 × Spider, 8 × Gnoll"
+        }
+      },
+      "volcano-v1/volcano-spark-storm": {
+        "label": "Volcano · Wave 7",
+        "stats": {
+          "Wave": 7,
+          "Spawn interval (s)": 0.55,
+          "Wave health multiplier": 1.8,
+          "Enemies": "16 × Spider, 16 × Pyromancer"
+        }
+      },
+      "volcano-v1/volcano-charred-banner": {
+        "label": "Volcano · Wave 8",
+        "stats": {
+          "Wave": 8,
+          "Spawn interval (s)": 0.8,
+          "Wave health multiplier": 1.9,
+          "Enemies": "12 × Goblin Lancer, 10 × Skull, 6 × Pyromancer"
+        }
+      },
+      "volcano-v1/volcano-smoke-runners": {
+        "label": "Volcano · Wave 9",
+        "stats": {
+          "Wave": 9,
+          "Spawn interval (s)": 0.45,
+          "Wave health multiplier": 2,
+          "Enemies": "12 × Thief, 12 × Gnoll, 12 × Pyromancer"
+        }
+      },
+      "volcano-v1/volcano-basalt-guard": {
+        "label": "Volcano · Wave 10",
+        "stats": {
+          "Wave": 10,
+          "Spawn interval (s)": 0.85,
+          "Wave health multiplier": 2,
+          "Enemies": "8 × Turtle, 10 × Lizard, 10 × Lizardman"
+        }
+      },
+      "volcano-v1/volcano-furnace-mouth": {
+        "label": "Volcano · Wave 11",
+        "stats": {
+          "Wave": 11,
+          "Spawn interval (s)": 0.95,
+          "Wave health multiplier": 2.1,
+          "Enemies": "10 × Minotaur, 6 × Cerberus, 4 × Demon"
+        }
+      },
+      "volcano-v1/volcano-pyre-procession": {
+        "label": "Volcano · Wave 12",
+        "stats": {
+          "Wave": 12,
+          "Spawn interval (s)": 0.5,
+          "Wave health multiplier": 2.2,
+          "Enemies": "14 × Skeleton Mage, 12 × Pyromancer, 10 × Mage"
+        }
+      },
+      "volcano-v1/volcano-iron-and-ash": {
+        "label": "Volcano · Wave 13",
+        "stats": {
+          "Wave": 13,
+          "Spawn interval (s)": 0.8,
+          "Wave health multiplier": 2.3,
+          "Enemies": "14 × Dwarf, 10 × Gargoyle"
+        }
+      },
+      "volcano-v1/volcano-hellhound-run": {
+        "label": "Volcano · Wave 14",
+        "stats": {
+          "Wave": 14,
+          "Spawn interval (s)": 0.65,
+          "Wave health multiplier": 2.4,
+          "Enemies": "12 × Werewolf, 8 × Cerberus, 10 × Pyromancer"
+        }
+      },
+      "volcano-v1/volcano-mountain-heart": {
+        "label": "Volcano · Wave 15",
+        "stats": {
+          "Wave": 15,
+          "Spawn interval (s)": 1.25,
+          "Wave health multiplier": 2.4,
+          "Enemies": "6 × Ogre, 6 × Stone Golem"
+        }
+      },
+      "volcano-v1/volcano-obsidian-wings": {
+        "label": "Volcano · Wave 16",
+        "stats": {
+          "Wave": 16,
+          "Spawn interval (s)": 0.8,
+          "Wave health multiplier": 2.5,
+          "Enemies": "10 × Gargoyle, 10 × Dragon"
+        }
+      },
+      "volcano-v1/volcano-infernal-gate": {
+        "label": "Volcano · Wave 17",
+        "stats": {
+          "Wave": 17,
+          "Spawn interval (s)": 0.9,
+          "Wave health multiplier": 2.6,
+          "Enemies": "12 × Demon, 10 × Cerberus"
+        }
+      },
+      "volcano-v1/volcano-dragon-crater": {
+        "label": "Volcano · Wave 18",
+        "stats": {
+          "Wave": 18,
+          "Spawn interval (s)": 0.75,
+          "Wave health multiplier": 2.7,
+          "Enemies": "10 × Gargoyle, 14 × Dragon, 10 × Pyromancer"
+        }
+      },
+      "volcano-v1/volcano-eruption": {
+        "label": "Volcano · Wave 19",
+        "stats": {
+          "Wave": 19,
+          "Spawn interval (s)": 0.65,
+          "Wave health multiplier": 2.8,
+          "Enemies": "14 × Pyromancer, 6 × Stone Golem, 12 × Demon, 8 × Cerberus"
+        }
+      },
+      "volcano-v1/volcano-volcanic-crown": {
+        "label": "Volcano · Wave 20",
+        "stats": {
+          "Wave": 20,
+          "Spawn interval (s)": 0.7,
+          "Wave health multiplier": 3,
+          "Enemies": "12 × Gargoyle, 12 × Cerberus, 14 × Dragon, 8 × Ogre"
+        }
+      },
+      "ocean-v1/ocean-reef-scouts": {
+        "label": "Ocean · Wave 1",
+        "stats": {
+          "Wave": 1,
+          "Spawn interval (s)": 1.5,
+          "Wave health multiplier": 1,
+          "Enemies": "7 × Paddle Fish"
+        }
+      },
+      "ocean-v1/ocean-tidal-trail": {
+        "label": "Ocean · Wave 2",
+        "stats": {
+          "Wave": 2,
+          "Spawn interval (s)": 1.2,
+          "Wave health multiplier": 1.1,
+          "Enemies": "6 × Paddle Fish, 3 × Harpoon Fish"
+        }
+      },
+      "ocean-v1/ocean-silver-shoal": {
+        "label": "Ocean · Wave 3",
+        "stats": {
+          "Wave": 3,
+          "Spawn interval (s)": 0.65,
+          "Wave health multiplier": 1.3,
+          "Enemies": "16 × Paddle Fish, 4 × Harpoon Fish"
+        }
+      },
+      "ocean-v1/ocean-shell-guard": {
+        "label": "Ocean · Wave 4",
+        "stats": {
+          "Wave": 4,
+          "Spawn interval (s)": 1.1,
+          "Wave health multiplier": 1.4,
+          "Enemies": "7 × Harpoon Fish, 3 × Turtle"
+        }
+      },
+      "ocean-v1/ocean-first-surge": {
+        "label": "Ocean · Wave 5",
+        "stats": {
+          "Wave": 5,
+          "Spawn interval (s)": 0.85,
+          "Wave health multiplier": 1.6,
+          "Enemies": "10 × Paddle Fish, 8 × Lizardman, 4 × Turtle"
+        }
+      },
+      "ocean-v1/ocean-kelp-runners": {
+        "label": "Ocean · Wave 6",
+        "stats": {
+          "Wave": 6,
+          "Spawn interval (s)": 0.65,
+          "Wave health multiplier": 1.7,
+          "Enemies": "14 × Snake, 12 × Paddle Fish, 8 × Lizard"
+        }
+      },
+      "ocean-v1/ocean-harpoon-current": {
+        "label": "Ocean · Wave 7",
+        "stats": {
+          "Wave": 7,
+          "Spawn interval (s)": 0.5,
+          "Wave health multiplier": 1.8,
+          "Enemies": "20 × Harpoon Fish, 16 × Paddle Fish"
+        }
+      },
+      "ocean-v1/ocean-reef-banner": {
+        "label": "Ocean · Wave 8",
+        "stats": {
+          "Wave": 8,
+          "Spawn interval (s)": 0.85,
+          "Wave health multiplier": 1.9,
+          "Enemies": "12 × Lizardman, 6 × Turtle, 6 × Shaman"
+        }
+      },
+      "ocean-v1/ocean-riptide": {
+        "label": "Ocean · Wave 9",
+        "stats": {
+          "Wave": 9,
+          "Spawn interval (s)": 0.4,
+          "Wave health multiplier": 2,
+          "Enemies": "16 × Snake, 16 × Paddle Fish, 12 × Harpoon Fish"
+        }
+      },
+      "ocean-v1/ocean-coral-bastion": {
+        "label": "Ocean · Wave 10",
+        "stats": {
+          "Wave": 10,
+          "Spawn interval (s)": 0.9,
+          "Wave health multiplier": 2,
+          "Enemies": "12 × Turtle, 10 × Lizard, 10 × Lizardman"
+        }
+      },
+      "ocean-v1/ocean-sunken-guardians": {
+        "label": "Ocean · Wave 11",
+        "stats": {
+          "Wave": 11,
+          "Spawn interval (s)": 1,
+          "Wave health multiplier": 2.1,
+          "Enemies": "12 × Turtle, 3 × Stone Golem, 10 × Harpoon Fish"
+        }
+      },
+      "ocean-v1/ocean-abyssal-rites": {
+        "label": "Ocean · Wave 12",
+        "stats": {
+          "Wave": 12,
+          "Spawn interval (s)": 0.55,
+          "Wave health multiplier": 2.2,
+          "Enemies": "14 × Shaman, 10 × Mage, 12 × Lizardman"
+        }
+      },
+      "ocean-v1/ocean-shell-and-stone": {
+        "label": "Ocean · Wave 13",
+        "stats": {
+          "Wave": 13,
+          "Spawn interval (s)": 0.95,
+          "Wave health multiplier": 2.3,
+          "Enemies": "14 × Turtle, 4 × Stone Golem, 10 × Lizardman"
+        }
+      },
+      "ocean-v1/ocean-undertow": {
+        "label": "Ocean · Wave 14",
+        "stats": {
+          "Wave": 14,
+          "Spawn interval (s)": 0.5,
+          "Wave health multiplier": 2.4,
+          "Enemies": "18 × Snake, 18 × Harpoon Fish, 8 × Turtle"
+        }
+      },
+      "ocean-v1/ocean-trench-colossi": {
+        "label": "Ocean · Wave 15",
+        "stats": {
+          "Wave": 15,
+          "Spawn interval (s)": 1.25,
+          "Wave health multiplier": 2.4,
+          "Enemies": "8 × Stone Golem, 12 × Turtle"
+        }
+      },
+      "ocean-v1/ocean-drowned-legion": {
+        "label": "Ocean · Wave 16",
+        "stats": {
+          "Wave": 16,
+          "Spawn interval (s)": 0.7,
+          "Wave health multiplier": 2.5,
+          "Enemies": "18 × Lizardman, 12 × Turtle, 10 × Mage"
+        }
+      },
+      "ocean-v1/ocean-blackwater": {
+        "label": "Ocean · Wave 17",
+        "stats": {
+          "Wave": 17,
+          "Spawn interval (s)": 0.6,
+          "Wave health multiplier": 2.6,
+          "Enemies": "20 × Harpoon Fish, 12 × Shaman, 5 × Stone Golem"
+        }
+      },
+      "ocean-v1/ocean-deep-pressure": {
+        "label": "Ocean · Wave 18",
+        "stats": {
+          "Wave": 18,
+          "Spawn interval (s)": 0.85,
+          "Wave health multiplier": 2.7,
+          "Enemies": "20 × Turtle, 8 × Stone Golem, 12 × Harpoon Fish"
+        }
+      },
+      "ocean-v1/ocean-maelstrom": {
+        "label": "Ocean · Wave 19",
+        "stats": {
+          "Wave": 19,
+          "Spawn interval (s)": 0.45,
+          "Wave health multiplier": 2.8,
+          "Enemies": "20 × Snake, 20 × Harpoon Fish, 14 × Turtle, 10 × Mage"
+        }
+      },
+      "ocean-v1/ocean-ocean-crown": {
+        "label": "Ocean · Wave 20",
+        "stats": {
+          "Wave": 20,
+          "Spawn interval (s)": 0.75,
+          "Wave health multiplier": 3,
+          "Enemies": "20 × Harpoon Fish, 24 × Turtle, 10 × Stone Golem, 12 × Lizardman"
+        }
+      },
+      "highlands-v1/highlands-foothill-scouts": {
+        "label": "Highlands · Wave 1",
+        "stats": {
+          "Wave": 1,
+          "Spawn interval (s)": 1.5,
+          "Wave health multiplier": 1,
+          "Enemies": "7 × Gnome"
+        }
+      },
+      "highlands-v1/highlands-mossy-trail": {
+        "label": "Highlands · Wave 2",
+        "stats": {
+          "Wave": 2,
+          "Spawn interval (s)": 1.25,
+          "Wave health multiplier": 1.1,
+          "Enemies": "6 × Gnome, 3 × Dwarf"
+        }
+      },
+      "highlands-v1/highlands-pine-runners": {
+        "label": "Highlands · Wave 3",
+        "stats": {
+          "Wave": 3,
+          "Spawn interval (s)": 0.7,
+          "Wave health multiplier": 1.25,
+          "Enemies": "12 × Gnoll, 6 × Gnome"
+        }
+      },
+      "highlands-v1/highlands-stone-guard": {
+        "label": "Highlands · Wave 4",
+        "stats": {
+          "Wave": 4,
+          "Spawn interval (s)": 1.1,
+          "Wave health multiplier": 1.4,
+          "Enemies": "8 × Dwarf, 2 × Bear"
+        }
+      },
+      "highlands-v1/highlands-first-ascent": {
+        "label": "Highlands · Wave 5",
+        "stats": {
+          "Wave": 5,
+          "Spawn interval (s)": 0.9,
+          "Wave health multiplier": 1.5,
+          "Enemies": "8 × Gnome, 6 × Dwarf, 3 × Bear"
+        }
+      },
+      "highlands-v1/highlands-wild-pass": {
+        "label": "Highlands · Wave 6",
+        "stats": {
+          "Wave": 6,
+          "Spawn interval (s)": 0.65,
+          "Wave health multiplier": 1.65,
+          "Enemies": "14 × Gnoll, 8 × Satyr Archer"
+        }
+      },
+      "highlands-v1/highlands-iron-column": {
+        "label": "Highlands · Wave 7",
+        "stats": {
+          "Wave": 7,
+          "Spawn interval (s)": 0.8,
+          "Wave health multiplier": 1.8,
+          "Enemies": "16 × Dwarf, 10 × Gnome"
+        }
+      },
+      "highlands-v1/highlands-bear-country": {
+        "label": "Highlands · Wave 8",
+        "stats": {
+          "Wave": 8,
+          "Spawn interval (s)": 1.1,
+          "Wave health multiplier": 1.8,
+          "Enemies": "8 × Bear, 8 × Dwarf"
+        }
+      },
+      "highlands-v1/highlands-ridge-riders": {
+        "label": "Highlands · Wave 9",
+        "stats": {
+          "Wave": 9,
+          "Spawn interval (s)": 0.6,
+          "Wave health multiplier": 1.9,
+          "Enemies": "10 × Centaur, 12 × Satyr Archer, 10 × Gnoll"
+        }
+      },
+      "highlands-v1/highlands-granite-gate": {
+        "label": "Highlands · Wave 10",
+        "stats": {
+          "Wave": 10,
+          "Spawn interval (s)": 1,
+          "Wave health multiplier": 2,
+          "Enemies": "12 × Dwarf, 4 × Ogre, 6 × Bear"
+        }
+      },
+      "highlands-v1/highlands-highland-herd": {
+        "label": "Highlands · Wave 11",
+        "stats": {
+          "Wave": 11,
+          "Spawn interval (s)": 1,
+          "Wave health multiplier": 2.1,
+          "Enemies": "6 × Minotaur, 8 × Bear, 10 × Satyr Archer"
+        }
+      },
+      "highlands-v1/highlands-peak-wings": {
+        "label": "Highlands · Wave 12",
+        "stats": {
+          "Wave": 12,
+          "Spawn interval (s)": 0.7,
+          "Wave health multiplier": 2.2,
+          "Enemies": "6 × Gryphon, 14 × Dwarf, 8 × Centaur"
+        }
+      },
+      "highlands-v1/highlands-ancient-stones": {
+        "label": "Highlands · Wave 13",
+        "stats": {
+          "Wave": 13,
+          "Spawn interval (s)": 1.1,
+          "Wave health multiplier": 2.3,
+          "Enemies": "4 × Stone Golem, 16 × Dwarf, 8 × Bear"
+        }
+      },
+      "highlands-v1/highlands-ravine-rush": {
+        "label": "Highlands · Wave 14",
+        "stats": {
+          "Wave": 14,
+          "Spawn interval (s)": 0.55,
+          "Wave health multiplier": 2.4,
+          "Enemies": "18 × Gnoll, 14 × Centaur, 6 × Minotaur"
+        }
+      },
+      "highlands-v1/highlands-mountain-kings": {
+        "label": "Highlands · Wave 15",
+        "stats": {
+          "Wave": 15,
+          "Spawn interval (s)": 1.2,
+          "Wave health multiplier": 2.4,
+          "Enemies": "10 × Ogre, 5 × Stone Golem, 12 × Dwarf"
+        }
+      },
+      "highlands-v1/highlands-summit-guard": {
+        "label": "Highlands · Wave 16",
+        "stats": {
+          "Wave": 16,
+          "Spawn interval (s)": 0.8,
+          "Wave health multiplier": 2.5,
+          "Enemies": "22 × Dwarf, 10 × Bear, 6 × Gryphon"
+        }
+      },
+      "highlands-v1/highlands-storm-ridge": {
+        "label": "Highlands · Wave 17",
+        "stats": {
+          "Wave": 17,
+          "Spawn interval (s)": 0.65,
+          "Wave health multiplier": 2.6,
+          "Enemies": "10 × Gryphon, 18 × Satyr Archer, 8 × Minotaur"
+        }
+      },
+      "highlands-v1/highlands-living-mountain": {
+        "label": "Highlands · Wave 18",
+        "stats": {
+          "Wave": 18,
+          "Spawn interval (s)": 1.1,
+          "Wave health multiplier": 2.7,
+          "Enemies": "8 × Stone Golem, 10 × Ogre, 16 × Dwarf"
+        }
+      },
+      "highlands-v1/highlands-last-ascent": {
+        "label": "Highlands · Wave 19",
+        "stats": {
+          "Wave": 19,
+          "Spawn interval (s)": 0.55,
+          "Wave health multiplier": 2.8,
+          "Enemies": "18 × Centaur, 14 × Bear, 10 × Gryphon, 8 × Minotaur"
+        }
+      },
+      "highlands-v1/highlands-crown-of-stone": {
+        "label": "Highlands · Wave 20",
+        "stats": {
+          "Wave": 20,
+          "Spawn interval (s)": 0.95,
+          "Wave health multiplier": 3,
+          "Enemies": "24 × Dwarf, 10 × Stone Golem, 12 × Ogre, 8 × Gryphon"
+        }
+      }
+    },
+    "Combat balance": {
+      "neutral": {
+        "label": "Neutral enemies",
+        "stats": {
+          "Base health multiplier": 1.25
+        }
+      },
+      "sky": {
+        "label": "Sky enemy health",
+        "stats": {
+          "Wave 1 health multiplier": 1,
+          "Wave 2 health multiplier": 1,
+          "Wave 3 health multiplier": 1,
+          "Wave 4 health multiplier": 1,
+          "Wave 5 health multiplier": 1.08,
+          "Wave 6 health multiplier": 1.17,
+          "Wave 7 health multiplier": 1.25,
+          "Wave 8 health multiplier": 1.25,
+          "Wave 9 health multiplier": 1.25,
+          "Wave 10 health multiplier": 1.25,
+          "Wave 11 health multiplier": 1.25,
+          "Wave 12 health multiplier": 1.25,
+          "Wave 13 health multiplier": 1.25,
+          "Wave 14 health multiplier": 1.25,
+          "Wave 15 health multiplier": 1.25,
+          "Wave 16 health multiplier": 1.25,
+          "Wave 17 health multiplier": 1.25,
+          "Wave 18 health multiplier": 1.25,
+          "Wave 19 health multiplier": 1.25,
+          "Wave 20 health multiplier": 1.25
+        }
+      },
+      "raids": {
+        "label": "Airship raids",
+        "stats": {
+          "Opening-wave health multiplier": 0.8,
+          "Waves affected by opening modifier": 3,
+          "Base health multiplier": 1.25,
+          "Health growth per wave": 0.25,
+          "Quadratic health growth": 0.025,
+          "Base speed multiplier": 1.15,
+          "Speed growth per wave": 0.025,
+          "Maximum speed bonus": 0.75
+        }
+      }
+    },
+    "Damage modifiers": {
+      "blunt": {
+        "label": "Blunt",
+        "stats": {
+          "Against armor": 1.25,
+          "Against agility": 0.85,
+          "Against mystical": 1.1
+        }
+      },
+      "pierce": {
+        "label": "Pierce",
+        "stats": {
+          "Against armor": 0.8,
+          "Against agility": 1.25,
+          "Against mystical": 0.9
+        }
+      },
+      "divine": {
+        "label": "Divine",
+        "stats": {
+          "Against armor": 1,
+          "Against agility": 0.9,
+          "Against mystical": 1.3
+        }
+      },
+      "magic": {
+        "label": "Magic",
+        "stats": {
+          "Against armor": 0.85,
+          "Against agility": 1.1,
+          "Against mystical": 1.25
+        }
+      }
+    },
+    "Recruit abilities": {
+      "warrior": {
+        "label": "Warrior",
+        "stats": {
+          "Effect": "shield",
+          "Fraction": 0.25
+        }
+      },
+      "archer": {
+        "label": "Archer",
+        "stats": {
+          "Effect": "intercept",
+          "Interval": 5,
+          "Range": 1.5
+        }
+      },
+      "lancer": {
+        "label": "Lancer",
+        "stats": {
+          "Effect": "steadfast",
+          "Control multiplier": 0.5
+        }
+      },
+      "monk": {
+        "label": "Monk",
+        "stats": {
+          "Effect": "heal",
+          "Interval": 3,
+          "Fraction": 0.07,
+          "Targets": 3,
+          "Range": 1.5
+        }
+      },
+      "berserker": {
+        "label": "Berserker",
+        "stats": {
+          "Effect": "frenzy",
+          "Threshold": 0.5,
+          "Speed bonus": 0.35
+        }
+      },
+      "horseman": {
+        "label": "Horseman",
+        "stats": {
+          "Effect": "charge",
+          "Seconds": 3,
+          "Speed bonus": 0.4
+        }
+      },
+      "king": {
+        "label": "King",
+        "stats": {
+          "Effect": "guard",
+          "Range": 1.5,
+          "Reduction": 0.15
+        }
+      },
+      "swordsman": {
+        "label": "Swordsman",
+        "stats": {
+          "Effect": "evasion",
+          "Reduction": 0.4
+        }
+      }
+    }
+  }
+}

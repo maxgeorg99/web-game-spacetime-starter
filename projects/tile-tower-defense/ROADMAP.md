@@ -1191,3 +1191,38 @@ Four-seat lobbies still use the single-captain picker. Large lobbies require
 the updated world module for group additions. The existing reducer arguments
 carry the order, so bindings stay compatible. The new domain test, browser
 playtest, and module publish are pending.
+
+### 2026-11-29 — patch notes and release versioning
+
+Added a static patch-notes archive and version links in the harbor and game
+settings. The generator compares gameplay data against the previous release
+snapshot. The first entry is version 0.69, with opening-wave balance changes
+and hand-written highlights. Main-branch release builds now trigger from a
+patch-notes entry and upload itch.io with the package version.
+
+Formatting, lint, all three TypeScript targets, 146 tests, and both the
+production frontend build and itch.io artifact build passed. A disposable
+v0.70 dry run captured a Watchtower damage change and rejected duplicate
+versions. Chromium opened the archive from the harbor and verified the page
+fits a 390px viewport. The production release has not run.
+
+### 2026-11-29 — Mage HP and patch-note portraits
+
+Raised the neutral Mage from 80 to 90 base HP for v0.69. Generated unit and
+tower changes now use portraits from the game catalog. Regenerated the v0.69
+entry from its original baseline. The release check, all 146 tests and the
+frontend build passed. Chromium verified the portrait, health change and
+mobile layout. Production publish and gameplay playtesting are pending.
+
+### 2026-11-29 — Catapult damage upgrades
+
+Reduced Counterweight and Scattershot to 18% damage per rank and Great boulders
+to 30%. Updated the three localized tooltips. The v0.69 archive groups upgrade
+changes under one Catapult portrait and shows old and new bonuses per rank.
+All 147 tests and the frontend build passed. Chromium verified the grouped
+entry and mobile layout. A disposable v0.70 generation verified that a new
+unit carries its starting stats and portrait. Production release is pending.
+
+Patch notes now include each changed upgrade’s game icon. The release check,
+patch-note tests and TypeScript checks passed. Chromium verified the three
+Catapult icons and the mobile layout.
