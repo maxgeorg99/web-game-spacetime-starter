@@ -12,10 +12,12 @@ import { cleanName } from '../shared/game/names';
 import type { GameStore } from './store';
 import type { GameLoadProgress } from './game-runtime';
 
+const accountsEnabled = import.meta.env.VITE_GUEST_ONLY !== 'true';
+
 /** The coordinator remains connected while the game connects to one independent world. */
 export class SessionMenu {
   private connection?: DbConnection;
-  private account = new AccountAuth();
+  private account = new AccountAuth(undefined, undefined, accountsEnabled);
   private accountPicture = '';
   private generation = 0;
   private token = '';
@@ -491,6 +493,7 @@ export class SessionMenu {
       return;
     }
     const signIn = document.getElementById('captain-sign-in') as HTMLButtonElement;
+    signIn.hidden = !accountsEnabled;
     signIn.disabled = this.account.initializing || this.account.pending || this.busy;
     signIn.classList.toggle('is-loading', this.account.initializing || this.account.pending);
     signIn.querySelector('span')!.textContent = t(

@@ -29,8 +29,12 @@ export class AccountAuth {
   constructor(
     refresh = refreshAccount,
     private native: NativeAccountDriver | undefined = nativeAccount,
+    private readonly enabled = true,
   ) {
     this.refresh = native ? () => native.refresh() : refresh;
+    if (!enabled) {
+      return;
+    }
     if (native) {
       this.initializing = true;
       const revision = this.revision;
@@ -215,7 +219,7 @@ export class AccountAuth {
     document.removeEventListener('visibilitychange', this.wake);
   }
   signIn(): Promise<void> {
-    if (this.pending) {
+    if (!this.enabled || this.pending) {
       return Promise.resolve();
     }
     if (this.native) {

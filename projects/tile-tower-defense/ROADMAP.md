@@ -1191,3 +1191,47 @@ Four-seat lobbies still use the single-captain picker. Large lobbies require
 the updated world module for group additions. The existing reducer arguments
 carry the order, so bindings stay compatible. The new domain test, browser
 playtest, and module publish are pending.
+
+### 2026-11-30 — CrazyGames integration assessment
+
+Research only; implementation remains pending. Keep Phaser and the authoritative
+SpacetimeDB coordinator/worlds. Add a platform-specific HTML5 SDK v3 integration
+for room presence, incoming invitations, account handling and gameplay events.
+Current lobbies support 4/8/16 seats and spectators; private rooms, invitation
+routing and group rematches still need implementation. Review provisioning latency
+and the 32-active-world/four-per-creator limits before public traffic.
+
+Basic Launch can use guest play with external login controls hidden. Full account
+integration needs verified CrazyGames identities and provider profiles. Investigate
+a server token exchange to an OIDC issuer compatible with SpacetimeDB; direct
+CrazyGames JWT compatibility is not established. Existing guest/account saves do
+not automatically merge. Keep backend saves authoritative.
+
+Upload the static frontend through the developer portal; keep databases and the
+provisioning API hosted separately. Add a dedicated build target with public
+endpoints, relative assets and CrazyGames limits. Existing public assets occupy
+about 23 MiB and the existing dist about 25 MiB; these are filesystem observations,
+not fresh-build or initial-download measurements. Mobile eligibility is unverified.
+
+Sources: [SDK](https://docs.crazygames.com/sdk/intro/),
+[multiplayer](https://docs.crazygames.com/requirements/multiplayer/),
+[accounts](https://docs.crazygames.com/requirements/account-integration/),
+[technical requirements](https://docs.crazygames.com/requirements/technical/),
+[SpacetimeDB authentication](https://spacetimedb.com/docs/core-concepts/authentication/).
+No gameplay changes, automated checks, browser verification, build, upload or
+deployment performed. Next step: implement Basic Launch packaging or the complete
+friends/account integration, according to the selected release scope.
+
+### 2026-11-30 — CrazyGames guest upload build
+
+Implemented `bun run build:crazygames` and ran it with user authorization. The
+build hides Sign In before the first render, disables account restoration and
+sign-in, and keeps guest multiplayer on the existing production endpoints. Normal
+builds keep accounts enabled. The upload excludes auth callback pages and contains
+no CrazyGames SDK integration; full accounts/friends integration remains pending.
+
+Vite built successfully: 414 files, 25.00 MB uncompressed, within the desktop
+Basic Launch limits enforced by the packaging script. The Phaser runtime retains
+the large-chunk warning. The ZIP is in `.local/releases/` with `index.html` at its
+root; frontend output is in `dist/crazygames/`. No lint, type checks, tests, browser
+verification, upload or backend deployment ran. Portal/manual playtesting is next.

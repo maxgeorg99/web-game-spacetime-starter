@@ -27,6 +27,7 @@
     "coordinator:publish": "spacetime publish tile-tower-defense-coordinator --server http://127.0.0.1:3106 --module-path coordinator --yes",
     "provisioner": "bun run scripts/provisioner.ts",
     "build:itch": "bun run typecheck && bun run scripts/build-itch.ts",
+    "build:crazygames": "bun run scripts/build-crazygames.ts",
     "preview": "vite preview --host 127.0.0.1 --port 4175",
     "provisioner:maincloud": "bun --env-file=.env.provisioner run scripts/provisioner.ts",
     "secrets:github": "bun --env-file=.env.provisioner run scripts/configure-secrets.ts",

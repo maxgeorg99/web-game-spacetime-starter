@@ -42,6 +42,21 @@ For multiple captains in one browser, use `/?captain=2`, `/?captain=3`, and `/?c
 
 Read [ROADMAP.md](ROADMAP.md) and [content authoring](docs/CONTENT.md) before the next session. Generated bindings live in `src/module_bindings` and `src/coordinator_bindings`; regenerate rather than editing them.
 
+## CrazyGames upload build
+
+Run `bun run build:crazygames` to create a guest-only Basic Launch build in
+`dist/crazygames/` and an upload ZIP in `.local/releases/`. The command uses the
+public endpoints in `.env.production`, hides Sign In, skips account restoration,
+and excludes the auth callback pages. Normal web and Android builds keep account
+sign-in. Upload the ZIP as an HTML5 game; `index.html` is at the archive root.
+
+This build does not integrate the CrazyGames SDK. It enforces the 50 MB total
+download limit for builds without the SDK and the 1,500-file limit. Multiplayer
+still connects to the hosted coordinator and provisioning API; building does not
+publish backend modules. The command bundles and packages the frontend without
+running lint, type checks, tests or browser verification. Playtest in the portal
+preview before submitting.
+
 ## Checks
 
 ```sh
