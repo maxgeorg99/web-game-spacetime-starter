@@ -1,4 +1,5 @@
 {
+  "app.patchNotes": "Patchnotes",
   "session.connecting": "Verbindung wird hergestellt…",
   "session.choose": "Wähle eine Welt oder erstelle eine neue",
   "connection.lost": "Verbindung verloren.",

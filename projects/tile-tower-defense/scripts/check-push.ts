@@ -9,7 +9,14 @@ export function runPushChecks(cwd: string) {
       delete env[key];
     }
   }
-  const checks = ['format:check', 'lint', 'typecheck', 'test', 'scripts/build-itch.ts'];
+  const checks = [
+    'format:check',
+    'lint',
+    'typecheck',
+    'test',
+    'patchnotes:check',
+    'scripts/build-itch.ts',
+  ];
   for (const check of checks) {
     console.log(`\n[pre-push] ${check}`);
     const result = spawnSync(process.execPath, ['run', check], { cwd, env, stdio: 'inherit' });

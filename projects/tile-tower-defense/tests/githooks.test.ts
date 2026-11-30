@@ -28,6 +28,7 @@ function fixture(run: (root: string, project: string, git: (...args: string[]) =
           lint: 'bun -e "process.exit(0)"',
           typecheck: 'bun -e "process.exit(0)"',
           test: 'bun -e "process.exit(0)"',
+          'patchnotes:check': 'bun -e "process.exit(0)"',
         },
       }),
     );

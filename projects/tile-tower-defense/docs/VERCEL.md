@@ -34,7 +34,7 @@ The initial cutover requires production publishing approval. Local automated ver
 
 ## Push releases
 
-`.github/workflows/tile-tower-defense-release.yml` runs for changes to this project on `main`, or manually. It requires release configuration, runs the existing CI checks, builds itch.io, publishes the coordinator without data deletion, deploys Vercel and finally uploads itch.io. Releases are serialized. GitHub environment `production` may apply any repository-configured protection rules.
+`.github/workflows/tile-tower-defense-release.yml` runs when a patch-notes entry changes on `main`, or manually. See the [release checklist](PATCH-NOTES.md). It requires release configuration, runs the existing CI checks, builds itch.io, publishes the coordinator without data deletion, deploys Vercel and finally uploads itch.io. Releases are serialized. GitHub environment `production` may apply any repository-configured protection rules.
 
 No git push or commit is performed by these setup scripts. Avoid enabling a second Vercel Git auto-deploy pipeline; GitHub Actions owns release ordering.
 

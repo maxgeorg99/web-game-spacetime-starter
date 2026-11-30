@@ -4,6 +4,7 @@
   "installCommand": "bun install --frozen-lockfile",
   "buildCommand": "bash scripts/build-vercel.sh",
   "outputDirectory": "dist",
+  "rewrites": [{ "source": "/patch-notes", "destination": "/patch-notes/index.html" }],
   "headers": [
     {
       "source": "/auth/android.html",

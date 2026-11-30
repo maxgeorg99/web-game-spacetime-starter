@@ -350,7 +350,7 @@ export const bevyUnits = [
     defenseType: 'mystical',
     art: 'units/mage',
     avatar: 'avatars/mage',
-    health: 80.0,
+    health: 90,
     damage: 0,
     range: 0.0,
     cooldown: 1,
