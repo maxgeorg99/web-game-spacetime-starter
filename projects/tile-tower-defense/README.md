@@ -6,6 +6,7 @@ Phaser + TypeScript + SpacetimeDB. Independent persistent worlds, each with four
 
 Open http://127.0.0.1:5175, choose a captain name, then join/resume a world or create one. Multiplayer is the only browser mode. The menu shows provisioning and connection status with retry controls.
 
+- Choose **Learn to play** in the harbor for a guided first match. In a world, open **? Field guide** and choose **Learn to play** to resume the walkthrough.
 - Build towers on empty meadow and select them to purchase skill ranks.
 - Recruit one of eight soldiers, choose an opponent and send an airship.
 - Defend a 20-wave campaign covering all 32 enemy types; the preview stays beneath resources. Draft land after victories. Shared worlds repeat the campaign after wave 20.

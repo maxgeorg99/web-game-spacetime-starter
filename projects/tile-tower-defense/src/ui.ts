@@ -9,6 +9,7 @@ import { income, sameCell } from '../shared/game/rules';
 import type { Point } from '../shared/game/model';
 import type { GameStore } from './store';
 import type { IslandScene } from './IslandScene';
+import type { GameplayTutorial } from './gameplay-tutorial';
 import {
   buildCards,
   draftCards,
@@ -37,6 +38,7 @@ export class UI {
   constructor(
     private store: GameStore,
     private scene: IslandScene,
+    private tutorial: GameplayTutorial,
   ) {
     this.worldUI = new WorldUI(store, scene, () => {
       this.tab = 'send';
@@ -406,5 +408,11 @@ export class UI {
       'aria-label',
       t('hud.income', { gold: earned.gold, meat: earned.meat }),
     );
+    this.tutorial.updateControls({
+      draftSelected: !!this.draftKind,
+      buildSelected: !!this.buildKind,
+      towerSelected: !!tower,
+      sendOpen: this.tab === 'send',
+    });
   }
 }

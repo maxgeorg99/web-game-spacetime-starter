@@ -391,6 +391,23 @@
   align-items: center;
   z-index: 10;
 }
+.compact-layout .field-briefing {
+  top: calc(var(--edge-top) + 52px);
+  left: var(--edge-left);
+}
+.compact-layout #world-tutorial-slot {
+  width: min(330px, calc(100vw - var(--edge-left) - var(--edge-right)));
+}
+.compact-layout #world-tutorial-slot #tutorial-close {
+  flex-basis: 44px;
+  width: 44px;
+  min-height: 44px;
+}
+@media (max-width: 400px) and (orientation: portrait) {
+  .compact-layout .field-briefing {
+    top: calc(var(--edge-top) + 98px);
+  }
+}
 .compact-layout button,
 .compact-layout summary,
 .compact-layout select {

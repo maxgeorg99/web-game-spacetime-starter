@@ -1289,3 +1289,19 @@ uses the world roster's portraits, seat numbers and keep health. A check mark
 identifies the current target in the scrollable list. Choosing a captain closes
 the picker and sets the target for subsequent purchases. Manual playtesting is
 pending.
+
+### 2026-12-01 — guided first match
+
+The harbor and Field guide offer a **Learn to play** walkthrough. It points out
+the current control, then follows the live match through land placement, tower
+construction and upgrades, wave completion, and airship launch. It adapts to
+the host, other captains, and spectators. Compact layouts open the action
+tray when the tutorial reaches land selection. The walkthrough uses normal
+match timing and reads the replicated world state for progress. The raid step
+highlights the opponent picker and the Warrior card. Prompts are available in
+English, German, and Spanish.
+
+Manual playtest pending. Follow the walkthrough from the harbor with one COM
+opponent on desktop and a compact layout. Confirm that the prompts advance
+after each action, that the airship goal counts at launch, and that closing and
+reopening the walkthrough recovers the current step.

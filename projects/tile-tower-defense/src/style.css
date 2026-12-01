@@ -1005,6 +1005,110 @@ body[data-screen='game'] .harbor-airship {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
+.harbor-reference,
+.catalog-tutorial-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.catalog-tutorial-actions {
+  justify-content: end;
+}
+.field-briefing {
+  position: absolute;
+  top: 92px;
+  left: 24px;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  z-index: 6;
+  pointer-events: none;
+}
+.field-briefing > #wave-preview {
+  position: static;
+  pointer-events: auto;
+}
+#world-tutorial-slot {
+  width: min(370px, 44vw);
+}
+#world-tutorial-slot:not(:has(> :not([hidden]))) {
+  display: none;
+}
+#gameplay-tutorial {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid #e4d7b4;
+  border-inline-start: 4px solid #c99a47;
+  border-radius: 8px;
+  background: #fcf8e9;
+  color: #394b42;
+  box-shadow: 0 3px 0 #536e6230;
+}
+#harbor-tutorial-slot #gameplay-tutorial {
+  margin-bottom: 12px;
+}
+.tutorial-copy {
+  flex: 1;
+  min-width: 0;
+}
+.tutorial-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+#tutorial-title {
+  font-size: 15px;
+  line-height: 1.3;
+}
+#tutorial-progress {
+  color: #637351;
+  font-size: 11px;
+  font-weight: 700;
+}
+#gameplay-tutorial #tutorial-instruction {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+#gameplay-tutorial #tutorial-close {
+  flex: 0 0 32px;
+  width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 21px;
+  pointer-events: auto;
+}
+#tutorial-close:hover {
+  color: #946321;
+}
+[data-tutorial-step='harbor'] #session-create-open:not(:disabled),
+[data-tutorial-step='opponent'] #add-com:not(:disabled),
+[data-tutorial-step='start'] #start:not(:disabled),
+[data-tutorial-step='draftCard'] [data-tile]:not(:disabled),
+[data-tutorial-step='buildCard'] #tab-build:not(.active),
+[data-tutorial-step='buildCard'] [data-build='watchtower']:not(:disabled),
+[data-tutorial-step='upgradeBuy'] [data-node]:not(:disabled),
+[data-tutorial-step='raidTab'] #tab-send:not(:disabled),
+[data-tutorial-step='raidUnit'] #opponent:not(:disabled),
+[data-tutorial-step='raidUnit'] [data-send='warrior']:not(:disabled),
+.compact-layout [data-tutorial-step='opponent'] .settings:not([open]) > summary,
+.compact-layout.dock-collapsed
+  :is(
+    [data-tutorial-step='draftCard'],
+    [data-tutorial-step='buildCard'],
+    [data-tutorial-step='raidTab'],
+    [data-tutorial-step='raidUnit']
+  )
+  #dock-toggle {
+  box-shadow: inset 0 0 0 2px #c9902d;
+}
 .harbor-heading h1 {
   margin: 0;
   line-height: 0;

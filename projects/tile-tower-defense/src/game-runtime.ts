@@ -5,10 +5,15 @@ import { GameAudio } from './audio';
 import { ResultScreen } from './result-screen';
 import { StatisticsPanel } from './statistics';
 import type { GameStore } from './store';
+import type { GameplayTutorial } from './gameplay-tutorial';
 
 export type GameLoadProgress = { stage: 'assets' | 'scene'; progress?: number };
 
-export function startGame(store: GameStore, progress: (value: GameLoadProgress) => void) {
+export function startGame(
+  store: GameStore,
+  progress: (value: GameLoadProgress) => void,
+  tutorial: GameplayTutorial,
+) {
   return new Promise<void>((resolve, reject) => {
     const scene = new IslandScene(store, {
       progress: (value) => progress({ stage: 'assets', progress: value }),
@@ -16,7 +21,7 @@ export function startGame(store: GameStore, progress: (value: GameLoadProgress) 
       failed: reject,
       ready: () => {
         try {
-          new UI(store, scene);
+          new UI(store, scene, tutorial);
           new GameAudio(store, scene);
           new ResultScreen(store);
           new StatisticsPanel(store);
