@@ -1,5 +1,5 @@
 import { recruitDepartureWave, scaledRecruitStats } from '../shared/game/unit-balance';
-import { stagedShips, stagingCapacity } from '../shared/game/world';
+import { stagedShips, stagingCapacity, type WorldSeat } from '../shared/game/world';
 import { biomeDef, biomeIds } from '../shared/config/biomes';
 import { profilePicture } from '../shared/config/auth';
 import { lobbyCapacities } from '../shared/config/world';
@@ -18,6 +18,7 @@ export class WorldUI {
   private rosterSignature = '';
   private comparisonSignature = '';
   private opponentSignature = '';
+  private opponentValue = '';
   private signature = '';
   private failedPictures = new Set<string>();
   private rosterObserver: ResizeObserver;
@@ -64,7 +65,11 @@ export class WorldUI {
     navigation.hidden = !store.online;
     document.getElementById('world-controls')!.hidden = !store.online;
     scene.onInspect = (slot) => {
-      if (store.world?.seats[slot]?.owner && slot !== store.ownSlot) {
+      if (
+        store.state.phase !== 'lost' &&
+        store.world?.seats[slot]?.owner &&
+        slot !== store.ownSlot
+      ) {
         this.target = slot;
         this.openSend();
         this.render(true);
@@ -79,7 +84,8 @@ export class WorldUI {
       }
       const slot = Number(button.dataset.island);
       scene.focusIsland(slot);
-      if (slot !== store.ownSlot && store.world?.seats[slot]?.owner) {
+      const seat = store.world?.seats[slot];
+      if (slot !== store.ownSlot && seat?.owner && seat.state.phase !== 'lost') {
         this.target = slot;
       }
       this.render(true);
@@ -150,10 +156,40 @@ export class WorldUI {
           }
         });
     };
-    document.getElementById('opponent')!.onchange = (event) => {
-      this.target = Number((event.target as HTMLSelectElement).value);
-      this.render(true);
+    const opponent = document.getElementById('opponent') as HTMLButtonElement;
+    const opponentPicker = document.getElementById('opponent-picker') as HTMLDialogElement;
+    const opponentChoices = document.getElementById('opponent-choices')!;
+    opponent.onclick = () => {
+      opponentPicker.showModal();
+      opponentChoices.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
     };
+    opponentChoices.onclick = (event) => {
+      const card = (event.target as HTMLElement).closest<HTMLButtonElement>(
+        'button[data-opponent]',
+      );
+      if (card) {
+        this.target = Number(card.dataset.opponent);
+        this.render(true);
+        opponentPicker.close();
+      }
+    };
+    for (const container of [roster, opponent, opponentChoices]) {
+      container.addEventListener(
+        'error',
+        (event) => {
+          const portrait = event.target;
+          if (
+            portrait instanceof HTMLImageElement &&
+            portrait.classList.contains('account-photo')
+          ) {
+            this.failedPictures.add(portrait.src);
+            portrait.classList.remove('account-photo');
+            portrait.src = portrait.dataset.fallback!;
+          }
+        },
+        { capture: true },
+      );
+    }
     document.getElementById('send-cards')!.onclick = (event) => {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-send]');
       if (button?.dataset.send && !button.disabled && this.target !== null) {
@@ -167,6 +203,73 @@ export class WorldUI {
     };
     store.subscribe(() => this.render());
     this.render();
+  }
+  private captainCard(seat: WorldSeat) {
+    const island = worldIslands[seat.slot];
+    const faction = factions[island.faction];
+    const fallback = assetUrl(
+      `art/${seat.com ? comCaptain(seat.com.captain, seat.slot).portrait : faction.avatar}.png`,
+    );
+    const picture = seat.owner && !seat.com ? profilePicture(seat.picture) : '';
+    const photo = picture && !this.failedPictures.has(picture) ? picture : '';
+    const status =
+      seat.state.phase === 'lost'
+        ? th('world.defeated')
+        : seat.owner
+          ? stat('health', seat.state.lives)
+          : th('world.unclaimed');
+    return `
+      <img class="captain-avatar${photo ? ' account-photo' : ''}" src="${escapeHtml(photo || fallback)}" data-fallback="${escapeHtml(fallback)}" alt="${th('world.captainColor', { color: faction.name })}" style="border-color:#${island.color.toString(16)}">
+      <span class="captain-card-info"><b>${seat.slot + 1} · ${escapeHtml(seat.name ?? island.name)}${seat.slot === this.store.ownSlot ? th('world.you') : ''}</b>
+        <small data-health="${seat.state.lives}">${status}</small>
+      </span>`;
+  }
+  private renderOpponentPicker(opponents: WorldSeat[]) {
+    const trigger = document.getElementById('opponent') as HTMLButtonElement;
+    const selected = opponents.find((seat) => seat.slot === this.target);
+    const value = selected ? this.captainCard(selected) : th('world.noOpponent');
+    if (value !== this.opponentValue) {
+      this.opponentValue = value;
+      document.getElementById('opponent-value')!.innerHTML = value;
+    }
+    trigger.disabled = !selected;
+
+    const choices = document.getElementById('opponent-choices')!;
+    const signature = JSON.stringify(
+      opponents.map((seat) => [seat.slot, seat.name, seat.picture, !!seat.com, seat.com?.captain]),
+    );
+    if (signature !== this.opponentSignature) {
+      this.opponentSignature = signature;
+      const focused = choices.contains(document.activeElement)
+        ? (document.activeElement as HTMLElement).dataset.opponent
+        : undefined;
+      const scroll = choices.scrollTop;
+      choices.innerHTML = opponents.length
+        ? opponents
+            .map(
+              (seat) =>
+                `<button class="captain-card" data-opponent="${seat.slot}">${this.captainCard(seat)}<span class="opponent-indicator" aria-hidden="true">✓</span></button>`,
+            )
+            .join('')
+        : `<p>${th('world.noOpponent')}</p>`;
+      choices.scrollTop = scroll;
+      if (focused !== undefined) {
+        const next =
+          choices.querySelector<HTMLButtonElement>(`[data-opponent="${focused}"]`) ??
+          choices.querySelector<HTMLButtonElement>(`[data-opponent="${this.target}"]`) ??
+          document.querySelector<HTMLButtonElement>('#opponent-picker form button');
+        next?.focus();
+      }
+    }
+    for (const seat of opponents) {
+      const card = choices.querySelector<HTMLButtonElement>(`[data-opponent="${seat.slot}"]`)!;
+      card.setAttribute('aria-pressed', String(seat.slot === this.target));
+      const health = card.querySelector('small')!;
+      if (health.dataset.health !== String(seat.state.lives)) {
+        health.dataset.health = String(seat.state.lives);
+        health.innerHTML = stat('health', seat.state.lives);
+      }
+    }
   }
   private updateRosterOverflow() {
     const navigation = document.getElementById('world-navigation')!;
@@ -342,17 +445,12 @@ export class WorldUI {
     roster.innerHTML = world.seats
       .filter((seat) => !this.store.world?.round || seat.owner)
       .map((seat) => {
-        const fallback = assetUrl(
-          `art/${seat.com ? comCaptain(seat.com.captain, seat.slot).portrait : factions[worldIslands[seat.slot].faction].avatar}.png`,
-        );
-        const picture = seat.owner && !seat.com ? profilePicture(seat.picture) : '';
-        const photo = picture && !this.failedPictures.has(picture) ? picture : '';
+        const name = seat.name ?? worldIslands[seat.slot].name;
+        const defeated = seat.state.phase === 'lost';
+        const label = defeated ? `${name} · ${t('world.defeated')}` : name;
         return `
-      <button aria-label="${escapeHtml(seat.name ?? worldIslands[seat.slot].name)}" title="${escapeHtml(seat.name ?? worldIslands[seat.slot].name)}" data-island="${seat.slot}" class="${seat.slot === this.store.ownSlot ? 'own-island' : ''}">
-        <img class="captain-avatar${photo ? ' account-photo' : ''}" src="${escapeHtml(photo || fallback)}" data-fallback="${escapeHtml(fallback)}" alt="${th('world.captainColor', { color: factions[worldIslands[seat.slot].faction].name })}" style="border-color:#${worldIslands[seat.slot].color.toString(16)}">
-        <span><b>${seat.slot + 1} · ${escapeHtml(seat.name ?? worldIslands[seat.slot].name)}${seat.slot === this.store.ownSlot ? t('world.you') : ''}</b>
-          <small>${seat.owner ? stat('health', seat.state.lives) : t('world.unclaimed')}</small>
-        </span>
+      <button aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}" data-island="${seat.slot}" class="captain-card${seat.slot === this.store.ownSlot ? ' own-island' : ''}">
+        ${this.captainCard(seat)}
       </button>
     `;
       })
@@ -364,33 +462,7 @@ export class WorldUI {
         ?.focus({ preventScroll: true });
     }
     requestAnimationFrame(() => this.updateRosterOverflow());
-    document
-      .querySelectorAll<HTMLImageElement>('.captain-avatar.account-photo')
-      .forEach((portrait) => {
-        portrait.onerror = () => {
-          this.failedPictures.add(portrait.src);
-          portrait.onerror = null;
-          portrait.src = portrait.dataset.fallback!;
-          portrait.classList.remove('account-photo');
-        };
-      });
-    const select = document.getElementById('opponent') as HTMLSelectElement;
-    const options = opponents.length
-      ? opponents
-          .map(
-            (seat) =>
-              `<option value="${seat.slot}">${seat.slot + 1} · ${escapeHtml(seat.name ?? worldIslands[seat.slot].name)}</option>`,
-          )
-          .join('')
-      : `<option>${th('world.noOpponent')}</option>`;
-    if (options !== this.opponentSignature) {
-      this.opponentSignature = options;
-      select.innerHTML = options;
-    }
-    if (this.target !== null) {
-      select.value = String(this.target);
-    }
-    select.disabled = !opponents.length;
+    this.renderOpponentPicker(opponents);
     const locked =
       ['lobby', 'finished'].includes(this.store.world?.round?.phase ?? '') ||
       !this.store.ready ||
@@ -444,18 +516,18 @@ export class WorldUI {
       cards.querySelector<HTMLButtonElement>(`[data-send="${unit.id}"]`)!.disabled =
         locked || unit.meatCost > this.store.state.meat;
     }
-    const status = staged
-      ? t(
-          this.store.pending
-            ? 'world.recruiting'
-            : room <= 0
-              ? 'world.stagingFull'
-              : 'world.stageHint',
-        )
-      : this.store.pending
-        ? t('world.sending')
-        : !opponents.length
-          ? t('world.noOpponent')
+    const status = !opponents.length
+      ? t('world.noOpponent')
+      : staged
+        ? t(
+            this.store.pending
+              ? 'world.recruiting'
+              : room <= 0
+                ? 'world.stagingFull'
+                : 'world.stageHint',
+          )
+        : this.store.pending
+          ? t('world.sending')
           : flightCount >= worldBalance.maxFlightsPerCaptain
             ? t('world.airshipsBusy')
             : t('world.tapToSend');

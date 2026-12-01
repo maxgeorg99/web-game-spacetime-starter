@@ -210,16 +210,6 @@
   .unit-stats {
     font-size: 11px;
   }
-  .expedition-controls {
-    gap: 6px 12px;
-    margin-bottom: 4px;
-  }
-  .expedition-controls label {
-    font-size: 12px;
-  }
-  .expedition-controls select {
-    max-width: 140px;
-  }
   .selection-panel {
     top: auto;
     bottom: var(--edge-bottom);
@@ -622,9 +612,6 @@
 .compact-layout #send-cards .recruit-card {
   min-height: 62px;
   scroll-snap-align: start;
-}
-.compact-layout #send-tray .expedition-controls label {
-  font-size: 12px;
 }
 .compact-layout #send-tray .send-caption {
   font-size: 11px;

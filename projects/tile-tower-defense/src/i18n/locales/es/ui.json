@@ -67,6 +67,7 @@
   "common.build": "Construir",
   "common.recruit": "Enviar tropas",
   "world.opponent": "Rival",
+  "world.closeOpponentPicker": "Cerrar la selección de rival",
   "catalog.title": "Guía de campo",
   "form.yourName": "Tu nombre",
   "form.worldName": "Nombre de tu mundo",

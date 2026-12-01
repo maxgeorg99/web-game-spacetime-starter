@@ -403,8 +403,18 @@
           <div id="build-tray" class="card-tray"></div>
           <div id="send-tray" hidden>
             <div class="expedition-controls">
-              <label for="opponent" data-i18n="world.opponent">Opponent</label>
-              <select id="opponent"></select>
+              <span id="opponent-label" data-i18n="world.opponent">Opponent</span>
+              <button
+                id="opponent"
+                class="captain-card"
+                aria-haspopup="dialog"
+                aria-controls="opponent-picker"
+                aria-labelledby="opponent-label opponent-value"
+                disabled
+              >
+                <span id="opponent-value"></span>
+                <span class="opponent-indicator" aria-hidden="true">▾</span>
+              </button>
             </div>
             <div class="send-caption">
               <span id="send-status" role="status" aria-live="polite" data-i18n="world.tapToSend"
@@ -426,6 +436,21 @@
         </div>
       </section>
     </main>
+    <dialog id="opponent-picker" aria-labelledby="opponent-title">
+      <div class="catalog-head">
+        <h2 id="opponent-title" data-i18n="world.opponent">Opponent</h2>
+        <form method="dialog">
+          <button
+            class="icon-button"
+            aria-label="Close opponent picker"
+            data-i18n-aria-label="world.closeOpponentPicker"
+          >
+            ×
+          </button>
+        </form>
+      </div>
+      <div id="opponent-choices"></div>
+    </dialog>
     <dialog id="capacity-picker" aria-labelledby="capacity-title">
       <div class="catalog-head">
         <h2 id="capacity-title" data-i18n="match.capacity">Players</h2>

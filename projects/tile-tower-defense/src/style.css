@@ -806,7 +806,8 @@ dialog::backdrop {
   gap: 6px;
   width: 185px;
 }
-.world-navigation button {
+.world-navigation button,
+.captain-card {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -815,11 +816,15 @@ dialog::backdrop {
   background: #faf8ece6;
   border-color: #d4ddc8;
 }
-.world-navigation b {
+.captain-card-info {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.captain-card b {
   display: block;
   font-size: 11px;
 }
-.world-navigation small {
+.captain-card small {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -828,7 +833,8 @@ dialog::backdrop {
   color: #83917b;
   margin-top: 3px;
 }
-.world-navigation .own-island {
+.world-navigation .own-island,
+#opponent-choices button[aria-pressed='true'] {
   border-color: #8ca474;
   background: #eff5da;
 }
@@ -858,30 +864,6 @@ dialog::backdrop {
   font-size: 11px;
   padding: 9px 10px;
 }
-.expedition-controls {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  margin: 0 0 10px;
-  padding: 0 4px;
-}
-.expedition-controls label {
-  font-size: 10px;
-  color: #75856a;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.expedition-controls select {
-  font: inherit;
-  font-size: 12px;
-  background: #fffdf0;
-  border: 1px solid #bec9ac;
-  border-radius: 5px;
-  padding: 6px;
-  color: #465d49;
-}
-
 #wave-units {
   flex-wrap: wrap;
 }
@@ -930,10 +912,6 @@ dialog::backdrop {
   line-height: 1.4;
   color: #65755b;
 }
-.expedition-controls {
-  flex-wrap: wrap;
-}
-
 .audio-setting {
   display: flex;
   align-items: center;
@@ -2103,20 +2081,20 @@ details[open] > .disclosure-summary::after {
   }
 }
 
-.world-navigation small .stat-icon {
+.captain-card small .stat-icon {
   width: 18px;
   height: 18px;
   object-fit: contain;
   image-rendering: pixelated;
 }
-.world-navigation small .compact-stat {
+.captain-card small .compact-stat {
   font-size: 18px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: #46534b;
   white-space: nowrap;
 }
-.world-navigation small .compact-stat > span {
+.captain-card small .compact-stat > span {
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -2545,20 +2523,59 @@ details[open] > .disclosure-summary::after {
   border: 2px solid #b9a16b;
 }
 
-/* Sending is a repeatable purchase: portrait, unit name and the price of one unit. */
-#send-tray .expedition-controls {
+.expedition-controls {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 8px;
+  align-items: center;
   margin-bottom: 6px;
-  padding: 0;
 }
-#send-tray #opponent {
-  width: 100%;
+#opponent-label {
+  font-size: 12px;
+  color: #586d51;
+}
+#opponent,
+#opponent-value {
   min-width: 0;
-  max-width: none;
-  min-height: 44px;
 }
+#opponent,
+#opponent-choices button {
+  min-height: 44px;
+  padding: 6px 10px;
+}
+#opponent-value {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+}
+.opponent-indicator {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+#opponent-picker {
+  width: min(340px, 94vw);
+  max-height: 90dvh;
+  padding: 16px;
+}
+#opponent-picker .catalog-head {
+  margin-bottom: 8px;
+}
+#opponent-choices {
+  display: grid;
+  gap: 6px;
+  max-height: min(52dvh, 384px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+}
+#opponent-choices .opponent-indicator {
+  visibility: hidden;
+}
+#opponent-choices button[aria-pressed='true'] .opponent-indicator {
+  visibility: visible;
+}
+/* Sending is a repeatable purchase: portrait, unit name and the price of one unit. */
 .send-caption {
   display: flex;
   align-items: baseline;

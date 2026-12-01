@@ -10,6 +10,7 @@ import { mageAspect, mageMastered } from '../shared/game/magic';
 import { magicColors } from '../shared/config/magic';
 import {
   landmarkArt,
+  ruinedIsland,
   watchtowerGroundY,
   uiIcons,
   recruitEffectPresentation,
@@ -26,29 +27,29 @@ import { effectiveStats, expansionCells, onRoad, position, sameCell } from '../s
 import type { Point } from '../shared/game/model';
 import type { State } from '../shared/game/model';
 
+type Actor = {
+  sprite: Phaser.GameObjects.Sprite;
+  bar: Phaser.GameObjects.Graphics;
+  heal?: Phaser.GameObjects.Sprite;
+  healMark?: Phaser.GameObjects.Graphics;
+  castObserved?: boolean;
+  castUntil?: number;
+  burn?: { badge: Phaser.GameObjects.Container; count: Phaser.GameObjects.Text };
+};
+
 export class IslandView {
   selected?: Point;
 
   private land!: Phaser.GameObjects.Container;
   private projectiles = new Map<number, Phaser.GameObjects.Image>();
   private highlight!: Phaser.GameObjects.Graphics;
-  private actors = new Map<
-    number,
-    {
-      sprite: Phaser.GameObjects.Sprite;
-      bar: Phaser.GameObjects.Graphics;
-      heal?: Phaser.GameObjects.Sprite;
-      healMark?: Phaser.GameObjects.Graphics;
-      castObserved?: boolean;
-      castUntil?: number;
-      burn?: { badge: Phaser.GameObjects.Container; count: Phaser.GameObjects.Text };
-    }
-  >();
+  private actors = new Map<number, Actor>();
   private bodies = new Set<Phaser.GameObjects.Sprite>();
+  private effects = new Set<Phaser.GameObjects.GameObject>();
   private lastNextId = 0;
   private landKey = '';
   private catapults = new Map<number, Phaser.GameObjects.Image>();
-  private castle?: Phaser.GameObjects.Image;
+  private castle?: Phaser.Geom.Rectangle;
 
   private hover?: Point;
   private draftKind?: TileId;
@@ -67,17 +68,32 @@ export class IslandView {
     this.highlight = this.add.graphics().setDepth(999);
   }
   reset() {
+    this.clearBattlefield();
+    this.lastNextId = 0;
+    this.catapults.clear();
+    this.castle = undefined;
+    this.land.removeAll(true);
+    this.landKey = '';
+    this.knownTiles.clear();
+    this.draftKind = undefined;
+    this.selected = undefined;
+    this.hover = undefined;
+    this.previewLabel?.setVisible(false);
+    this.highlight.clear();
+  }
+  private clearBattlefield() {
     for (const body of this.bodies) {
       this.removeBody(body);
     }
-    this.lastNextId = 0;
+    for (const effect of this.effects) {
+      this.tweens.killTweensOf(effect);
+      effect.destroy();
+    }
     this.seenRecruitEvents.clear();
+    this.lastImpacts = undefined;
     for (const actor of this.actors.values()) {
       actor.sprite.destroy();
-      actor.bar.destroy();
-      actor.burn?.badge.destroy();
-      actor.heal?.destroy();
-      actor.healMark?.destroy();
+      this.removeActorOverlays(actor);
     }
     this.actors.clear();
     for (const sprite of this.projectiles.values()) {
@@ -85,17 +101,21 @@ export class IslandView {
       sprite.destroy();
     }
     this.projectiles.clear();
-    this.catapults.clear();
-    this.castle = undefined;
-    this.land.removeAll(true);
-    this.landKey = '';
-    this.knownTiles.clear();
-    this.previewLabel?.setVisible(false);
-    this.draftKind = undefined;
-    this.lastImpacts = undefined;
-    this.selected = undefined;
-    this.hover = undefined;
-    this.highlight.clear();
+  }
+  private removeActorOverlays(actor: Actor) {
+    actor.bar.destroy();
+    actor.burn?.badge.destroy();
+    for (const effect of [actor.heal, actor.healMark]) {
+      if (effect) {
+        this.tweens.killTweensOf(effect);
+        effect.destroy();
+      }
+    }
+  }
+  private trackEffect<T extends Phaser.GameObjects.GameObject>(effect: T): T {
+    this.effects.add(effect);
+    effect.once(Phaser.GameObjects.Events.DESTROY, () => this.effects.delete(effect));
+    return effect;
   }
   private removeBody(body: Phaser.GameObjects.Sprite) {
     this.scene.tweens.killTweensOf(body);
@@ -202,7 +222,7 @@ export class IslandView {
     };
   }
   castleBounds() {
-    return this.castle?.getBounds();
+    return this.castle;
   }
   clearSelection() {
     this.selected = undefined;
@@ -241,6 +261,10 @@ export class IslandView {
     const s = this.state;
     const biome = campaignBiome(s.campaign);
     const theme = biomeDef(biome);
+    const defeated = s.phase === 'lost';
+    const ground = defeated ? ruinedIsland : theme;
+    const road = pathFor(s);
+    const keep = road[road.length - 1];
     const reserved = recruitmentCells(s);
     const list = [
       ...s.tiles.filter((tile) => !reserved.some((cell) => sameCell(cell, tile))),
@@ -251,6 +275,15 @@ export class IslandView {
         g = this.add.graphics(),
         path = onRoad(tile, s);
       const recruitment = reserved.some((cell) => sameCell(cell, tile));
+      const surface = defeated
+        ? path
+          ? ruinedIsland.road
+          : ruinedIsland.ash
+        : recruitment
+          ? theme.paving
+          : path
+            ? theme.road
+            : theme.terrain[tile.kind];
       this.polygon(
         g,
         [
@@ -259,7 +292,7 @@ export class IslandView {
           [x, y + 59],
           [x - 45, y + 34],
         ],
-        theme.cliffLeft,
+        ground.cliffLeft,
       );
       this.polygon(
         g,
@@ -269,7 +302,7 @@ export class IslandView {
           [x + 45, y + 34],
           [x, y + 59],
         ],
-        theme.cliffRight,
+        ground.cliffRight,
       );
       this.polygon(
         g,
@@ -279,9 +312,9 @@ export class IslandView {
           [x + 45, y],
           [x, y + 23],
         ],
-        recruitment ? theme.paving : path ? theme.road : theme.terrain[tile.kind],
+        surface,
       );
-      g.lineStyle(1, theme.edge, 0.7).strokePoints(
+      g.lineStyle(1, ground.edge, 0.7).strokePoints(
         [
           { x: x - 45, y },
           { x, y: y - 23 },
@@ -290,6 +323,17 @@ export class IslandView {
         ],
         true,
       );
+      if (defeated) {
+        if (sameCell(tile, keep)) {
+          this.drawRuinedKeep(g, x, y);
+        } else if (s.towers.some((tower) => sameCell(tower, tile))) {
+          g.fillStyle(ruinedIsland.cliffLeft).fillEllipse(x, y, 34, 17);
+          g.fillStyle(ruinedIsland.stone).fillRect(x - 7, y - 3, 10, 6);
+          g.fillStyle(ruinedIsland.rubble).fillRect(x + 6, y + 1, 7, 4);
+        }
+        this.land.add(g);
+        continue;
+      }
       if (recruitment) {
         g.lineStyle(2, 0xe6ce91, 0.9).strokeEllipse(x, y, 48, 22);
         this.land.add(g);
@@ -328,7 +372,7 @@ export class IslandView {
       }
       this.land.add(g);
       const building = s.towers.find((t) => sameCell(t, tile));
-      const core = sameCell(tile, pathFor(s)[pathFor(s).length - 1]);
+      const core = sameCell(tile, keep);
       const def = tileDef(tile.kind);
       const art = core
         ? 'keep'
@@ -381,24 +425,74 @@ export class IslandView {
         }
         sprite.setDisplaySize(width, (width * sprite.height) / sprite.width);
         if (core) {
-          this.castle = sprite;
+          this.castle = sprite.getBounds();
         }
         this.land.add(sprite);
       }
     }
-    const entry = this.project(pathFor(s)[0]);
+    const marker = this.project(defeated ? keep : road[0]);
     this.land.add(
       this.add
-        .text(entry.x, entry.y - 36, t('island.incoming'), {
-          fontFamily: 'Fira',
-          resolution: Math.max(2, window.devicePixelRatio * 2),
-          fontSize: '12px',
-          color: '#704f43',
-          backgroundColor: '#e9ddbe',
-          padding: { x: 6, y: 4 },
-        })
+        .text(
+          marker.x,
+          marker.y + (defeated ? 24 : -36),
+          t(defeated ? 'wave.destroyed' : 'island.incoming'),
+          {
+            fontFamily: 'Fira',
+            resolution: Math.max(2, window.devicePixelRatio * 2),
+            fontSize: '12px',
+            color: defeated ? '#f5e8d5' : '#704f43',
+            backgroundColor: defeated ? '#453738' : '#e9ddbe',
+            padding: { x: 6, y: 4 },
+          },
+        )
         .setOrigin(0.5),
     );
+  }
+  private drawRuinedKeep(g: Phaser.GameObjects.Graphics, x: number, y: number) {
+    const { cliffLeft, stone, rubble } = ruinedIsland;
+    g.fillStyle(cliffLeft).fillEllipse(x, y + 3, 77, 35);
+    this.polygon(
+      g,
+      [
+        [x - 29, y + 2],
+        [x - 29, y - 22],
+        [x - 20, y - 26],
+        [x - 12, y - 17],
+        [x - 6, y - 21],
+        [x - 6, y - 7],
+        [x - 14, y + 9],
+      ],
+      stone,
+    );
+    this.polygon(
+      g,
+      [
+        [x + 5, y + 5],
+        [x + 10, y - 10],
+        [x + 17, y - 8],
+        [x + 22, y - 15],
+        [x + 31, y - 10],
+        [x + 31, y + 2],
+        [x + 18, y + 12],
+      ],
+      stone,
+    );
+    g.lineStyle(2, cliffLeft)
+      .lineBetween(x - 27, y - 12, x - 10, y - 5)
+      .lineBetween(x + 15, y - 2, x + 29, y - 6);
+    g.fillStyle(rubble)
+      .fillRect(x - 5, y + 1, 9, 6)
+      .fillRect(x - 18, y + 11, 8, 4);
+    g.fillStyle(factions[this.faction].color, 0.8).fillTriangle(
+      x + 2,
+      y + 7,
+      x + 12,
+      y + 13,
+      x - 5,
+      y + 15,
+    );
+    this.castle = new Phaser.Geom.Rectangle(x - 32, y - 27, 64, 44);
   }
   private drawSelection() {
     if (!this.highlight) {
@@ -407,6 +501,9 @@ export class IslandView {
     const g = this.highlight;
     g.clear();
     this.previewLabel?.setVisible(false);
+    if (this.state.phase === 'lost') {
+      return;
+    }
     if (this.state.phase === 'draft' && this.state.path) {
       const entry = this.project(pathFor(this.state)[0]);
       for (const option of pathExtensions(this.state)) {
@@ -591,24 +688,33 @@ export class IslandView {
       this.reset();
     }
     this.lastNextId = this.state.nextId;
-    const s = this.state,
-      key = JSON.stringify([
-        s.campaign,
-        s.tiles,
-        s.path,
-        s.towers.map((t) => [t.id, t.x, t.y, t.kind, t.school, t.ranks]),
-      ]);
+    const s = this.state;
+    const defeated = s.phase === 'lost';
+    const key = JSON.stringify([
+      defeated,
+      s.campaign,
+      s.tiles,
+      s.path,
+      s.towers.map((t) => [t.id, t.x, t.y, t.kind, t.school, t.ranks]),
+    ]);
     if (key !== this.landKey) {
-      const added = this.landKey
-        ? s.tiles.filter((tile) => !this.knownTiles.has(`${tile.x},${tile.y}`))
-        : [];
+      const added =
+        this.landKey && !defeated
+          ? s.tiles.filter((tile) => !this.knownTiles.has(`${tile.x},${tile.y}`))
+          : [];
       this.knownTiles = new Set(s.tiles.map((tile) => `${tile.x},${tile.y}`));
       this.landKey = key;
       this.drawLand();
+      if (defeated) {
+        this.clearBattlefield();
+        this.clearSelection();
+      }
       for (const tile of added) {
         const p = this.project(tile),
           color = rarityColors[discoveries[tile.kind].rarity];
-        const ring = this.add.ellipse(p.x, p.y, 88, 44).setStrokeStyle(4, color).setDepth(1002);
+        const ring = this.trackEffect(
+          this.add.ellipse(p.x, p.y, 88, 44).setStrokeStyle(4, color).setDepth(1002),
+        );
         const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
         this.tweens.add({
           targets: ring,
@@ -618,6 +724,9 @@ export class IslandView {
           onComplete: () => ring.destroy(),
         });
       }
+    }
+    if (defeated) {
+      return;
     }
     // Snapshot cooldown is authoritative: advancing frames never advances combat.
     for (const tower of s.towers) {
@@ -810,10 +919,7 @@ export class IslandView {
         } else {
           actor.sprite.destroy();
         }
-        actor.bar.destroy();
-        actor.burn?.badge.destroy();
-        actor.heal?.destroy();
-        actor.healMark?.destroy();
+        this.removeActorOverlays(actor);
         this.actors.delete(id);
       }
     }
@@ -881,7 +987,7 @@ export class IslandView {
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const style = recruitEffectPresentation;
       const color = event.kind === 'heal' ? style.heal.color : style.intercept.color;
-      const flash = this.add.graphics().setDepth(1003).lineStyle(3, color, 0.9);
+      const flash = this.trackEffect(this.add.graphics().setDepth(1003).lineStyle(3, color, 0.9));
       if (event.kind === 'heal') {
         // The link makes the healing source legible; the cross follows the recipient.
         flash.lineBetween(from.x, from.y - 20, p.x, p.y - 20);
@@ -948,22 +1054,26 @@ export class IslandView {
           .strokeCircle(p.x, impactY, 12);
         flash.setVisible(reduced);
         if (!reduced) {
-          const trail = this.add
-            .graphics()
-            .setDepth(1003)
-            .lineStyle(2, color, 0.65)
-            .lineBetween(from.x, startY, p.x, impactY);
+          const trail = this.trackEffect(
+            this.add
+              .graphics()
+              .setDepth(1003)
+              .lineStyle(2, color, 0.65)
+              .lineBetween(from.x, startY, p.x, impactY),
+          );
           this.tweens.add({
             targets: trail,
             alpha: 0,
             duration: style.intercept.flashMilliseconds,
             onComplete: () => trail.destroy(),
           });
-          const arrow = this.add
-            .image(from.x, startY, 'arrow')
-            .setDisplaySize(style.intercept.arrowWidth, style.intercept.arrowWidth / 2)
-            .setRotation(Math.atan2(impactY - startY, p.x - from.x))
-            .setDepth(1004);
+          const arrow = this.trackEffect(
+            this.add
+              .image(from.x, startY, 'arrow')
+              .setDisplaySize(style.intercept.arrowWidth, style.intercept.arrowWidth / 2)
+              .setRotation(Math.atan2(impactY - startY, p.x - from.x))
+              .setDepth(1004),
+          );
           this.tweens.add({
             targets: arrow,
             x: p.x,
@@ -995,7 +1105,7 @@ export class IslandView {
           const start = this.project(impact.from),
             dx = point.x - start.x,
             dy = point.y - start.y;
-          const arc = this.add.graphics().setDepth(1002);
+          const arc = this.trackEffect(this.add.graphics().setDepth(1002));
           arc.lineStyle(impact.capstone ? 4 : 2, magicColors.lightning, 0.95).strokePoints([
             { x: start.x, y: start.y - 12 },
             { x: start.x + dx * 0.35 - 4, y: start.y + dy * 0.35 - 16 },
@@ -1009,15 +1119,17 @@ export class IslandView {
             onComplete: () => arc.destroy(),
           });
         }
-        const flash = this.add
-          .circle(
-            point.x,
-            point.y - 10,
-            impact.splash ? 12 : impact.capstone ? 10 : 5,
-            impact.school ? magicColors[impact.school] : impact.ally ? 0xffe6a2 : 0xe4a086,
-            0.8,
-          )
-          .setDepth(1001);
+        const flash = this.trackEffect(
+          this.add
+            .circle(
+              point.x,
+              point.y - 10,
+              impact.splash ? 12 : impact.capstone ? 10 : 5,
+              impact.school ? magicColors[impact.school] : impact.ally ? 0xffe6a2 : 0xe4a086,
+              0.8,
+            )
+            .setDepth(1001),
+        );
         this.tweens.add({
           targets: flash,
           scale: reduced ? 1 : impact.splash ? 2.3 : impact.capstone ? 2 : 1.5,

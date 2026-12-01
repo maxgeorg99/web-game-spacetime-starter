@@ -296,6 +296,9 @@ export class IslandScene extends Phaser.Scene {
         }
         const view = this.views[slot],
           cell = view.unproject(point.x, point.y);
+        if (view.state.phase === 'lost') {
+          continue;
+        }
         if (isRecruitmentCell(view.state, cell)) {
           if (view === this.ownView) {
             this.onRecruit();

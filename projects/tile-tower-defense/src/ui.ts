@@ -195,7 +195,14 @@ export class UI {
       this.tab = 'build';
     }
     const state = this.store.state;
+    const defeated = state.phase === 'lost';
+    const round = this.store.world?.round;
     const speed = this.store.world ? combatSpeed(this.store.world) : undefined;
+    if (defeated) {
+      this.selected = undefined;
+      this.buildKind = undefined;
+      this.draftKind = undefined;
+    }
     document.body.classList.toggle('placement-active', !!(this.buildKind || this.draftKind));
     element('connection').textContent = this.store.status;
     element('notice').textContent = this.store.error;
@@ -215,7 +222,8 @@ export class UI {
             capacity: balance.maxRecruits,
           });
 
-    element('army-count').hidden = state.enemies.length === 0 && state.recruits.length === 0;
+    element('army-count').hidden =
+      defeated || (state.enemies.length === 0 && state.recruits.length === 0);
 
     // Combat positions change at 10 Hz, but controls only redraw when their inputs change.
     const signature = JSON.stringify([
@@ -252,22 +260,17 @@ export class UI {
     this.signature = signature;
     const locked =
       !this.store.ready || this.store.pending || (this.store.online && this.store.ownSlot === null);
-    const ended = state.phase === 'won' || state.phase === 'lost';
+    const ended = state.phase === 'won' || defeated;
     const waves = wavesFor(state.campaign);
     const waveIndex = Math.min(state.wave, waves.length - 1);
     const wave = waves[waveIndex];
-    element('wave-number').textContent = t('wave.number', {
-      number: waveIndex + 1,
-      total: waves.length,
-    });
+    element('wave-number').textContent = defeated
+      ? t('world.defeated')
+      : t('wave.number', { number: waveIndex + 1, total: waves.length });
     element('phase').textContent = t(`phase.${state.phase}`);
     element('wave-title').textContent =
-      state.phase === 'won'
-        ? t('wave.defended')
-        : state.phase === 'lost'
-          ? t('wave.destroyed')
-          : wave.name;
-    element('wave-units').innerHTML = wave.groups
+      state.phase === 'won' ? t('wave.defended') : defeated ? t('wave.destroyed') : wave.name;
+    element('wave-units').innerHTML = (defeated ? [] : wave.groups)
       .map((group) => {
         const unit = unitDef(group.unit);
         return `
@@ -292,7 +295,6 @@ export class UI {
                 seconds: Math.ceil(state.preparationRemaining ?? balance.wavePreparationSeconds),
               });
 
-    const round = this.store.world?.round;
     if (round) {
       const seats = this.store.world!.seats.filter((s) => s.owner);
       const host = seats[0]?.slot === this.store.ownSlot;
@@ -309,7 +311,10 @@ export class UI {
       element('phase').textContent = label;
       button('start').textContent = round.phase === 'lobby' && host ? t('match.begin') : label;
       button('start').disabled = locked || round.phase !== 'lobby' || !host || seats.length < 2;
-      if (round.phase === 'combat' && speed) {
+      if (defeated && round.phase !== 'finished') {
+        button('start').textContent = t('session.spectating');
+        button('start').disabled = true;
+      } else if (round.phase === 'combat' && speed) {
         const voted = speed.voters.includes(this.store.ownSlot ?? -1);
         const values = {
           speed: Number(speed.multiplier.toFixed(2)),
@@ -322,7 +327,7 @@ export class UI {
           !speed.available ? 'speed.wait' : voted ? 'speed.voted' : 'speed.vote',
           values,
         );
-        button('start').disabled = locked || state.phase === 'lost' || !speed.available;
+        button('start').disabled = locked || !speed.available;
         button('start').setAttribute('aria-pressed', String(voted));
         button('start').title = t('speed.help', values);
       }
@@ -345,6 +350,8 @@ export class UI {
       element('instruction').textContent = t('match.lobbyHint');
     } else if (round?.phase === 'finished') {
       element('instruction').textContent = t('match.finishedHint');
+    } else if (round && defeated) {
+      element('instruction').textContent = t('result.eliminated');
     }
     const tower = state.towers.find((tower) => this.selected && sameCell(tower, this.selected));
     const panel = element('selection-panel');

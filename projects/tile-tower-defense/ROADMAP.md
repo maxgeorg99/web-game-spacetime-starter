@@ -1270,3 +1270,22 @@ Basic Launch limits enforced by the packaging script. The Phaser runtime retains
 the large-chunk warning. The ZIP is in `.local/releases/` with `index.html` at its
 root; frontend output is in `dist/crazygames/`. No lint, type checks, tests, browser
 verification, upload or backend deployment ran. Portal/manual playtesting is next.
+
+### 2026-12-01 — defeated island presentation
+
+Fallen islands retain their map footprint and roster entry. The battlefield
+shows ash, tower rubble and a collapsed keep with a localized destruction label.
+The renderer clears units, health and status effects, projectiles and transient
+effects as soon as the keep falls. The defeated captain sees a spectator status
+in a continuing shared match, and the roster still focuses the ruins.
+
+The client uses the existing defeat phase, including in older saved matches.
+Simulation and saved state require no migration. Manual playtesting is pending.
+
+### 2026-12-01 — recruit opponent picker
+
+The Recruit tray shows the selected opponent as a captain card. Its picker
+uses the world roster's portraits, seat numbers and keep health. A check mark
+identifies the current target in the scrollable list. Choosing a captain closes
+the picker and sets the target for subsequent purchases. Manual playtesting is
+pending.

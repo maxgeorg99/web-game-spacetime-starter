@@ -23,6 +23,17 @@ export const uiIcons = {
 /** All four 128×256 watchtower images end at pixel 230, before bottom padding. */
 export const watchtowerGroundY = 230 / 256;
 
+/** A fallen island has a shared ash palette across biomes. */
+export const ruinedIsland = {
+  cliffLeft: 0x494447,
+  cliffRight: 0x383639,
+  ash: 0x666064,
+  road: 0x857a73,
+  edge: 0x514b4c,
+  stone: 0xa39a90,
+  rubble: 0x776a64,
+} as const;
+
 /** 96px PNGs; groundY is measured at the opaque footprint, ignoring transparent padding. */
 export const landmarkArt: Record<string, { width: number; groundY: number }> = {
   'tiles/grove': { width: 84, groundY: 80 / 96 },

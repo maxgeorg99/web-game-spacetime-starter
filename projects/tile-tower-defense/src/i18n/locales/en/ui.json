@@ -67,6 +67,7 @@
   "common.build": "Build",
   "common.recruit": "Send troops",
   "world.opponent": "Opponent",
+  "world.closeOpponentPicker": "Close opponent picker",
   "catalog.title": "Field guide",
   "form.yourName": "Your name",
   "form.worldName": "Name your world",
