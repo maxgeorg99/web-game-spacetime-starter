@@ -46,9 +46,6 @@
   #resources small {
     padding-bottom: 5px;
   }
-  .keep-icon {
-    display: none;
-  }
   .wave-hud {
     width: 100%;
     gap: 6px;
@@ -73,9 +70,6 @@
   .icon-button {
     width: 44px;
     flex-shrink: 0;
-  }
-  .settings > summary {
-    padding: 11px 14px;
   }
   .settings .floating-panel {
     max-height: 65dvh;
@@ -162,15 +156,12 @@
   .play-hint p {
     font-size: 12px;
   }
-  .action-dock {
-    padding: 0 8px 8px;
+  .action-dock,
+  #draft {
+    padding: 8px 10px 12px;
   }
   .dock-tabs {
-    padding: 4px 0;
-  }
-  .dock-tabs button {
-    font-size: 12px;
-    padding: 6px 12px;
+    margin-bottom: 6px;
   }
   #income {
     font-size: 10px;
@@ -248,7 +239,6 @@
     z-index: 9;
   }
   dialog {
-    max-height: 90dvh;
     padding: 16px;
   }
   .catalog-grid {
@@ -418,7 +408,6 @@
   padding: 4px 10px;
   flex-shrink: 0;
 }
-.compact-layout .keep-icon,
 .compact-layout #resources small,
 .compact-layout .wave-number {
   display: none;
@@ -445,7 +434,7 @@
   height: auto;
   max-width: 240px;
   font-size: 12px;
-  padding: 6px 10px;
+  padding: 7px 12px 9px;
 }
 .compact-layout .settings > summary {
   display: grid;
@@ -463,6 +452,9 @@
   overflow: auto;
   overscroll-behavior: contain;
   padding: 12px;
+}
+.compact-layout #sessions-open {
+  display: none;
 }
 .compact-layout .mobile-menu-section {
   display: grid;
@@ -629,10 +621,4 @@
 .compact-layout #send-cards .recruit-card {
   min-height: 62px;
   scroll-snap-align: start;
-}
-.compact-layout #send-tray .send-caption {
-  font-size: 11px;
-}
-.compact-layout #send-tray #unit-comparison {
-  max-height: 140px;
 }

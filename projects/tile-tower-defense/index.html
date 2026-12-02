@@ -112,17 +112,17 @@
               />
             </h1>
             <div class="harbor-reference">
-              <button id="harbor-tutorial-open" type="button" data-i18n="tutorial.open">
-                Learn to play
-              </button>
               <a class="patch-notes-link" target="_blank" rel="noopener" data-patch-notes>
                 <span data-i18n="app.patchNotes">Patch notes</span> <span data-game-version></span>
               </a>
+              <button id="harbor-tutorial-open" type="button" data-i18n="tutorial.open">
+                Learn to play
+              </button>
             </div>
             <img class="harbor-airship" src="%BASE_URL%art/factions/blue/airship.png" alt="" />
           </header>
           <div class="departure-layout">
-            <aside class="captain-pass">
+            <aside class="captain-pass paper-panel">
               <img class="pass-portrait" src="%BASE_URL%art/factions/blue/captain.png" alt="" />
               <div class="pass-details">
                 <span class="pass-title" data-i18n="harbor.pass">Your boarding pass</span>
@@ -135,21 +135,29 @@
                   aria-label="Captain name"
                   data-i18n-aria-label="form.captainName"
                 />
-              </div>
-              <div class="captain-account-actions">
-                <button id="captain-sign-in" aria-describedby="captain-auth-status" hidden>
-                  <span data-i18n="account.signIn">Sign in</span>
-                  <small id="captain-auth-status" data-i18n="account.guest">Guest</small>
-                </button>
-                <button id="run-history-open" aria-haspopup="dialog" data-i18n="stats.history">
-                  Run history
-                </button>
+                <div class="captain-account-actions">
+                  <button id="captain-sign-in" aria-describedby="captain-auth-status" hidden>
+                    <span data-i18n="account.signIn">Sign in</span>
+                    <small id="captain-auth-status" data-i18n="account.guest">Guest</small>
+                  </button>
+                  <button
+                    id="run-history-open"
+                    aria-haspopup="dialog"
+                    aria-controls="run-history"
+                    data-i18n="stats.history"
+                    hidden
+                  >
+                    Run history
+                  </button>
+                </div>
               </div>
             </aside>
             <section class="departure-board" aria-labelledby="departure-title">
               <div class="departure-head">
                 <div>
-                  <h2 id="departure-title" data-i18n="harbor.departures">Departures</h2>
+                  <h2 id="departure-title" class="ribbon-title" data-i18n="harbor.departures">
+                    Departures
+                  </h2>
                   <p id="menu-status" role="status"></p>
                 </div>
                 <button
@@ -224,7 +232,7 @@
                     ×
                   </button>
                 </div>
-                <div id="run-history-list"></div>
+                <div id="run-history-list" class="dialog-body"></div>
               </dialog>
             </section>
           </div>
@@ -237,13 +245,7 @@
         data-i18n-aria-label="a11y.battlefield"
       ></div>
       <header class="hud">
-        <div class="resource-hud">
-          <img
-            class="keep-icon"
-            src="%BASE_URL%art/keep.png"
-            alt="Keep"
-            data-i18n-alt="a11y.keep"
-          />
+        <div class="resource-hud paper-panel">
           <div id="resources"></div>
         </div>
         <div class="wave-hud">
@@ -298,7 +300,7 @@
             >
               ☰
             </summary>
-            <div class="floating-panel">
+            <div class="floating-panel paper-panel">
               <strong><span data-i18n="app.name">Tiled Tower Defense</span></strong>
               <button id="audio-mute" type="button" aria-pressed="false">
                 <span data-i18n="audio.mute">Mute sound</span>
@@ -313,9 +315,6 @@
               /></label>
               <p data-i18n="world.controls"></p>
               <p id="connection"></p>
-              <a class="patch-notes-link" target="_blank" rel="noopener" data-patch-notes>
-                <span data-i18n="app.patchNotes">Patch notes</span> <span data-game-version></span>
-              </a>
               <button id="sessions-open"><span data-i18n="session.title">Sessions</span></button>
             </div>
           </details>
@@ -344,7 +343,7 @@
         <details
           id="wave-preview"
           open
-          class="wave-panel"
+          class="wave-panel paper-panel"
           aria-label="Wave preview"
           data-i18n-aria-label="a11y.wavePreview"
         >
@@ -355,7 +354,7 @@
           <div id="wave-units"></div>
         </details>
       </div>
-      <aside id="selection-panel" class="floating-panel selection-panel" hidden>
+      <aside id="selection-panel" class="floating-panel selection-panel paper-panel" hidden>
         <button
           id="selection-close"
           class="close-button"
@@ -415,11 +414,11 @@
           <p id="instruction"></p>
           <span id="army-count"></span>
         </div>
-        <div id="draft" hidden>
-          <h2><span data-i18n="island.expand">Expand your island</span></h2>
+        <div id="draft" class="paper-panel" hidden>
+          <h2 class="ribbon-title" data-i18n="island.expand">Expand your island</h2>
           <div id="draft-cards"></div>
         </div>
-        <div id="action-dock" class="action-dock">
+        <div id="action-dock" class="action-dock paper-panel">
           <div class="dock-tabs">
             <button id="tab-build" class="active" aria-pressed="true">
               <span data-i18n="common.build">Build</span></button
@@ -429,7 +428,7 @@
           </div>
           <div id="build-tray" class="card-tray"></div>
           <div id="send-tray" hidden>
-            <div class="expedition-controls">
+            <div class="expedition-target">
               <span id="opponent-label" data-i18n="world.opponent">Opponent</span>
               <button
                 id="opponent"
@@ -443,26 +442,34 @@
                 <span class="opponent-indicator" aria-hidden="true">▾</span>
               </button>
             </div>
-            <div class="send-caption">
-              <span id="send-status" role="status" aria-live="polite" data-i18n="world.tapToSend"
-                >Tap to send one unit</span
-              >
-              <span id="send-capacity"></span>
-            </div>
             <div id="send-cards" class="card-tray"></div>
-            <details class="stat-help">
-              <summary data-i18n="ui.compareStats">Compare stats</summary>
-              <p>
-                <span aria-hidden="true">❤️</span> <span data-i18n="stat.health"></span> ·
-                <span aria-hidden="true">👟</span> <span data-i18n="stat.speed"></span> ·
-                <span aria-hidden="true">🏰</span> <span data-i18n="stat.leak"></span>
-              </p>
-              <div id="unit-comparison"></div>
-            </details>
+            <div class="send-footer">
+              <p id="send-capacity"></p>
+              <button
+                id="recruit-compare-open"
+                type="button"
+                aria-haspopup="dialog"
+                aria-controls="recruit-compare"
+                data-i18n="ui.compareStats"
+              >
+                Compare stats
+              </button>
+            </div>
           </div>
         </div>
       </section>
     </main>
+    <dialog id="recruit-compare" aria-labelledby="recruit-compare-title">
+      <div class="catalog-head">
+        <h2 id="recruit-compare-title" data-i18n="ui.compareStats">Compare stats</h2>
+        <form method="dialog">
+          <button class="icon-button" aria-label="Close" data-i18n-aria-label="stats.close">
+            ×
+          </button>
+        </form>
+      </div>
+      <div id="unit-comparison" class="dialog-body" tabindex="0"></div>
+    </dialog>
     <dialog id="opponent-picker" aria-labelledby="opponent-title">
       <div class="catalog-head">
         <h2 id="opponent-title" data-i18n="world.opponent">Opponent</h2>
@@ -476,7 +483,7 @@
           </button>
         </form>
       </div>
-      <div id="opponent-choices"></div>
+      <div id="opponent-choices" class="dialog-body"></div>
     </dialog>
     <dialog id="capacity-picker" aria-labelledby="capacity-title">
       <div class="catalog-head">
@@ -489,8 +496,10 @@
           ×
         </button>
       </div>
-      <div id="capacity-choices"></div>
-      <p id="capacity-status" role="status"></p>
+      <div class="dialog-body">
+        <div id="capacity-choices"></div>
+        <p id="capacity-status" role="status"></p>
+      </div>
     </dialog>
     <dialog id="biome-picker" aria-labelledby="biome-title">
       <div class="catalog-head">
@@ -499,8 +508,10 @@
           ×
         </button>
       </div>
-      <div id="biome-choices"></div>
-      <p id="biome-status" role="status"></p>
+      <div class="dialog-body">
+        <div id="biome-choices"></div>
+        <p id="biome-status" role="status"></p>
+      </div>
     </dialog>
     <dialog id="captain-picker" aria-labelledby="captain-picker-title">
       <div class="catalog-head">
@@ -514,16 +525,18 @@
           ×
         </button>
       </div>
-      <p
-        id="captain-picker-hint"
-        class="captain-picker-hint"
-        data-i18n="captain.hint"
-        role="status"
-      >
-        Three captains. Three ways to conquer your island.
-      </p>
-      <div id="captain-choices" class="captain-choices"></div>
-      <p id="captain-picker-status" role="status" aria-live="polite"></p>
+      <div class="dialog-body">
+        <p
+          id="captain-picker-hint"
+          class="captain-picker-hint"
+          data-i18n="captain.hint"
+          role="status"
+        >
+          Three captains. Three ways to conquer your island.
+        </p>
+        <div id="captain-choices" class="captain-choices"></div>
+        <p id="captain-picker-status" role="status" aria-live="polite"></p>
+      </div>
     </dialog>
     <dialog id="match-result" aria-labelledby="result-title" aria-describedby="result-message">
       <div class="result-emblem"><img id="result-portrait" alt="" /></div>
@@ -552,11 +565,11 @@
           ×
         </button>
       </div>
-      <div id="statistics-content"></div>
+      <div id="statistics-content" class="dialog-body"></div>
     </dialog>
-    <dialog id="catalog">
+    <dialog id="catalog" aria-labelledby="catalog-title">
       <div class="catalog-head">
-        <h2><span data-i18n="catalog.title">Field guide</span></h2>
+        <h2 id="catalog-title" data-i18n="catalog.title">Field guide</h2>
         <div class="catalog-tutorial-actions">
           <button id="catalog-tutorial-open" type="button" data-i18n="tutorial.open">
             Learn to play
@@ -570,7 +583,7 @@
           </button>
         </div>
       </div>
-      <div id="catalog-content"></div>
+      <div id="catalog-content" class="dialog-body"></div>
     </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -45,6 +45,9 @@ export class SessionMenu {
   private provisioning = new Set<number>();
   private name = document.getElementById('captain-name') as HTMLInputElement;
   private sessionName = document.getElementById('session-name') as HTMLInputElement;
+  private historyButton = document.getElementById('run-history-open')!;
+  private historyDialog = document.getElementById('run-history') as HTMLDialogElement;
+  private historyList = document.getElementById('run-history-list')!;
   constructor(
     private game: GameStore,
     private prepareGame: (progress: (value: GameLoadProgress) => void) => Promise<void>,
@@ -92,9 +95,8 @@ export class SessionMenu {
           this.render();
         });
     };
-    const historyDialog = document.getElementById('run-history') as HTMLDialogElement;
-    document.getElementById('run-history-open')!.onclick = () => historyDialog.showModal();
-    document.getElementById('run-history-close')!.onclick = () => historyDialog.close();
+    this.historyButton.onclick = () => this.historyDialog.showModal();
+    document.getElementById('run-history-close')!.onclick = () => this.historyDialog.close();
     document.getElementById('coordinator-retry')!.onclick = () => this.connect();
     document.getElementById('session-pagination')!.onclick = (event) => {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-page]');
@@ -189,6 +191,9 @@ export class SessionMenu {
     this.sessions = [];
     this.sessionPage = 0;
     this.slots.clear();
+    this.historyButton.hidden = true;
+    this.historyDialog.close();
+    this.historyList.replaceChildren();
     this.error = this.account.error;
     this.accountPicture = '';
     this.status = t('session.connecting');
@@ -260,16 +265,15 @@ export class SessionMenu {
           if (!current()) {
             return;
           }
-          const list = document.getElementById('run-history-list')!;
           const opened = new Set(
-            Array.from(list.querySelectorAll<HTMLDetailsElement>('details[open]')).map(
+            Array.from(this.historyList.querySelectorAll<HTMLDetailsElement>('details[open]')).map(
               (node) => node.dataset.key,
             ),
           );
           const rows = [...conn.db.myRunReports.iter()].sort((a, b) =>
             a.finishedAt.microsSinceUnixEpoch > b.finishedAt.microsSinceUnixEpoch ? -1 : 1,
           );
-          list.innerHTML = rows.length
+          this.historyList.innerHTML = rows.length
             ? rows
                 .map((row) => {
                   const report = JSON.parse(row.report) as RunReport;
@@ -280,6 +284,7 @@ export class SessionMenu {
                 })
                 .join('')
             : `<p>${th('stats.noHistory')}</p>`;
+          this.historyButton.hidden = rows.length === 0;
         };
         conn.db.myRunReports.onInsert(history);
         conn.db.myRunReports.onDelete(history);
@@ -486,9 +491,8 @@ export class SessionMenu {
     document.body.dataset.screen = playing ? 'game' : 'menu';
     document.getElementById('session-menu')!.hidden = playing;
     if (playing) {
-      const historyDialog = document.getElementById('run-history') as HTMLDialogElement;
-      if (historyDialog.open) {
-        historyDialog.close();
+      if (this.historyDialog.open) {
+        this.historyDialog.close();
       }
       return;
     }
