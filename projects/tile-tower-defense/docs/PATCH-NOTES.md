@@ -20,8 +20,8 @@
    Vercel deployment, then itch.io upload. Use the workflow's manual trigger
    to retry a release. itch.io receives the package version as its build version.
 
-Vite renders the archive to `dist/patch-notes/index.html`. The harbor and game
-settings open the archive at their build's version. Production builds use the
+Vite renders the archive to `dist/patch-notes/index.html`. The harbor opens the
+archive at its build's version. Production builds use the
 Vercel URL even when the game is embedded on itch.io. During local development,
 open `/patch-notes/` on the Vite server. Archive entries are currently in English.
 

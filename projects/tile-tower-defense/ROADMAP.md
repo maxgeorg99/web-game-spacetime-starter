@@ -1305,3 +1305,31 @@ Manual playtest pending. Follow the walkthrough from the harbor with one COM
 opponent on desktop and a compact layout. Confirm that the prompts advance
 after each action, that the airship goal counts at launch, and that closing and
 reopening the walkthrough recovers the current step.
+
+### 2026-12-02 — Tiny Swords banner UI
+
+The harbor departures use the Tiny Swords scroll. Blue ribbons label
+Departures and land draft. The pack's blue button has regular and pressed
+artwork for primary actions and selected tabs. Its flat paper frame is shared
+by the HUD, trays, and dialogs. Worlds appear as ruled rows, and cards keep
+their portraits, costs, and rarity labels on solid paper.
+
+The Recruit tray shows the opponent, recruit cards, and capacity. The compact
+Compare stats action sits to the right of capacity and opens current
+departure-wave values, traits, and abilities in its own dialog. The Field
+guide and other dialogs with close buttons keep their headers visible while
+the content scrolls. The resource strip shows only the counters and their
+stat icons.
+
+The harbor puts Patch notes above Learn to play. The in-game settings menu
+omits Patch notes, and its Sessions button is desktop-only.
+The boarding pass aligns account actions with the captain name field and
+shows Run history when the current captain has a saved report.
+
+Manual playtest pending. Review the harbor at a narrow width, then switch
+between Build, Recruit, and land draft in a match. Check wrapped labels, keyboard
+focus, unavailable purchases, dialog scrolling, and the tutorial highlight on
+the match action.
+
+The Hangzhou workspace is serving the game at http://127.0.0.1:5175/
+with a ready **Banner UI playtest** world in its local SpacetimeDB.

@@ -173,6 +173,8 @@ export class WorldUI {
         opponentPicker.close();
       }
     };
+    const comparison = document.getElementById('recruit-compare') as HTMLDialogElement;
+    document.getElementById('recruit-compare-open')!.onclick = () => comparison.showModal();
     for (const container of [roster, opponent, opponentChoices]) {
       container.addEventListener(
         'error',
@@ -471,14 +473,6 @@ export class WorldUI {
       this.target === null ||
       this.store.state.phase === 'lost' ||
       (staged ? room <= 0 : flightCount >= worldBalance.maxFlightsPerCaptain);
-    const comparisonLabel = document.querySelector<HTMLElement>(
-      '#send-tray > .stat-help > summary',
-    );
-    if (comparisonLabel) {
-      comparisonLabel.textContent = departureWave
-        ? t('world.compareWave', { wave: departureWave })
-        : t('ui.compareStats');
-    }
     const cards = document.getElementById('send-cards')!;
     // Keep buttons and scroll positions stable across server acknowledgements.
     const rosterSignature = `${this.store.faction}:${staged}`;
@@ -502,38 +496,29 @@ export class WorldUI {
     if (comparisonSignature !== this.comparisonSignature) {
       this.comparisonSignature = comparisonSignature;
       document.getElementById('unit-comparison')!.innerHTML =
-        (departureWave ? `<p>${th('world.scaledRecruits', { wave: departureWave })}</p>` : '') +
+        (departureWave
+          ? `<p class="comparison-note">${th('world.scaledRecruits', { wave: departureWave })}</p>`
+          : '') +
+        `<div class="comparison-legend">
+          <span>${icon('health')} ${th('stat.health')}</span>
+          <span>${icon('speed')} ${th('stat.speed')}</span>
+          <span>${icon('keep-damage')} ${th('stat.leak')}</span>
+        </div>` +
         recruitableUnits
           .map((unit) => {
             const stats = departureWave ? scaledRecruitStats(unit.id, departureWave) : unit;
-            return `<div class="unit-comparison-row"><b>${escapeHtml(unit.name)}</b>
-          <span class="unit-stats">${stat('health', stats.health)}${stat('speed', Number(stats.speed.toFixed(2)))}${stat('leak', unit.leak)}</span>
-          <span class="unit-traits">${unitTraits({ ...unit, ...stats })}<br />${recruitEffectDescription(unit.id)}</span></div>`;
+            return `<article class="unit-comparison-row">
+          <header>${avatar(unit, this.store.faction)}<h3>${escapeHtml(unit.name)}</h3></header>
+          <div class="unit-stats">${stat('health', stats.health)}${stat('speed', Number(stats.speed.toFixed(2)))}${stat('leak', unit.leak)}</div>
+          <div class="unit-traits">${unitTraits({ ...unit, ...stats })}</div>
+          <p>${recruitEffectDescription(unit.id)}</p>
+        </article>`;
           })
           .join('');
     }
     for (const unit of recruitableUnits) {
       cards.querySelector<HTMLButtonElement>(`[data-send="${unit.id}"]`)!.disabled =
         locked || unit.meatCost > this.store.state.meat;
-    }
-    const status = !opponents.length
-      ? t('world.noOpponent')
-      : staged
-        ? t(
-            this.store.pending
-              ? 'world.recruiting'
-              : room <= 0
-                ? 'world.stagingFull'
-                : 'world.stageHint',
-          )
-        : this.store.pending
-          ? t('world.sending')
-          : flightCount >= worldBalance.maxFlightsPerCaptain
-            ? t('world.airshipsBusy')
-            : t('world.tapToSend');
-    const statusElement = document.getElementById('send-status')!;
-    if (statusElement.textContent !== status) {
-      statusElement.textContent = status;
     }
     document.getElementById('send-capacity')!.textContent = staged
       ? [

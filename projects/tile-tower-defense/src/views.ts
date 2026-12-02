@@ -100,7 +100,7 @@ export function buildCards(
   return towers
     .map(
       (tower) => `
-    <button class="action-card ${selected === tower.id ? 'chosen' : ''}" data-build="${tower.id}"
+    <button class="action-card ${selected === tower.id ? 'chosen' : ''}" aria-pressed="${selected === tower.id}" data-build="${tower.id}"
       ${disabled(locked || state.phase !== 'prepare' || state.gold < tower.cost)} title="${escapeHtml(tower.description)}">
       ${portrait(factionArt(tower.avatar, faction))}
       <span class="card-name">${escapeHtml(tower.name)}</span><span class="unit-traits">${combatTypes(tower)}</span>
