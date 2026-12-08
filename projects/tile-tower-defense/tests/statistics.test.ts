@@ -100,7 +100,7 @@ test('raids credit actual keep damage to the sender, including capped lethal lea
   world = worldCommand(world, 'alice', 1, { type: 'send', target: 1, kind: 'warrior', count: 1 });
   expect(world.seats[0].state.statistics!.sent).toBe(0);
   expect(world.seats[0].staging).toHaveLength(1);
-  world.round = { phase: 'prepare', remaining: 0 };
+  world.round = { phase: 'draft', remaining: 0 };
   for (const seat of world.seats.filter((seat) => seat.owner)) {
     seat.state.phase = 'prepare';
     seat.state.enemies = [];

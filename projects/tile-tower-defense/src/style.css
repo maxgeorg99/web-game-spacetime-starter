@@ -649,9 +649,6 @@ dialog {
 .action-card:focus-visible {
   outline-offset: 1px;
 }
-#draft {
-  padding: 10px 14px 14px;
-}
 #draft h2 {
   margin: 0 auto 8px;
 }
@@ -1174,6 +1171,7 @@ body[data-screen='game'] .harbor-airship {
 /* Use an outer ring so the tutorial cue stays visible over the button sprites. */
 [data-tutorial-step='harbor'] #session-create-open:not(:disabled, :focus-visible),
 [data-tutorial-step='start'] #start:not(:disabled, :focus-visible),
+[data-tutorial-step='draftCard'] #tab-draft:not(.active, :focus-visible),
 [data-tutorial-step='buildCard'] #tab-build:not(.active, :focus-visible),
 [data-tutorial-step='raidTab'] #tab-send:not(:disabled, :focus-visible) {
   outline: 2px solid #936517;

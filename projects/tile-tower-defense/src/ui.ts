@@ -23,6 +23,7 @@ import {
 
 const element = (id: string) => document.getElementById(id)!;
 const button = (id: string) => element(id) as HTMLButtonElement;
+const dockTabs = ['draft', 'build', 'send'] as const;
 
 /** DOM controls issue commands; every displayed number comes from the current snapshot. */
 export class UI {
@@ -30,7 +31,8 @@ export class UI {
   private selected?: Point;
   private draftKind?: string;
   private buildKind?: string;
-  private tab: 'build' | 'send' = 'build';
+  private tab: (typeof dockTabs)[number] = 'build';
+  private draftAvailable = false;
   private worldUI: WorldUI;
   private signature = '';
   private database?: string;
@@ -41,16 +43,12 @@ export class UI {
     private tutorial: GameplayTutorial,
   ) {
     this.worldUI = new WorldUI(store, scene, () => {
-      this.tab = 'send';
-      this.buildKind = undefined;
       this.mobile.setActions(true);
-      this.closeSelection();
+      this.selectTab('send');
     });
-    button('tab-send').onclick = () => {
-      this.tab = 'send';
-      this.buildKind = undefined;
-      this.closeSelection();
-    };
+    for (const tab of dockTabs) {
+      button(`tab-${tab}`).onclick = () => this.selectTab(tab);
+    }
     scene.onSelect = (point) => this.selectCell(point);
     store.subscribe(() => this.render());
     button('start').onclick = () => {
@@ -108,10 +106,6 @@ export class UI {
         this.render(true);
       }
     };
-    button('tab-build').onclick = () => {
-      this.tab = 'build';
-      this.render(true);
-    };
     button('selection-close').onclick = () => this.closeSelection();
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
@@ -163,6 +157,16 @@ export class UI {
     return (event.target as HTMLElement).closest<HTMLButtonElement>('button');
   }
 
+  private selectTab(tab: (typeof dockTabs)[number]) {
+    if (this.tab === tab) {
+      return;
+    }
+    this.tab = tab;
+    this.buildKind = undefined;
+    this.draftKind = undefined;
+    this.closeSelection();
+  }
+
   private closeSelection() {
     this.selected = undefined;
     this.scene.clearSelection();
@@ -195,16 +199,27 @@ export class UI {
       this.buildKind = undefined;
       this.signature = '';
       this.tab = 'build';
+      this.draftAvailable = false;
     }
     const state = this.store.state;
     const defeated = state.phase === 'lost';
     const round = this.store.world?.round;
+    const inactive = round?.phase === 'lobby' || round?.phase === 'finished';
+    const ended = state.phase === 'won' || defeated;
     const speed = this.store.world ? combatSpeed(this.store.world) : undefined;
-    if (defeated) {
+    if (ended || inactive) {
       this.selected = undefined;
       this.buildKind = undefined;
       this.draftKind = undefined;
     }
+    const draftAvailable = state.phase === 'draft' && (!round || round.phase === 'draft');
+    if (draftAvailable && !this.draftAvailable && !this.buildKind) {
+      this.tab = 'draft';
+    } else if (!draftAvailable && this.tab === 'draft') {
+      this.tab = 'build';
+      this.draftKind = undefined;
+    }
+    this.draftAvailable = draftAvailable;
     document.body.classList.toggle('placement-active', !!(this.buildKind || this.draftKind));
     element('connection').textContent = this.store.status;
     element('notice').textContent = this.store.error;
@@ -262,7 +277,7 @@ export class UI {
     this.signature = signature;
     const locked =
       !this.store.ready || this.store.pending || (this.store.online && this.store.ownSlot === null);
-    const ended = state.phase === 'won' || defeated;
+    const towersLocked = locked || inactive || ended;
     const waves = wavesFor(state.campaign);
     const waveIndex = Math.min(state.wave, waves.length - 1);
     const wave = waves[waveIndex];
@@ -291,11 +306,7 @@ export class UI {
         ? t('wave.defending')
         : state.phase === 'draft'
           ? t('wave.placeTile')
-          : this.store.world && !this.store.world.round
-            ? t('wave.manual')
-            : t('wave.start', {
-                seconds: Math.ceil(state.preparationRemaining ?? balance.wavePreparationSeconds),
-              });
+          : t('wave.manual');
 
     if (round) {
       const seats = this.store.world!.seats.filter((s) => s.owner);
@@ -307,9 +318,9 @@ export class UI {
             ? t('match.finished')
             : round.phase === 'combat'
               ? t('match.combat')
-              : t(round.phase === 'draft' ? 'match.draft' : 'match.prepare', {
-                  seconds: Math.ceil(round.remaining),
-                });
+              : round.phase === 'draft'
+                ? t('match.draft', { seconds: Math.ceil(round.remaining) })
+                : t('match.waveStarting');
       element('phase').textContent = label;
       button('start').textContent = round.phase === 'lobby' && host ? t('match.begin') : label;
       button('start').disabled = locked || round.phase !== 'lobby' || !host || seats.length < 2;
@@ -335,19 +346,21 @@ export class UI {
       }
     }
 
-    const hints = {
-      prepare: this.buildKind ? t('hint.placeTower') : t('hint.chooseTower'),
-      combat: t('hint.combat'),
-      draft: this.draftKind ? t('hint.placeTile') : t('hint.chooseTile'),
-      won: t('hint.won'),
-      lost: t('hint.lost'),
-    };
+    const draftHint = this.draftKind
+      ? state.path
+        ? 'draft.chooseDirection'
+        : 'hint.placeTile'
+      : 'draft.chooseDiscovery';
     element('instruction').textContent =
-      state.path && state.phase === 'draft'
-        ? t(this.draftKind ? 'draft.chooseDirection' : 'draft.chooseDiscovery')
-        : this.tab === 'send' && state.phase !== 'draft'
-          ? t('hint.send')
-          : hints[state.phase];
+      state.phase === 'won'
+        ? t('hint.won')
+        : defeated
+          ? t('hint.lost')
+          : this.tab === 'draft'
+            ? t(draftHint)
+            : this.tab === 'send'
+              ? t('hint.send')
+              : t(this.buildKind ? 'hint.placeTower' : 'hint.chooseTower');
     if (round?.phase === 'lobby') {
       element('instruction').textContent = t('match.lobbyHint');
     } else if (round?.phase === 'finished') {
@@ -360,43 +373,30 @@ export class UI {
     const selection = element('selection');
     const towerId = tower ? String(tower.id) : '';
     const scrollTop = selection.dataset.tower === towerId ? panel.scrollTop : 0;
-    panel.hidden = !tower || state.phase === 'draft';
+    panel.hidden = !tower;
     const towerHelpOpen = selection.querySelector<HTMLDetailsElement>('.stat-help')?.open;
-    selection.innerHTML = tower
-      ? towerPanel(
-          state,
-          tower,
-          locked || (!!round && round.phase !== 'prepare'),
-          this.store.faction,
-        )
-      : '';
+    selection.innerHTML = tower ? towerPanel(state, tower, towersLocked, this.store.faction) : '';
     selection.dataset.tower = towerId;
     const towerHelp = selection.querySelector<HTMLDetailsElement>('.stat-help');
     if (towerHelp && towerHelpOpen) {
       towerHelp.open = true;
     }
     panel.scrollTop = scrollTop;
-    element('draft').hidden = state.phase !== 'draft';
-    element('action-dock').hidden = state.phase === 'draft' || ended;
-    if (state.phase !== 'draft') {
-      this.draftKind = undefined;
-    }
+    button('tab-draft').hidden = !draftAvailable;
+    element('draft').hidden = this.tab !== 'draft';
+    element('action-dock').hidden = ended;
     this.scene.setDraft(this.draftKind);
-    element('draft-cards').innerHTML = draftCards(
-      state,
-      this.draftKind,
-      locked || (!!round && round.phase !== 'draft'),
-    );
+    element('draft-cards').innerHTML = draftCards(state, this.draftKind, locked || !draftAvailable);
     element('build-tray').innerHTML = buildCards(
       state,
       this.buildKind,
-      locked || (!!round && round.phase !== 'prepare'),
+      towersLocked,
       this.store.faction,
     );
     element('build-tray').hidden = this.tab !== 'build';
     element('send-tray').hidden = this.tab !== 'send';
     this.worldUI.render();
-    for (const tab of ['build', 'send'] as const) {
+    for (const tab of dockTabs) {
       button(`tab-${tab}`).classList.toggle('active', this.tab === tab);
       button(`tab-${tab}`).setAttribute('aria-pressed', String(this.tab === tab));
     }

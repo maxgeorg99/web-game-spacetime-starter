@@ -156,8 +156,7 @@
   .play-hint p {
     font-size: 12px;
   }
-  .action-dock,
-  #draft {
+  .action-dock {
     padding: 8px 10px 12px;
   }
   .dock-tabs {

@@ -151,13 +151,26 @@ Existing Sentinel towers remain placed. The authority marks them once with `magi
 
 Presentation reuses the reference Bevy Ice/Fire/Tesla mage sprites (128×256) across captain colors. Arcane/frost wizard cloth has controlled palette variants; fire/lightning retain their source wizard styles. Faction changes derive from matching base-tower palettes. All ground anchors use the measured 230/256 base. Four 32×32 bolt PNGs derive from the Shaman's first 128px frame and the static fireball; three existing spell icons supply skill buttons. Capstones add a second ground sigil, enlarged impact/overcharge feedback, and status visuals render frost rings, frozen sprites and burn stack flames. New files live under `public/art/magic`, `public/art/mage-*.png`, and `public/art/factions/*/mage-*.png`. Retain the source asset pack license; no external asset service is required.
 
-### Periodic neutral waves — 2026-10-31
+### Independent islands
 
-Neutral waves start after 20 seconds in preparation, using shared simulation and scheduled server ticks. The button shows the countdown and can start early. Drafting pauses the timer. Existing saves default to a fresh countdown. Unit sending and turtle health are unchanged. Formatted; automated checks and publishing have not run. Manual playtest and optional `bun run test:server` remain pending.
+Use **Start wave** to begin the next neutral wave. You can build, upgrade, and
+sell towers while waiting, while drafting, and during combat.
 
 ### Shared rounds in new sessions
 
-`worldBalance.draftSeconds` (10) and `preparationSeconds` (20) control the authoritative shared round clock. Host starts with 2–16 players within the selected 4/8/16-seat capacity. Missing draft input selects the first saved offer and first valid expansion cell deterministically. Manual selections retain the full shared drafting window. Drafting precedes the first wave too. Wave completion, income and the next draft wait for every surviving island and inbound expedition to clear; cleared islands remain in combat with their current wave number until that shared boundary. No early starts or mid-match replacements; reconnect uses the same identity. At most one survivor ends the match. New sessions start fresh islands; existing worlds retain their independent saved campaigns. Empty seats are hidden and closed to new players after start. The host may fill empty seats with COM opponents before starting (see below).
+`worldBalance.draftSeconds` sets the ten-second shared draft window. The host
+starts with 2–16 players within the selected 4/8/16-seat capacity. Each wave
+starts when the draft timer expires, including the first wave. Missing draft
+input selects the first saved offer and first valid expansion cell. Captains
+can switch between Land, Build and Recruit during the draft. Tower construction,
+upgrades and selling are available during drafting and combat.
+
+Wave completion, income and the next draft wait for every surviving island to
+clear its enemies and inbound expeditions. Islands that clear early keep their
+current wave number until then. Reconnecting restores the captain's seat.
+Empty seats close to new players after the match starts. The host can fill them
+with COM captains before starting. The match ends when at most one captain
+survives or all human captains are defeated.
 
 ### Combat speed-up votes
 
@@ -166,7 +179,7 @@ speed voting unlocks. `maxCombatSpeed` (4) is the unanimous multiplier. Each
 surviving human contributes an equal fraction of the increase from 1× to 4×; COMs
 follow the humans without voting. The existing wave button shows the unlock
 countdown, then current speed and votes. Tap to vote, tap again to withdraw.
-Votes reset every wave; drafting and preparation remain at 1×.
+Votes reset every wave. Drafting runs at 1×.
 
 Only living human seat owners can vote, using normal sequence validation.
 Disconnected humans remain eligible and retain their saved choice; spectators and
@@ -196,7 +209,9 @@ In a shared-match lobby, the host can **Add COM** to the next empty seat or remo
 
 `shared/config/com.ts` controls one-second decision intervals, twelve-second raid spacing, three-passenger batches, desired tower counts and draft scoring weights. The policy values income/healing from offered discoveries, places affordable towers by road coverage, buys legal upgrades and sends affordable soldiers to surviving opponents. It respects shared phases, flight limits and incoming capacity. It has no resource bonuses, network calls, LLM service or client timers. Difficulty/balance still needs playtesting.
 
-Manual flow after updating the world module: create a session, open Add COM beside Start match and select a named captain, optionally remove one to make room for a friend, then start. Watch COM expansion during drafting, construction during preparation and airships during active play. Existing deployed worlds require a module update; a frontend-only reload cannot install the AI. No production publish was performed for this change.
+After updating the world module, create a session, open **Add COM** and select
+a captain. Start the match and watch the COM draft land, build during drafting
+and combat, and launch airships when waves begin.
 
 Named COM profiles now live in `shared/config/com.ts`: Rook favors fast raids and Watchtowers, Mara favors Mage Towers and defense, Ivo favors income and Catapults. Saved seeds vary decisions and cadence, with no resource cheats. The picker prevents duplicate captains and supports individual removal before start. Portrait references point to replaceable PNGs under `public/art/captains`. Rook was generated by PixelLab; Mara and Ivo by the built-in OpenAI image generator with user approval.
 
@@ -319,8 +334,8 @@ Reconnects show existing flights at their current progress without replaying tak
 `airshipPresentation` controls berth spacing, sprite size and animation durations.
 Recruitment buttons and opponent selection are unchanged. At the next wave start,
 up to three airships carry up to ten mixed units each to their chosen opponents. Different targets need separate ships; the target is fixed per purchase.
-Recruitment remains available during drafting/preparation through the existing
-phase UI where visible, and throughout combat. Staged troops do not defend locally.
+Recruitment is available during drafting and combat. Staged troops wait at the
+recruitment pad until departure.
 
 Meat is paid when recruited. A target eliminated before departure refunds the
 purchase; eliminated captains lose their staged army. Staging does not delay wave
