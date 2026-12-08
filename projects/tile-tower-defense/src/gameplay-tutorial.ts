@@ -19,6 +19,7 @@ const labels = {
   begin: t('match.begin'),
   build: t('common.build'),
   create: t('harbor.create'),
+  draft: t('draft.tab'),
   send: t('common.recruit'),
   watchtower: t('content.towers.watchtower.name'),
 };
@@ -112,25 +113,15 @@ export class GameplayTutorial {
     if (phase === 'finished' || state.phase === 'lost') {
       return { step: 'ended', ...progress };
     }
-    if (phase === 'draft') {
-      const step =
-        state.phase !== 'draft'
-          ? 'draftReady'
-          : this.controls.draftSelected
-            ? 'draftDirection'
-            : 'draftCard';
+    if (phase === 'draft' && state.phase === 'draft' && !drafted) {
+      const step = this.controls.draftSelected ? 'draftDirection' : 'draftCard';
       return { step, ...progress };
     }
-    if (phase === 'prepare') {
-      if (state.towers.length === 0) {
-        return { step: this.controls.buildSelected ? 'buildPlace' : 'buildCard', ...progress };
-      }
-      if (cleared && !upgraded) {
-        return { step: this.controls.towerSelected ? 'upgradeBuy' : 'upgradeSelect', ...progress };
-      }
-      if (!cleared && !(seat.staging?.length || launched)) {
-        return { step: 'buildReady', ...progress };
-      }
+    if (state.towers.length === 0) {
+      return { step: this.controls.buildSelected ? 'buildPlace' : 'buildCard', ...progress };
+    }
+    if (cleared && !upgraded) {
+      return { step: this.controls.towerSelected ? 'upgradeBuy' : 'upgradeSelect', ...progress };
     }
     if (!launched && seat.staging?.length) {
       return { step: 'queued', ...progress };

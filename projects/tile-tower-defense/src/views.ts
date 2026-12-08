@@ -101,7 +101,7 @@ export function buildCards(
     .map(
       (tower) => `
     <button class="action-card ${selected === tower.id ? 'chosen' : ''}" aria-pressed="${selected === tower.id}" data-build="${tower.id}"
-      ${disabled(locked || state.phase !== 'prepare' || state.gold < tower.cost)} title="${escapeHtml(tower.description)}">
+      ${disabled(locked || state.gold < tower.cost)} title="${escapeHtml(tower.description)}">
       ${portrait(factionArt(tower.avatar, faction))}
       <span class="card-name">${escapeHtml(tower.name)}</span><span class="unit-traits">${combatTypes(tower)}</span>
       <span class="card-cost">${icon('gold')}${tower.cost}</span>
@@ -166,7 +166,7 @@ function skillButton(
     .join('');
   return `
     <button data-node="${node.id}" class="skill ${node.capstone ? 'capstone' : ''} ${rank ? 'invested' : ''}"
-      ${disabled(locked || state.phase !== 'prepare' || !!failure)} title="${escapeHtml(reason || node.description)}">
+      ${disabled(locked || !!failure)} title="${escapeHtml(reason || node.description)}">
       <span class="skill-image"><img src="${assetUrl(`art/${node.icon}.png`)}" alt="" /><span>${rank}/${node.maxRank}</span></span>
       <b>${node.capstone ? '✦ ' : ''}${escapeHtml(node.name)}</b>
       <small>${escapeHtml(node.description)}</small>
@@ -207,7 +207,7 @@ export function towerPanel(state: State, tower: Tower, locked: boolean, faction:
     ${tower.kind === 'sentinel' ? `<div class="mage-summary"><b>${th('mage.points', { count: magePoints(tower), limit: tree.pointLimit! })}</b><span>${th(`mage.aspect.${mageAspect(tower)}`)}${mageMastered(tower) ? ` · ${th('mage.mastered')}` : ''}</span><details class="stat-help"><summary>${th('ui.details')}</summary><p>${th('mage.hybrids')}</p></details></div>` : ''}
     <p id="selected-tower-statistics" data-tower="${tower.id}" class="statistics-note">${th('stats.towerSummary', { damage: Math.round(tower.statistics?.damage ?? 0), kills: tower.statistics?.kills ?? 0, shots: tower.statistics?.shots ?? 0 })}</p>
     <div class="skill-tree" style="--skill-rows:${skillRows}">${branches}</div>
-    <button class="sell" data-sell="yes" ${disabled(locked || state.phase !== 'prepare')}>
+    <button class="sell" data-sell="yes" ${disabled(locked)}>
       ${th('tower.sell')} ${icon('gold')}${Math.floor(tower.spent * balance.sellFraction)}
     </button>
   `;

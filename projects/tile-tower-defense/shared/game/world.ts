@@ -62,6 +62,7 @@ export interface WorldState {
   nextFlight: number;
   // Absent on existing worlds: preserve their independent campaigns.
   round?: {
+    /** 'prepare' is accepted for saved matches and advances directly to combat. */
     phase: 'lobby' | 'draft' | 'prepare' | 'combat' | 'finished';
     remaining: number;
     /** Unaccelerated scheduler time, reset with each combat phase. */
@@ -364,9 +365,6 @@ export function worldCommand(
     if (action.type === 'expand' && next.round.phase !== 'draft') {
       throw Error('Drafting has ended.');
     }
-    if (['build', 'upgrade', 'sell'].includes(action.type) && next.round.phase !== 'prepare') {
-      throw Error('Wait for the shared preparation phase.');
-    }
   }
   if (action.type === 'send') {
     if (!recruitableUnits.some((unit) => unit.id === action.kind)) {
@@ -533,7 +531,6 @@ export function stepWorld(world: WorldState): boolean {
       step(
         seat.state,
         true,
-        false,
         (enemy, damage) => {
           if (enemy.captainSlot === undefined) {
             return;
@@ -578,31 +575,27 @@ export function stepWorld(world: WorldState): boolean {
         beginDraft(world);
       }
     } else {
-      world.round.remaining = Math.max(0, world.round.remaining - balance.tickSeconds);
-      if (world.round.remaining <= 0.000001) {
-        if (world.round.phase === 'draft') {
-          for (const seat of active) {
-            if (seat.state.phase !== 'draft') {
-              continue;
-            }
-            const cell = expansionCells(seat.state)[0];
-            const kind = seat.state.offers[0];
-            if (cell && kind) {
-              seat.state = command(seat.state, { type: 'expand', kind, ...cell });
-            } else {
-              seat.state.phase = 'prepare';
-              seat.state.offers = [];
-            }
-          }
-          world.round = { phase: 'prepare', remaining: worldBalance.preparationSeconds };
-        } else {
-          for (const seat of active) {
-            seat.state = command(seat.state, { type: 'start' });
-          }
-          dispatchStaged(world);
-          world.round = { phase: 'combat', remaining: 0 };
+      if (world.round.phase === 'draft') {
+        world.round.remaining = Math.max(0, world.round.remaining - balance.tickSeconds);
+        if (world.round.remaining > 0.000001) {
+          return true;
         }
       }
+      for (const seat of active) {
+        if (seat.state.phase === 'draft') {
+          const cell = expansionCells(seat.state)[0];
+          const kind = seat.state.offers[0];
+          if (cell && kind) {
+            seat.state = command(seat.state, { type: 'expand', kind, ...cell });
+          } else {
+            seat.state.phase = 'prepare';
+            seat.state.offers = [];
+          }
+        }
+        seat.state = command(seat.state, { type: 'start' });
+      }
+      dispatchStaged(world);
+      world.round = { phase: 'combat', remaining: 0 };
     }
     return true;
   }

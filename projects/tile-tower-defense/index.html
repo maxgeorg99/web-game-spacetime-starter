@@ -256,7 +256,7 @@
             Add COM
           </button>
           <button id="start" class="primary">
-            <span data-i18n="wave.start">Start wave ▷</span>
+            <span data-i18n="wave.manual">Start wave ▷</span>
           </button>
           <button
             id="catalog-open"
@@ -407,24 +407,27 @@
         ><button id="world-overview"><span data-i18n="world.overview">World view</span></button>
       </div>
       <section class="bottom-hud">
-        <button id="dock-toggle" aria-expanded="true" aria-controls="action-dock draft">
+        <button id="dock-toggle" aria-expanded="true" aria-controls="action-dock">
           <span data-i18n="layout.hideActions">Hide actions</span>
         </button>
         <div class="play-hint">
           <p id="instruction"></p>
           <span id="army-count"></span>
         </div>
-        <div id="draft" class="paper-panel" hidden>
-          <h2 class="ribbon-title" data-i18n="island.expand">Expand your island</h2>
-          <div id="draft-cards"></div>
-        </div>
         <div id="action-dock" class="action-dock paper-panel">
           <div class="dock-tabs">
+            <button id="tab-draft" aria-pressed="false" aria-controls="draft" hidden>
+              <span data-i18n="draft.tab">Land</span>
+            </button>
             <button id="tab-build" class="active" aria-pressed="true">
               <span data-i18n="common.build">Build</span></button
             ><button id="tab-send" aria-pressed="false">
               <span data-i18n="common.recruit">Recruit</span></button
             ><span id="income"></span>
+          </div>
+          <div id="draft" hidden>
+            <h2 class="ribbon-title" data-i18n="island.expand">Expand your island</h2>
+            <div id="draft-cards"></div>
           </div>
           <div id="build-tray" class="card-tray"></div>
           <div id="send-tray" hidden>

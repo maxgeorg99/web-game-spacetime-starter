@@ -234,9 +234,6 @@ export function command(current: State, action: Command): State {
   }
   switch (action.type) {
     case 'build': {
-      if (s.phase !== 'prepare') {
-        throw Error('Build between waves.');
-      }
       const def = towerDef(action.kind),
         tile = s.tiles.find((t) => sameCell(t, action));
       if (
@@ -268,9 +265,6 @@ export function command(current: State, action: Command): State {
       break;
     }
     case 'upgrade': {
-      if (s.phase !== 'prepare') {
-        throw Error('Upgrade between waves.');
-      }
       const reason = upgradeReason(s, tower!, action.node);
       if (reason) {
         throw Error(reason);
@@ -291,9 +285,6 @@ export function command(current: State, action: Command): State {
       break;
     }
     case 'sell':
-      if (s.phase !== 'prepare') {
-        throw Error('Sell between waves.');
-      }
       s.gold += Math.floor(tower!.spent * balance.sellFraction);
       statistics(s).saleGold += Math.floor(tower!.spent * balance.sellFraction);
       s.towers = s.towers.filter((t) => t.id !== tower!.id);
@@ -337,7 +328,6 @@ export function command(current: State, action: Command): State {
       );
       s.spawnIn = 0;
       s.phase = 'combat';
-      s.preparationRemaining = balance.wavePreparationSeconds;
       break;
     }
     case 'expand': {
