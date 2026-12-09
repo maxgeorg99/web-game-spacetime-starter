@@ -1,6 +1,6 @@
 import { recruitDepartureWave, scaledRecruitStats } from '../shared/game/unit-balance';
 import { stagedShips, stagingCapacity, type WorldSeat } from '../shared/game/world';
-import { biomeDef, biomeIds } from '../shared/config/biomes';
+import { biomeDef, biomeIds, campaignBiome } from '../shared/config/biomes';
 import { profilePicture } from '../shared/config/auth';
 import { lobbyCapacities } from '../shared/config/world';
 import { comCaptains, comCaptain } from '../shared/config/com';
@@ -232,7 +232,9 @@ export class WorldUI {
           ? stat('health', seat.state.lives)
           : th('world.unclaimed');
     return `
-      <img class="captain-avatar${photo ? ' account-photo' : ''}" src="${escapeHtml(photo || fallback)}" data-fallback="${escapeHtml(fallback)}" alt="${th('world.captainColor', { color: faction.name })}" style="border-color:#${island.color.toString(16)}">
+      <span class="captain-frame" style="--captain-color:#${island.color.toString(16).padStart(6, '0')}">
+        <img class="captain-avatar${photo ? ' account-photo' : ''}" src="${escapeHtml(photo || fallback)}" data-fallback="${escapeHtml(fallback)}" alt="${th('world.captainColor', { color: faction.name })}">
+      </span>
       <span class="captain-card-info"><b>${seat.slot + 1} · ${escapeHtml(seat.name ?? island.name)}${seat.slot === this.store.ownSlot ? th('world.you') : ''}</b>
         <small data-health="${seat.state.lives}">${status}</small>
       </span>`;
@@ -296,6 +298,7 @@ export class WorldUI {
   }
   render(force = false) {
     const world = this.store.world ?? { seats: [], flights: [] };
+    const selectedBiome = this.store.world?.biome ?? campaignBiome(this.store.state.campaign);
     const opponents = world.seats.filter(
       (seat) => seat.owner && seat.slot !== this.store.ownSlot && seat.state.phase !== 'lost',
     );
@@ -328,7 +331,7 @@ export class WorldUI {
       this.store.error,
       this.store.ready,
       this.store.world?.round?.phase,
-      this.store.world?.biome,
+      selectedBiome,
       this.target,
       flightCount,
       departureWave,
@@ -340,6 +343,7 @@ export class WorldUI {
       return;
     }
     this.signature = signature;
+    document.body.dataset.biome = selectedBiome;
     const host = world.seats.find((seat) => seat.owner && !seat.com)?.slot === this.store.ownSlot;
     const canManage = host && this.store.world?.round?.phase === 'lobby';
     const capacity = world.seats.length || 4;
@@ -365,7 +369,6 @@ export class WorldUI {
       .join('');
     document.getElementById('capacity-status')!.textContent =
       this.store.error || (canManage ? '' : t('biome.hostOnly'));
-    const selectedBiome = this.store.world?.biome ?? 'sky';
     const biomeButton = document.getElementById('biome-open') as HTMLButtonElement;
     biomeButton.hidden = this.store.world?.round?.phase !== 'lobby';
     biomeButton.innerHTML = `<img src="${assetUrl(`art/${biomeDef(selectedBiome).thumbnail}`)}" alt=""><span>${th(`biome.${selectedBiome}`)}</span>`;

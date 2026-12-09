@@ -1336,15 +1336,15 @@ with a ready **Banner UI playtest** world in its local SpacetimeDB.
 
 ### WarcraftCN theme trial
 
-Open the harbor with `?ui=warcraftcn` to try the WarcraftCN card, button, and
-input frames on the existing boarding pass and departures board. The trial
+The harbor uses WarcraftCN card, button, and input frames on the existing
+boarding pass and departures board. It
 uses the native lobby controls, dark timber, and warm text over the game's
 harbor scenery. The theme carries into the match HUD, Build and Recruit trays,
 land draft, tower upgrades, and dialogs with thinner frames for the battlefield.
-The base URL serves the Tiny Swords theme for comparison.
+WarcraftCN is the sole interface theme on the web and in embedded builds.
 The upstream artwork came from [WarcraftCN at `67dfa8e`](https://github.com/TheOrcDev/warcraftcn-ui/tree/67dfa8e30442ae042b3d63030c17cb00590542ff/components/ui/warcraftcn/assets).
 
-Land, Build, and Recruit use individual WarcraftCN tab frames. Both themes support
+Land, Build, and Recruit use individual WarcraftCN tab frames. The tabs support
 arrow-key navigation between tabs. In the harbor and during the match, Learn to
 play unrolls the parchment for each hint and rolls it shut before showing the
 next hint or dismissing it. Reduced-motion mode switches hints immediately.
@@ -1364,7 +1364,7 @@ below the full HUD, including after it wraps, and offers Back to sessions.
 The Ashgabat preview is at http://127.0.0.1:5176/?ui=warcraftcn with a ready
 **Harbor UI playtest** world in an isolated local SpacetimeDB.
 
-Both themes use a bold 15 px wave title, 13 px enemy names, and 12 px stats.
+The wave title uses bold 15 px text, enemy names use 13 px, and stats use 12 px.
 The stat row can wrap between values in a narrow preview or the compact settings
 panel.
 
@@ -1377,6 +1377,30 @@ card with Enter or Space. Check focus across a countdown tick and a purchase,
 and the speed-up control as the timer goes from 10 to 9 and opens voting. Check
 longer translated labels, the wave preview, and the desktop roster with enough
 players to scroll.
+
+### WarcraftCN biome palettes
+
+The match HUD, lobby controls, and captain portrait frames follow the active
+biome. Sky uses Human blue and gold, Volcano uses Orc ember
+and copper, Ocean uses Elf teal and sea glass, and Highlands uses moss and the
+Default gold frame. Each palette colors panel textures, controls, selected
+states, and trim. The WarcraftCN card texture and recolored button and tab art
+are used alongside the original avatar frames. The roster and opponent picker
+keep each captain's portrait and mark the seat color with a dot. The frame
+artwork is bundled at the WarcraftCN revision linked above.
+All four palettes share 6 px corners. Highlands uses the card texture without
+the diagonal stripe overlay.
+
+Build and Recruit use solid card edges in every biome. Unavailable cards retain
+readable costs and add a lock beside them. A muted red cost chip indicates a
+resource shortage. Keyboard focus still reaches unavailable cards to expose
+their reason.
+
+Chromium verified all four biome changes in a local shared lobby with two
+captains and one COM. The host and guest received the same frame on each change.
+The opponent picker worked in desktop and compact layouts, and an injected
+portrait load error restored the captain art. `bun run check` passed with 148
+tests and a production build.
 
 ### 2026-12-08 — continuous tower construction
 

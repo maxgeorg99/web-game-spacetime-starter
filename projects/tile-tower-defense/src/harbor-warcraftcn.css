@@ -1,23 +1,25 @@
 /* Native HTML adaptations of the WarcraftCN Card, Button and Input frames. */
 @media not all and (forced-colors: active) {
-  body[data-ui-theme='warcraftcn'] #session-menu {
+  body[data-screen='menu'] #session-menu {
     align-items: safe center;
     background: linear-gradient(175deg, #162139, #345365 66%, #4b6061);
   }
 
-  body[data-ui-theme='warcraftcn'] #session-menu .harbor-scenery {
+  body[data-screen='menu'] #session-menu .harbor-scenery {
     opacity: 0.46;
   }
 
-  body[data-ui-theme='warcraftcn'] #session-menu .harbor-sun {
+  body[data-screen='menu'] #session-menu .harbor-sun {
     background: #e4d7ae;
   }
 
-  body[data-ui-theme='warcraftcn'] #session-menu .session-panel {
+  body[data-screen='menu'] #session-menu .session-panel {
     color: var(--warcraft-ink);
   }
 
-  body[data-ui-theme='warcraftcn'] #session-menu :is(.captain-pass, .departure-board) {
+  body[data-screen='menu']
+    #session-menu
+    :is(.captain-pass, .departure-board, :where(#run-history)) {
     border: 1px solid transparent;
     border-image: var(--warcraft-card-art) 66 66 55 fill / 24px 22px 18px stretch;
     background: var(--warcraft-well) content-box;
@@ -25,52 +27,46 @@
     color: var(--warcraft-ink);
   }
 
-  body[data-ui-theme='warcraftcn'] #session-menu .captain-pass {
+  body[data-screen='menu'] #session-menu .captain-pass {
     padding: 18px 22px;
   }
 
-  body[data-ui-theme='warcraftcn'] #session-menu .departure-board {
+  body[data-screen='menu'] #session-menu .departure-board {
     padding: 23px 24px 24px;
   }
 
-  body[data-ui-theme='warcraftcn'] #session-menu .departure-head {
+  body[data-screen='menu'] #session-menu .departure-head {
     flex-wrap: wrap;
   }
 
-  body[data-ui-theme='warcraftcn'] #session-menu .departure-head .ribbon-title {
+  body[data-screen='menu'] #session-menu .departure-head .ribbon-title {
     padding: 0;
     color: var(--warcraft-accent);
     font-size: 24px;
     text-align: start;
   }
 
-  body[data-ui-theme='warcraftcn'] #session-menu .departure-head .ribbon-title::after {
-    content: none;
-  }
-
-  body[data-ui-theme='warcraftcn'] #session-menu :is(.departure-head, .session-form, .session-row) {
+  body[data-screen='menu'] #session-menu :is(.departure-head, .session-form, .session-row) {
     border-color: var(--warcraft-rule);
   }
 
-  body[data-ui-theme='warcraftcn']
-    #session-menu
-    :is(#menu-status, .session-row small, .departure-empty p) {
+  body[data-screen='menu'] #session-menu :is(#menu-status, .session-row small, .departure-empty p) {
     color: var(--warcraft-muted);
   }
 
-  body[data-ui-theme='warcraftcn'] #session-menu .loading-reload {
+  body[data-screen='menu'] #session-menu .loading-reload {
     color: var(--warcraft-accent);
   }
 
-  body[data-ui-theme='warcraftcn'] #session-menu #menu-error {
+  body[data-screen='menu'] #session-menu #menu-error {
     color: #ffb49c;
   }
 
-  body[data-ui-theme='warcraftcn'] #session-menu #world-load-progress {
+  body[data-screen='menu'] #session-menu #world-load-progress {
     accent-color: var(--warcraft-accent);
   }
 
-  body[data-ui-theme='warcraftcn'] #session-menu :is(#captain-name, .session-form input) {
+  body[data-screen='menu'] #session-menu :is(#captain-name, .session-form input) {
     border: 7px solid #665c4a;
     border-image: var(--warcraft-input-art) 74 105 fill stretch;
     border-radius: 0;
@@ -79,18 +75,16 @@
     color: var(--warcraft-ink);
   }
 
-  body[data-ui-theme='warcraftcn']
-    #session-menu
-    :is(#captain-name, .session-form input)::placeholder {
+  body[data-screen='menu'] #session-menu :is(#captain-name, .session-form input)::placeholder {
     color: var(--warcraft-muted);
   }
 
-  body[data-ui-theme='warcraftcn'] #session-menu #captain-name[aria-invalid='true'] {
+  body[data-screen='menu'] #session-menu #captain-name[aria-invalid='true'] {
     border-image: none;
     border-color: #e48d72;
   }
 
-  body[data-ui-theme='warcraftcn'] #session-menu button:where(:not(dialog *, #tutorial-close)) {
+  body[data-screen='menu'] #session-menu button:where(:not(dialog *, #tutorial-close)) {
     border: 6px solid var(--warcraft-blue);
     border-image: var(--warcraft-button-art) 38 54 fill stretch;
     border-radius: 0;
@@ -100,47 +94,45 @@
     overflow-wrap: anywhere;
   }
 
-  body[data-ui-theme='warcraftcn'] #session-menu button.primary {
+  body[data-screen='menu'] #session-menu button.primary {
     border-image: var(--warcraft-primary-art) 70 226 fill / 7px 19px stretch;
     padding-inline: 16px;
   }
 
-  body[data-ui-theme='warcraftcn'] #session-menu button.primary::after {
+  body[data-screen='menu'] #session-menu button.primary::after {
     content: none;
   }
 
-  body[data-ui-theme='warcraftcn'] #session-menu .session-pagination button[aria-current='page'] {
+  body[data-screen='menu'] #session-menu .session-pagination button[aria-current='page'] {
     color: var(--warcraft-accent);
     box-shadow: inset 0 0 0 1px var(--warcraft-accent);
   }
 
-  body[data-ui-theme='warcraftcn']
+  body[data-screen='menu']
     #session-menu
     button:where(:not(dialog *, #tutorial-close)):hover:not(:disabled) {
     filter: brightness(1.2);
   }
 
-  body[data-ui-theme='warcraftcn']
+  body[data-screen='menu']
     #session-menu
     button:where(:not(dialog *, #tutorial-close)):active:not(:disabled) {
     filter: brightness(0.86);
   }
 
-  body[data-ui-theme='warcraftcn']
-    #session-menu
-    button:where(:not(dialog *, #tutorial-close)):disabled {
+  body[data-screen='menu'] #session-menu button:where(:not(dialog *, #tutorial-close)):disabled {
     opacity: 0.62;
     filter: saturate(0.35);
   }
 
-  body[data-ui-theme='warcraftcn']
+  body[data-screen='menu']
     #session-menu
     :is(button, input, a):where(:not(dialog *, #tutorial-close)):focus-visible {
     outline-color: var(--warcraft-accent);
   }
 
   @media (max-width: 650px) {
-    body[data-ui-theme='warcraftcn'] #session-menu :is(.captain-pass, .departure-board) {
+    body[data-screen='menu'] #session-menu :is(.captain-pass, .departure-board) {
       padding-inline: 17px;
     }
   }
