@@ -5,9 +5,6 @@ import './style.css';
 import './responsive.css';
 import './warcraftcn.css';
 import './harbor-warcraftcn.css';
-if (new URLSearchParams(location.search).get('ui') === 'warcraftcn') {
-  document.body.dataset.uiTheme = 'warcraftcn';
-}
 localizeDocument();
 const release = `v${version.replace(/\.0$/, '')}`;
 const notesOrigin = import.meta.env.DEV ? location.origin : accountAuth.productionOrigin;

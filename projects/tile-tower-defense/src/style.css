@@ -176,14 +176,12 @@ summary::-webkit-details-marker {
 .paper-panel,
 dialog {
   border: 1px solid transparent;
-  border-image: url('/art/ui/paper-panel.png') 44 52 45 fill / 10px 12px stretch;
   background: transparent;
   image-rendering: pixelated;
   color: var(--paper-ink);
 }
 .primary,
-.dock-tabs button[aria-selected='true'],
-.ribbon-title {
+.dock-tabs button[aria-selected='true'] {
   position: relative;
   isolation: isolate;
   color: #fff8e9;
@@ -196,7 +194,7 @@ dialog {
   background: transparent;
   line-height: 1.2;
 }
-:is(.primary, .dock-tabs button[aria-selected='true'], .ribbon-title)::after {
+:is(.primary, .dock-tabs button[aria-selected='true'])::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -207,32 +205,6 @@ dialog {
   border-color: transparent;
   image-rendering: pixelated;
 }
-/* The spaced 64 px tiles in the Tiny Swords atlases are joined before CSS slicing. */
-.primary::after {
-  border-image: url('/art/ui/button-blue.png') 47 50 49 fill / 11px 12px stretch;
-  filter: brightness(0.82);
-}
-.primary:hover:not(:disabled),
-.primary:active:not(:disabled) {
-  background: transparent;
-  border-color: transparent;
-}
-.primary:hover:not(:disabled)::after {
-  filter: brightness(0.84);
-}
-.primary:active:not(:disabled)::after,
-.primary:disabled::after,
-.primary[aria-pressed='true']::after,
-.dock-tabs button[aria-selected='true']::after {
-  border-image: url('/art/ui/button-blue-pressed.png') 47 50 49 fill / 11px 12px stretch;
-  filter: none;
-}
-.primary:disabled {
-  opacity: 1;
-}
-.primary:disabled::after {
-  filter: grayscale(0.85) brightness(0.92);
-}
 .ribbon-title {
   width: fit-content;
   max-width: 100%;
@@ -241,10 +213,6 @@ dialog {
     700 20px/1.2 Georgia,
     serif;
   text-align: center;
-}
-.ribbon-title::after {
-  border-image: url('/art/ui/ribbon-blue.png') 38 112 39 fill / 9px 24px 12px stretch;
-  filter: brightness(0.82);
 }
 .wave-hud > #start {
   height: auto;
@@ -589,15 +557,6 @@ dialog {
   min-height: 36px;
   padding: 6px 12px 8px;
 }
-.dock-tabs button[aria-selected='true'],
-.dock-tabs button[aria-selected='true']:hover:not(:disabled),
-.dock-tabs button[aria-selected='true']:active:not(:disabled) {
-  border-color: transparent;
-  background: transparent;
-}
-.dock-tabs button[aria-selected='true']::after {
-  border-image-width: 8px 10px;
-}
 .action-dock [role='tabpanel']:focus-visible {
   outline: 2px solid var(--blue-ink);
   outline-offset: 2px;
@@ -637,13 +596,8 @@ dialog {
 }
 .action-card:is(:disabled, [aria-disabled='true']) {
   opacity: 1;
-  background: #e6d9bf;
   color: var(--paper-muted);
-  border-style: dashed;
   cursor: not-allowed;
-}
-.action-card:is(:disabled, [aria-disabled='true']) :is(.avatar, .portrait) {
-  filter: grayscale(0.65);
 }
 .action-card .portrait {
   width: 72px;
@@ -990,12 +944,15 @@ dialog::backdrop {
   }
 }
 
+.captain-frame {
+  display: contents;
+}
 .captain-avatar {
   width: 32px;
   height: 32px;
   object-fit: contain;
   image-rendering: pixelated;
-  border: 2px solid;
+  border: 2px solid var(--captain-color);
   border-radius: 6px;
   flex-shrink: 0;
 }
@@ -1316,10 +1273,8 @@ body[data-screen='game'] .harbor-airship {
 }
 .departure-board {
   border: 1px solid transparent;
-  border-image: url('/art/ui/parchment-scroll.png') 36 96 55 fill / var(--scroll-edges) stretch;
   image-rendering: pixelated;
   color: var(--paper-ink);
-  --scroll-edges: 23px 49px 30px;
   padding: 24px 26px 34px;
 }
 .departure-head {
@@ -1481,7 +1436,6 @@ body[data-screen='game'] .harbor-airship {
     margin-inline-start: 0;
   }
   .departure-board {
-    --scroll-edges: 19px 38px 25px;
     padding: 20px 19px 29px;
   }
   .departure-head {
@@ -2872,8 +2826,6 @@ details[open] > .disclosure-summary::after {
   height: 18px;
 }
 #send-cards .recruit-card:active:not(:disabled, [aria-disabled='true']) {
-  background: #d8e4de;
-  border-color: var(--blue-ink);
   transform: translateY(1px);
 }
 
@@ -2885,7 +2837,7 @@ details[open] > .disclosure-summary::after {
     border-color: CanvasText;
     background: Canvas;
   }
-  :is(.primary, .dock-tabs button[aria-selected='true'], .ribbon-title)::after {
+  :is(.primary, .dock-tabs button[aria-selected='true'])::after {
     display: none;
   }
   .ribbon-title {
