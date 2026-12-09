@@ -11,7 +11,6 @@ import {
 } from '../src/i18n';
 import { towers, units, waves, tiles, skillTrees } from '../shared/config';
 import { buildCards } from '../src/views';
-import { fresh } from '../shared/game/rules';
 import { localizeSkillTree } from '../src/i18n/content';
 
 describe('localization', () => {
@@ -132,7 +131,7 @@ describe('localization', () => {
         }
       }
     }
-    expect(buildCards(fresh(), undefined, false)).toContain('Catapult');
+    expect(buildCards('blue')).toContain('Catapult');
   });
   test('skill translations replace labels and fall back without changing game rules', () => {
     const tree = skillTrees.find((value) => value.tower === 'sentinel')!;

@@ -15,7 +15,7 @@ interface TutorialControls {
 
 const labels = {
   actions: t('layout.showActions'),
-  addCom: t('match.addCom'),
+  addOpponent: t('match.addOpponent'),
   begin: t('match.begin'),
   build: t('common.build'),
   create: t('harbor.create'),
@@ -41,6 +41,7 @@ export class GameplayTutorial {
     sendOpen: false,
   };
   private rendered = '';
+  private dismissing = false;
 
   constructor(private store: GameStore) {
     this.harborOpen.onclick = () => this.open();
@@ -49,9 +50,8 @@ export class GameplayTutorial {
       this.open();
     };
     document.getElementById('tutorial-close')!.onclick = () => {
-      this.panel.hidden = true;
-      delete this.shell.dataset.tutorialStep;
-      this.rendered = '';
+      this.dismissing = true;
+      void this.rollUp();
       const fieldGuide = document.getElementById('catalog-open')!;
       const settings = fieldGuide.closest('details.settings');
       const opener = this.store.ready
@@ -68,6 +68,7 @@ export class GameplayTutorial {
   }
 
   private open() {
+    this.dismissing = false;
     this.panel.hidden = false;
     this.render();
     if (!this.store.ready) {
@@ -132,8 +133,36 @@ export class GameplayTutorial {
     return { step: 'defend', ...progress };
   }
 
-  private render() {
-    if (this.panel.hidden) {
+  private async rollUp() {
+    if (this.panel.hasAttribute('data-scroll-closing')) {
+      return;
+    }
+    this.panel.dataset.scrollClosing = '';
+    // Let the menu finish switching screens before looking for the animation.
+    await Promise.resolve();
+    const animation = this.panel
+      .getAnimations?.()
+      .find(
+        (animation) =>
+          'animationName' in animation &&
+          animation.animationName === 'tutorial-scroll-paper-roll-up',
+      );
+    if (animation) {
+      await animation.finished.catch(() => {
+        // A hidden screen or a motion preference change can cancel the animation.
+      });
+    }
+    if (this.dismissing) {
+      this.panel.hidden = true;
+      delete this.shell.dataset.tutorialStep;
+      this.rendered = '';
+    }
+    delete this.panel.dataset.scrollClosing;
+    this.render(true);
+  }
+
+  private render(rolledUp = false) {
+    if (this.panel.hidden || this.panel.hasAttribute('data-scroll-closing')) {
       return;
     }
     const slot = this.store.ready ? this.worldSlot : this.harborSlot;
@@ -145,6 +174,11 @@ export class GameplayTutorial {
     if (signature === this.rendered) {
       return;
     }
+    const previousStep = this.shell.dataset.tutorialStep;
+    if (!rolledUp && previousStep && previousStep !== step) {
+      void this.rollUp();
+      return;
+    }
     this.rendered = signature;
     this.shell.dataset.tutorialStep = step;
     this.title.textContent = t(`tutorial.title.${step}`);
@@ -152,9 +186,6 @@ export class GameplayTutorial {
     this.progress.hidden = completed === undefined;
     if (completed !== undefined && total !== undefined) {
       this.progress.textContent = t('tutorial.progress', { completed, total });
-    }
-    if (step === 'draftCard' && document.body.matches('.compact-layout.dock-collapsed')) {
-      document.getElementById('dock-toggle')!.click();
     }
   }
 }

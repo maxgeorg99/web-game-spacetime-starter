@@ -183,6 +183,7 @@ export class IslandScene extends Phaser.Scene {
       .setDepth(1800)
       .setVisible(false);
     this.cursors = this.input.keyboard?.createCursorKeys();
+    this.input.keyboard?.removeCapture(Phaser.Input.Keyboard.KeyCodes.SPACE);
     const canvas = this.game.canvas;
     // Track browser pointer IDs directly. Phaser touch moves stop at DOM overlays,
     // while pointer capture keeps both fingers attached to their starting canvas.

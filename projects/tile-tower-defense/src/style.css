@@ -47,12 +47,12 @@ button,
   border-radius: 3px;
   background: var(--paper-slot);
 }
-button:hover:not(:disabled),
+button:hover:not(:disabled, [aria-disabled='true']),
 .settings > summary:hover {
   background: var(--paper-hover);
   border-color: var(--blue-ink);
 }
-button:active:not(:disabled) {
+button:active:not(:disabled, [aria-disabled='true']) {
   background: #e3d5bc;
 }
 button:disabled {
@@ -182,7 +182,7 @@ dialog {
   color: var(--paper-ink);
 }
 .primary,
-.dock-tabs button[aria-pressed='true'],
+.dock-tabs button[aria-selected='true'],
 .ribbon-title {
   position: relative;
   isolation: isolate;
@@ -196,7 +196,7 @@ dialog {
   background: transparent;
   line-height: 1.2;
 }
-:is(.primary, .dock-tabs button[aria-pressed='true'], .ribbon-title)::after {
+:is(.primary, .dock-tabs button[aria-selected='true'], .ribbon-title)::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -223,7 +223,7 @@ dialog {
 .primary:active:not(:disabled)::after,
 .primary:disabled::after,
 .primary[aria-pressed='true']::after,
-.dock-tabs button[aria-pressed='true']::after {
+.dock-tabs button[aria-selected='true']::after {
   border-image: url('/art/ui/button-blue-pressed.png') 47 50 49 fill / 11px 12px stretch;
   filter: none;
 }
@@ -251,6 +251,15 @@ dialog {
   min-height: 50px;
   max-width: 236px;
   overflow-wrap: anywhere;
+}
+.wave-hud > #start[data-speed-control] {
+  flex: none;
+  inline-size: 13.25rem;
+  min-block-size: 4rem;
+  font-variant-numeric: tabular-nums;
+}
+.wave-hud:has(#start[data-add-opponent]) > #add-com {
+  display: none;
 }
 .icon-button {
   width: 44px;
@@ -291,7 +300,8 @@ dialog {
 }
 #phase {
   display: inline-block;
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 700;
   padding: 3px 8px;
   border-radius: 2px;
   color: var(--blue-ink);
@@ -308,7 +318,12 @@ dialog {
   display: flex;
   gap: 10px;
   align-items: center;
+  max-width: 100%;
   margin-top: 12px;
+}
+.wave-unit > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .wave-unit .avatar {
   width: 56px;
@@ -316,11 +331,13 @@ dialog {
   flex-shrink: 0;
 }
 .wave-unit b {
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 1.25;
 }
 .wave-unit small {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
+  line-height: 1.4;
   color: var(--paper-muted);
   margin-top: 4px;
 }
@@ -562,19 +579,28 @@ dialog {
   margin-bottom: 8px;
   border-bottom: 1px solid var(--paper-rule);
 }
+#dock-tablist {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
 .dock-tabs button {
   font-size: 12px;
   min-height: 36px;
   padding: 6px 12px 8px;
 }
-.dock-tabs button[aria-pressed='true'],
-.dock-tabs button[aria-pressed='true']:hover:not(:disabled),
-.dock-tabs button[aria-pressed='true']:active:not(:disabled) {
+.dock-tabs button[aria-selected='true'],
+.dock-tabs button[aria-selected='true']:hover:not(:disabled),
+.dock-tabs button[aria-selected='true']:active:not(:disabled) {
   border-color: transparent;
   background: transparent;
 }
-.dock-tabs button[aria-pressed='true']::after {
+.dock-tabs button[aria-selected='true']::after {
   border-image-width: 8px 10px;
+}
+.action-dock [role='tabpanel']:focus-visible {
+  outline: 2px solid var(--blue-ink);
+  outline-offset: 2px;
 }
 #income {
   margin-left: auto;
@@ -605,17 +631,18 @@ dialog {
   border-color: var(--paper-rule);
   border-radius: 2px;
 }
-.action-card:hover:not(:disabled) {
+.action-card:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--paper-hover);
   border-color: #5e5942;
 }
-.action-card:disabled {
+.action-card:is(:disabled, [aria-disabled='true']) {
   opacity: 1;
   background: #e6d9bf;
   color: var(--paper-muted);
   border-style: dashed;
+  cursor: not-allowed;
 }
-.action-card:disabled :is(.avatar, .portrait) {
+.action-card:is(:disabled, [aria-disabled='true']) :is(.avatar, .portrait) {
   filter: grayscale(0.65);
 }
 .action-card .portrait {
@@ -648,6 +675,9 @@ dialog {
 }
 .action-card:focus-visible {
   outline-offset: 1px;
+}
+#send-cards .action-card:focus-visible {
+  outline-offset: -3px;
 }
 #draft h2 {
   margin: 0 auto 8px;
@@ -854,8 +884,11 @@ dialog::backdrop {
   gap: 8px;
 }
 .wave-caption h2 {
-  font-size: 13px;
-  font-weight: 400;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 .wave-caption #phase {
   margin: 0;
@@ -868,12 +901,6 @@ dialog::backdrop {
 .wave-unit {
   margin-top: 9px;
   gap: 6px;
-}
-.wave-unit b {
-  font-size: 11px;
-}
-.wave-unit small {
-  font-size: 9px;
 }
 
 .world-navigation {
@@ -1171,19 +1198,18 @@ body[data-screen='game'] .harbor-airship {
 /* Use an outer ring so the tutorial cue stays visible over the button sprites. */
 [data-tutorial-step='harbor'] #session-create-open:not(:disabled, :focus-visible),
 [data-tutorial-step='start'] #start:not(:disabled, :focus-visible),
-[data-tutorial-step='draftCard'] #tab-draft:not(.active, :focus-visible),
-[data-tutorial-step='buildCard'] #tab-build:not(.active, :focus-visible),
+[data-tutorial-step='opponent'] #start[data-add-opponent]:not(:disabled, :focus-visible),
+[data-tutorial-step='draftCard'] #tab-draft:not([aria-selected='true'], :focus-visible),
+[data-tutorial-step='buildCard'] #tab-build:not([aria-selected='true'], :focus-visible),
 [data-tutorial-step='raidTab'] #tab-send:not(:disabled, :focus-visible) {
-  outline: 2px solid #936517;
+  outline: 2px solid var(--tutorial-highlight, #936517);
   outline-offset: 2px;
 }
-[data-tutorial-step='opponent'] #add-com:not(:disabled),
 [data-tutorial-step='draftCard'] [data-tile]:not(:disabled),
-[data-tutorial-step='buildCard'] [data-build='watchtower']:not(:disabled),
+[data-tutorial-step='buildCard'] [data-build='watchtower']:not([aria-disabled='true']),
 [data-tutorial-step='upgradeBuy'] [data-node]:not(:disabled),
 [data-tutorial-step='raidUnit'] #opponent:not(:disabled),
-[data-tutorial-step='raidUnit'] [data-send='warrior']:not(:disabled),
-.compact-layout [data-tutorial-step='opponent'] .settings:not([open]) > summary,
+[data-tutorial-step='raidUnit'] [data-send='warrior']:not([aria-disabled='true']),
 .compact-layout.dock-collapsed
   :is(
     [data-tutorial-step='draftCard'],
@@ -2845,7 +2871,7 @@ details[open] > .disclosure-summary::after {
   width: 18px;
   height: 18px;
 }
-#send-cards .recruit-card:active:not(:disabled) {
+#send-cards .recruit-card:active:not(:disabled, [aria-disabled='true']) {
   background: #d8e4de;
   border-color: var(--blue-ink);
   transform: translateY(1px);
@@ -2859,7 +2885,7 @@ details[open] > .disclosure-summary::after {
     border-color: CanvasText;
     background: Canvas;
   }
-  :is(.primary, .dock-tabs button[aria-pressed='true'], .ribbon-title)::after {
+  :is(.primary, .dock-tabs button[aria-selected='true'], .ribbon-title)::after {
     display: none;
   }
   .ribbon-title {
@@ -2868,13 +2894,14 @@ details[open] > .disclosure-summary::after {
   .primary,
   .primary:hover:not(:disabled),
   .primary:active:not(:disabled),
-  .dock-tabs button[aria-pressed='true'],
-  .dock-tabs button[aria-pressed='true']:hover:not(:disabled),
-  .dock-tabs button[aria-pressed='true']:active:not(:disabled),
+  .dock-tabs button[aria-selected='true'],
+  .dock-tabs button[aria-selected='true']:hover:not(:disabled),
+  .dock-tabs button[aria-selected='true']:active:not(:disabled),
   .action-card.chosen {
     border-color: ButtonText;
   }
-  :is(.primary, .dock-tabs button)[aria-pressed='true'],
+  .primary[aria-pressed='true'],
+  .dock-tabs button[aria-selected='true'],
   .action-card.chosen {
     border-style: double;
     border-width: 3px;

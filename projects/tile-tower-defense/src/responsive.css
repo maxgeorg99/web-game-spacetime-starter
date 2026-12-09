@@ -89,9 +89,6 @@
     flex-wrap: wrap;
     gap: 4px;
   }
-  .wave-caption h2 {
-    font-size: 12px;
-  }
   #wave-units {
     gap: 6px;
   }
@@ -101,9 +98,6 @@
   .wave-unit .avatar {
     width: 40px;
     height: 40px;
-  }
-  .wave-unit small {
-    display: none;
   }
   .world-controls {
     top: calc(var(--edge-top) + 100px);
@@ -333,19 +327,14 @@
   #wave-preview[open] {
     max-height: min(38vh, 280px);
   }
-  #wave-preview[open] .wave-unit small {
-    display: block;
-    font-size: 11px;
-  }
 }
 
-/* Keep all three wave values together, including on the expanded mobile preview. */
+/* Wrap between wave values when the preview runs out of room. */
 #wave-preview .wave-unit .wave-stat-row {
   display: flex;
   align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-  flex-wrap: nowrap;
+  gap: 2px 6px;
+  flex-wrap: wrap;
 }
 .wave-stat-row .unit-trait {
   display: inline-flex;
@@ -353,6 +342,8 @@
   gap: 3px;
   padding: 0;
   background: none;
+  font-size: inherit;
+  white-space: nowrap;
 }
 .wave-stat-row .stat-icon {
   width: 14px;
@@ -435,6 +426,10 @@
   font-size: 12px;
   padding: 7px 12px 9px;
 }
+.compact-layout #start[data-speed-control] {
+  inline-size: clamp(9rem, 38vw, 11rem);
+  min-block-size: 3rem;
+}
 .compact-layout .settings > summary {
   display: grid;
   place-items: center;
@@ -442,18 +437,22 @@
   height: 44px;
   padding: 0;
 }
+.compact-layout .settings {
+  position: static;
+}
 .compact-layout .settings .floating-panel {
-  position: fixed;
-  top: calc(var(--edge-top) + 52px);
-  right: var(--edge-right);
-  width: min(340px, calc(100vw - var(--edge-left) - var(--edge-right)));
-  max-height: calc(100dvh - var(--edge-top) - var(--edge-bottom) - 60px);
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(340px, 100%);
+  max-height: calc(100dvh - 100% - var(--edge-top) - var(--edge-bottom) - 8px);
   overflow: auto;
   overscroll-behavior: contain;
   padding: 12px;
 }
 .compact-layout #sessions-open {
-  display: none;
+  width: 100%;
+  margin-top: 6px;
 }
 .compact-layout .mobile-menu-section {
   display: grid;
@@ -475,9 +474,16 @@
 .compact-layout .mobile-menu-section > .icon-button {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: start;
   gap: 10px;
   width: 100%;
+  padding-inline: 12px;
+  text-align: start;
+}
+.compact-layout .mobile-menu-section :is(.guide-button-icon, .statistics-button-icon) {
+  flex: 0 0 24px;
+  margin: 0;
+  text-align: center;
 }
 .compact-layout .settings #wave-preview,
 .compact-layout .settings .world-navigation,
@@ -525,9 +531,6 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.compact-layout .settings .wave-unit small {
-  display: block;
-}
 .compact-layout .bottom-hud {
   left: auto;
   right: var(--edge-right);
@@ -537,6 +540,13 @@
   transform: none;
   overflow: auto;
   overscroll-behavior: contain;
+}
+.compact-layout .dock-tabs,
+.compact-layout #dock-tablist {
+  flex-wrap: wrap;
+}
+.compact-layout #dock-tablist {
+  flex: 1 1 auto;
 }
 .compact-layout #dock-toggle {
   display: block;

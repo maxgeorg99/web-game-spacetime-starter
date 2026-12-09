@@ -2,7 +2,7 @@ import { neutralWaveHealth, recruitDepartureWave } from '../shared/game/unit-bal
 import { combatSpeed } from '../shared/game/speed';
 import { MobileLayout, compactLayout } from './mobile-layout';
 import { t, th, escapeHtml } from './i18n';
-import { wavesFor, unitDef } from './i18n/content';
+import { wavesFor, unitDef, towers } from './i18n/content';
 import { WorldUI } from './world-ui';
 import { balance } from '../shared/config';
 import { income, sameCell } from '../shared/game/rules';
@@ -12,6 +12,7 @@ import type { IslandScene } from './IslandScene';
 import type { GameplayTutorial } from './gameplay-tutorial';
 import {
   buildCards,
+  setActionCardAvailability,
   draftCards,
   towerPanel,
   catalogContent,
@@ -49,9 +50,42 @@ export class UI {
     for (const tab of dockTabs) {
       button(`tab-${tab}`).onclick = () => this.selectTab(tab);
     }
+    element('dock-tablist').onkeydown = (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) {
+        return;
+      }
+      const available = dockTabs.map((tab) => button(`tab-${tab}`)).filter((tab) => !tab.hidden);
+      const current = available.findIndex((tab) => tab === event.target);
+      let next: HTMLButtonElement;
+      switch (event.key) {
+        case 'ArrowLeft':
+          next = available[(current + available.length - 1) % available.length];
+          break;
+        case 'ArrowRight':
+          next = available[(current + 1) % available.length];
+          break;
+        case 'Home':
+          next = available[0];
+          break;
+        case 'End':
+          next = available[available.length - 1];
+          break;
+        default:
+          return;
+      }
+      event.preventDefault();
+      if (next.getAttribute('aria-selected') !== 'true') {
+        next.click();
+      }
+      next.focus();
+    };
     scene.onSelect = (point) => this.selectCell(point);
     store.subscribe(() => this.render());
     button('start').onclick = () => {
+      if (button('start').hasAttribute('data-add-opponent')) {
+        button('add-com').click();
+        return;
+      }
       if (store.world?.round) {
         if (store.world.round.phase === 'combat') {
           const speed = combatSpeed(store.world);
@@ -71,10 +105,13 @@ export class UI {
     };
     element('build-tray').onclick = (event) => {
       const target = this.clickedButton(event);
-      if (target?.dataset.build) {
+      if (target?.dataset.build && target.getAttribute('aria-disabled') !== 'true') {
         this.buildKind = target.dataset.build;
         if (compactLayout.matches) {
           this.mobile.setActions(false);
+          if (event.detail === 0) {
+            button('dock-toggle').focus();
+          }
         }
         this.closeSelection();
       }
@@ -215,6 +252,9 @@ export class UI {
     const draftAvailable = state.phase === 'draft' && (!round || round.phase === 'draft');
     if (draftAvailable && !this.draftAvailable && !this.buildKind) {
       this.tab = 'draft';
+      if (compactLayout.matches && this.store.ready && this.store.ownSlot !== null) {
+        this.mobile.setActions(true);
+      }
     } else if (!draftAvailable && this.tab === 'draft') {
       this.tab = 'build';
       this.draftKind = undefined;
@@ -297,10 +337,16 @@ export class UI {
       `;
       })
       .join('');
-    button('start').removeAttribute('aria-pressed');
-    button('start').removeAttribute('title');
-    button('start').disabled = locked || !['prepare', 'won', 'lost'].includes(state.phase);
-    button('start').textContent = ended
+    const start = button('start');
+    const seats = this.store.world?.seats.filter((seat) => seat.owner) ?? [];
+    const host = seats[0]?.slot === this.store.ownSlot;
+    const needsOpponent = round?.phase === 'lobby' && host && seats.length < 2;
+    start.removeAttribute('aria-pressed');
+    start.removeAttribute('title');
+    start.toggleAttribute('data-add-opponent', needsOpponent);
+    start.toggleAttribute('data-speed-control', round?.phase === 'combat' && !!speed && !defeated);
+    start.disabled = locked || !['prepare', 'won', 'lost'].includes(state.phase);
+    start.textContent = ended
       ? t('wave.restart')
       : state.phase === 'combat'
         ? t('wave.defending')
@@ -309,8 +355,6 @@ export class UI {
           : t('wave.manual');
 
     if (round) {
-      const seats = this.store.world!.seats.filter((s) => s.owner);
-      const host = seats[0]?.slot === this.store.ownSlot;
       const label =
         round.phase === 'lobby'
           ? t('match.lobby', { count: seats.length, capacity: this.store.world!.seats.length })
@@ -322,11 +366,14 @@ export class UI {
                 ? t('match.draft', { seconds: Math.ceil(round.remaining) })
                 : t('match.waveStarting');
       element('phase').textContent = label;
-      button('start').textContent = round.phase === 'lobby' && host ? t('match.begin') : label;
-      button('start').disabled = locked || round.phase !== 'lobby' || !host || seats.length < 2;
+      start.textContent =
+        round.phase === 'lobby' && host
+          ? t(needsOpponent ? 'match.addOpponent' : 'match.begin')
+          : label;
+      start.disabled = locked || round.phase !== 'lobby' || !host;
       if (defeated && round.phase !== 'finished') {
-        button('start').textContent = t('session.spectating');
-        button('start').disabled = true;
+        start.textContent = t('session.spectating');
+        start.disabled = true;
       } else if (round.phase === 'combat' && speed) {
         const voted = speed.voters.includes(this.store.ownSlot ?? -1);
         const values = {
@@ -336,13 +383,13 @@ export class UI {
           seconds: Math.max(0, Math.ceil(speed.remaining - 0.000001)),
         };
         element('phase').textContent = `${label} · ${values.speed}×`;
-        button('start').textContent = t(
+        start.textContent = t(
           !speed.available ? 'speed.wait' : voted ? 'speed.voted' : 'speed.vote',
           values,
         );
-        button('start').disabled = locked || !speed.available;
-        button('start').setAttribute('aria-pressed', String(voted));
-        button('start').title = t('speed.help', values);
+        start.disabled = locked || !speed.available;
+        start.setAttribute('aria-pressed', String(voted));
+        start.title = t('speed.help', values);
       }
     }
 
@@ -387,18 +434,14 @@ export class UI {
     element('action-dock').hidden = ended;
     this.scene.setDraft(this.draftKind);
     element('draft-cards').innerHTML = draftCards(state, this.draftKind, locked || !draftAvailable);
-    element('build-tray').innerHTML = buildCards(
-      state,
-      this.buildKind,
-      towersLocked,
-      this.store.faction,
-    );
-    element('build-tray').hidden = this.tab !== 'build';
+    this.renderBuildTray(towersLocked);
     element('send-tray').hidden = this.tab !== 'send';
     this.worldUI.render();
     for (const tab of dockTabs) {
-      button(`tab-${tab}`).classList.toggle('active', this.tab === tab);
-      button(`tab-${tab}`).setAttribute('aria-pressed', String(this.tab === tab));
+      const control = button(`tab-${tab}`);
+      const selected = this.tab === tab;
+      control.setAttribute('aria-selected', String(selected));
+      control.tabIndex = selected ? 0 : -1;
     }
     const earned = income(state);
     element('income').innerHTML =
@@ -414,5 +457,25 @@ export class UI {
       towerSelected: !!tower,
       sendOpen: this.tab === 'send',
     });
+  }
+
+  private renderBuildTray(locked: boolean) {
+    const tray = element('build-tray');
+    const { faction, state, pending } = this.store;
+    tray.hidden = this.tab !== 'build';
+    // Keep card nodes stable through resource updates and countdown ticks.
+    if (tray.dataset.faction !== faction) {
+      tray.dataset.faction = faction;
+      tray.innerHTML = buildCards(faction);
+    }
+    const lockReason = locked ? t(pending ? 'connection.wait' : 'action.unavailable') : '';
+    for (const tower of towers) {
+      const card = tray.querySelector<HTMLButtonElement>(`[data-build="${tower.id}"]`)!;
+      const selected = this.buildKind === tower.id;
+      card.classList.toggle('chosen', selected);
+      card.setAttribute('aria-pressed', String(selected));
+      const costReason = state.gold < tower.cost ? t('upgrade.needGold', { gold: tower.cost }) : '';
+      setActionCardAvailability(card, tower.description, lockReason, costReason);
+    }
   }
 }

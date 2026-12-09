@@ -1334,6 +1334,50 @@ the match action.
 The Hangzhou workspace is serving the game at http://127.0.0.1:5175/
 with a ready **Banner UI playtest** world in its local SpacetimeDB.
 
+### WarcraftCN theme trial
+
+Open the harbor with `?ui=warcraftcn` to try the WarcraftCN card, button, and
+input frames on the existing boarding pass and departures board. The trial
+uses the native lobby controls, dark timber, and warm text over the game's
+harbor scenery. The theme carries into the match HUD, Build and Recruit trays,
+land draft, tower upgrades, and dialogs with thinner frames for the battlefield.
+The base URL serves the Tiny Swords theme for comparison.
+The upstream artwork came from [WarcraftCN at `67dfa8e`](https://github.com/TheOrcDev/warcraftcn-ui/tree/67dfa8e30442ae042b3d63030c17cb00590542ff/components/ui/warcraftcn/assets).
+
+Land, Build, and Recruit use individual WarcraftCN tab frames. Both themes support
+arrow-key navigation between tabs. In the harbor and during the match, Learn to
+play unrolls the parchment for each hint and rolls it shut before showing the
+next hint or dismissing it. Reduced-motion mode switches hints immediately.
+Match cards use a lighter timber surface. The desktop roster groups the captain
+cards in a framed board and uses gold trim to identify the player's island. The
+compact menu aligns the Field guide and Statistics icons and labels.
+
+Build and Recruit cards distinguish available, unavailable, focused, and
+selected states. Tab reaches unavailable cards so players can inspect cost and
+availability. The Build tray keeps focus through resource and countdown updates.
+The speed-up control reserves space for its countdown and vote labels.
+
+A solo host gets Add opponent as the primary lobby action. The compact layout
+opens the Land tray when a new draft becomes available. Compact Settings opens
+below the full HUD, including after it wraps, and offers Back to sessions.
+
+The Ashgabat preview is at http://127.0.0.1:5176/?ui=warcraftcn with a ready
+**Harbor UI playtest** world in an isolated local SpacetimeDB.
+
+Both themes use a bold 15 px wave title, 13 px enemy names, and 12 px stats.
+The stat row can wrap between values in a narrow preview or the compact settings
+panel.
+
+Manual playtest pending. Join the preview world on desktop and at a compact
+width. Open Learn to play in the harbor or from the Field guide and follow the
+scroll through a draft, build, and raid. Check the roll-up between hints and on
+dismissal, including with reduced motion enabled. Use the arrow keys to switch
+between Build and Recruit, then Tab through the cards and activate an available
+card with Enter or Space. Check focus across a countdown tick and a purchase,
+and the speed-up control as the timer goes from 10 to 9 and opens voting. Check
+longer translated labels, the wave preview, and the desktop roster with enough
+players to scroll.
+
 ### 2026-12-08 — continuous tower construction
 
 The shared wave starts and staged airships depart as soon as the ten-second
