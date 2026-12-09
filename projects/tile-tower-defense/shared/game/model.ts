@@ -108,6 +108,7 @@ export interface State {
   deaths?: (Point & { id: number })[];
   statistics?: RunStatistics;
   version: 2;
+  /** 'prepare' is the saved name for an island waiting for the next wave to start. */
   phase: 'prepare' | 'combat' | 'draft' | 'won' | 'lost';
   wave: number;
   /** Absent in legacy saves, which keep the original fixed road. */
@@ -123,7 +124,6 @@ export interface State {
   offers: TileId[];
   queue: UnitId[];
   spawnIn: number;
-  preparationRemaining?: number;
   nextId: number;
   kills: number;
   retired: number;

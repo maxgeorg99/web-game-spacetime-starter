@@ -36,7 +36,7 @@ Ordered follow-up from the multiplayer playtest. Implementation is not verificat
    Each living human contributes equally from 1× to 4× (four humans: 1×, 1.75×,
    2.5×, 3.25×, 4×). COMs follow the humans' choice. Disconnected humans retain their
    vote and remain eligible; elimination removes their contribution and denominator.
-   Votes and the delay reset each wave. Drafting/preparation remain normal speed.
+   Votes and the delay reset each wave. Drafting stays at normal speed.
 4. **Wave-scaled soldiers and stronger raids — implemented, awaiting playtest.**
    Scale recruit HP and movement speed with departure wave, with matching previews
    and frozen flight stats. Early raid HP is reduced, and neutral HP ramps up
@@ -44,10 +44,10 @@ Ordered follow-up from the multiplayer playtest. Implementation is not verificat
 5. **Distinct sent-unit effects — implemented, awaiting visual playtest.** All eight
    recruits have explicit effects. Archer intercepts projectiles; Monk heals 7% of
    scaled max HP. Saved state and shared simulation own all abilities. See below.
-6. **Building windows and phase clarity.** Decide whether building/upgrading/selling
-   should be allowed during combat. Current rule remains preparation-only. Explain
-   when construction unlocks, when a wave ends, and why players are waiting; combat
-   duration is enemy-clearance based, not a fixed countdown.
+6. **Continuous tower construction — implemented, awaiting playtest.** Build,
+   upgrade and sell during both drafting and combat. Waves start when the draft
+   expires and end once every surviving island clears its enemies and incoming
+   raids.
 7. **Wave-20 endgame.** Decide between lethal escalating waves/sudden death and a
    finite result based on remaining HP, damage or economy, with explicit ties.
    Current campaigns loop; this feedback does not yet select a replacement win rule.
@@ -1344,7 +1344,7 @@ land draft, tower upgrades, and dialogs with thinner frames for the battlefield.
 The base URL serves the Tiny Swords theme for comparison.
 The upstream artwork came from [WarcraftCN at `67dfa8e`](https://github.com/TheOrcDev/warcraftcn-ui/tree/67dfa8e30442ae042b3d63030c17cb00590542ff/components/ui/warcraftcn/assets).
 
-Build and Recruit use individual WarcraftCN tab frames. Both themes support
+Land, Build, and Recruit use individual WarcraftCN tab frames. Both themes support
 arrow-key navigation between tabs. In the harbor and during the match, Learn to
 play unrolls the parchment for each hint and rolls it shut before showing the
 next hint or dismissing it. Reduced-motion mode switches hints immediately.
@@ -1356,6 +1356,10 @@ Build and Recruit cards distinguish available, unavailable, focused, and
 selected states. Tab reaches unavailable cards so players can inspect cost and
 availability. The Build tray keeps focus through resource and countdown updates.
 The speed-up control reserves space for its countdown and vote labels.
+
+A solo host gets Add opponent as the primary lobby action. The compact layout
+opens the Land tray when a new draft becomes available. Compact Settings opens
+below the full HUD, including after it wraps, and offers Back to sessions.
 
 The Ashgabat preview is at http://127.0.0.1:5176/?ui=warcraftcn with a ready
 **Harbor UI playtest** world in an isolated local SpacetimeDB.
@@ -1373,3 +1377,19 @@ card with Enter or Space. Check focus across a countdown tick and a purchase,
 and the speed-up control as the timer goes from 10 to 9 and opens voting. Check
 longer translated labels, the wave preview, and the desktop roster with enough
 players to scroll.
+
+### 2026-12-08 — continuous tower construction
+
+The shared wave starts and staged airships depart as soon as the ten-second
+draft expires. The action dock offers the Land tab alongside Build and Recruit
+while a draft is available. Captains can build, upgrade and sell throughout an
+active match. COM captains can also build and upgrade during combat. Saved
+shared matches in preparation enter combat on their next tick. Independent
+islands use the Start wave button.
+
+Manual playtest pending. Use Build while the first draft is still running,
+then switch back to Land and place a discovery. Confirm that the wave starts
+when the timer expires and that building, upgrading and selling work during
+combat. Repeat on a compact layout. The project checks passed, and the server
+integration suite passed against an isolated local SpacetimeDB instance.
+Existing deployed worlds require the updated world module.

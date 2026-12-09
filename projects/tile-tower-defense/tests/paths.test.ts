@@ -168,11 +168,11 @@ test('enemies do not leak at the old route length after expansion', () => {
     cooldown: 0,
   });
   const lives = state.lives;
-  step(state, true, false);
+  step(state, true);
   expect(state.lives).toBe(lives);
   expect(state.enemies).toHaveLength(1);
   state.enemies[0].progress = state.path!.length - 1;
-  step(state, true, false);
+  step(state, true);
   expect(state.lives).toBeLessThan(lives);
   expect(state.enemies).toHaveLength(0);
 });

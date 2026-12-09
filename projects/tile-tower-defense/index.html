@@ -256,7 +256,7 @@
             Add COM
           </button>
           <button id="start" class="primary">
-            <span data-i18n="wave.start">Start wave ▷</span>
+            <span data-i18n="wave.manual">Start wave ▷</span>
           </button>
           <button
             id="catalog-open"
@@ -315,7 +315,9 @@
               /></label>
               <p data-i18n="world.controls"></p>
               <p id="connection"></p>
-              <button id="sessions-open"><span data-i18n="session.title">Sessions</span></button>
+              <button id="sessions-open" type="button" data-i18n="session.back">
+                Back to sessions
+              </button>
             </div>
           </details>
         </div>
@@ -407,16 +409,12 @@
         ><button id="world-overview"><span data-i18n="world.overview">World view</span></button>
       </div>
       <section class="bottom-hud">
-        <button id="dock-toggle" aria-expanded="true" aria-controls="action-dock draft">
+        <button id="dock-toggle" aria-expanded="true" aria-controls="action-dock">
           <span data-i18n="layout.hideActions">Hide actions</span>
         </button>
         <div class="play-hint">
           <p id="instruction"></p>
           <span id="army-count"></span>
-        </div>
-        <div id="draft" class="paper-panel" hidden>
-          <h2 class="ribbon-title" data-i18n="island.expand">Expand your island</h2>
-          <div id="draft-cards"></div>
         </div>
         <div id="action-dock" class="action-dock paper-panel">
           <div class="dock-tabs">
@@ -426,6 +424,16 @@
               aria-label="Match actions"
               data-i18n-aria-label="a11y.matchActions"
             >
+              <button
+                id="tab-draft"
+                role="tab"
+                aria-selected="false"
+                aria-controls="draft"
+                tabindex="-1"
+                hidden
+              >
+                <span data-i18n="draft.tab">Land</span>
+              </button>
               <button id="tab-build" role="tab" aria-selected="true" aria-controls="build-tray">
                 <span data-i18n="common.build">Build</span>
               </button>
@@ -440,6 +448,10 @@
               </button>
             </div>
             <span id="income"></span>
+          </div>
+          <div id="draft" role="tabpanel" aria-labelledby="tab-draft" tabindex="0" hidden>
+            <h2 class="ribbon-title" data-i18n="island.expand">Expand your island</h2>
+            <div id="draft-cards"></div>
           </div>
           <div
             id="build-tray"

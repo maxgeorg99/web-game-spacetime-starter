@@ -258,6 +258,9 @@ dialog {
   min-block-size: 4rem;
   font-variant-numeric: tabular-nums;
 }
+.wave-hud:has(#start[data-add-opponent]) > #add-com {
+  display: none;
+}
 .icon-button {
   width: 44px;
   font-size: 19px;
@@ -675,9 +678,6 @@ dialog {
 }
 #send-cards .action-card:focus-visible {
   outline-offset: -3px;
-}
-#draft {
-  padding: 10px 14px 14px;
 }
 #draft h2 {
   margin: 0 auto 8px;
@@ -1198,18 +1198,18 @@ body[data-screen='game'] .harbor-airship {
 /* Use an outer ring so the tutorial cue stays visible over the button sprites. */
 [data-tutorial-step='harbor'] #session-create-open:not(:disabled, :focus-visible),
 [data-tutorial-step='start'] #start:not(:disabled, :focus-visible),
+[data-tutorial-step='opponent'] #start[data-add-opponent]:not(:disabled, :focus-visible),
+[data-tutorial-step='draftCard'] #tab-draft:not([aria-selected='true'], :focus-visible),
 [data-tutorial-step='buildCard'] #tab-build:not([aria-selected='true'], :focus-visible),
 [data-tutorial-step='raidTab'] #tab-send:not(:disabled, :focus-visible) {
   outline: 2px solid var(--tutorial-highlight, #936517);
   outline-offset: 2px;
 }
-[data-tutorial-step='opponent'] #add-com:not(:disabled),
 [data-tutorial-step='draftCard'] [data-tile]:not(:disabled),
 [data-tutorial-step='buildCard'] [data-build='watchtower']:not([aria-disabled='true']),
 [data-tutorial-step='upgradeBuy'] [data-node]:not(:disabled),
 [data-tutorial-step='raidUnit'] #opponent:not(:disabled),
 [data-tutorial-step='raidUnit'] [data-send='warrior']:not([aria-disabled='true']),
-.compact-layout [data-tutorial-step='opponent'] .settings:not([open]) > summary,
 .compact-layout.dock-collapsed
   :is(
     [data-tutorial-step='draftCard'],

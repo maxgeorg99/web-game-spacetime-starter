@@ -166,7 +166,7 @@ test('COM lobby authorization and autonomous actions replicate to humans and rec
     expect(world.seats[2].com).toBeDefined();
     expect(world.seats[2].state.gold).toBeLessThan(180);
     expect(world.seats[2].state.meat).toBeLessThan(16);
-    // New shared-round flights leave after drafting + preparation, then land.
+    // Shared-round flights leave when drafting ends, then land.
     await until(() => {
       const current = JSON.parse(reconnected.conn.db.world.id.find(1)!.state) as WorldState;
       return current.seats.some((seat) =>

@@ -50,7 +50,11 @@ export function chooseComAction(
   allowRaids = true,
 ): WorldAction | undefined {
   const s = seat.state;
-  if (!seat.com || !seat.owner || s.phase === 'lost') {
+  const phase = world.round?.phase;
+  if (!seat.com || !seat.owner || s.phase === 'lost' || s.phase === 'won') {
+    return;
+  }
+  if (!phase || phase === 'lobby' || phase === 'finished') {
     return;
   }
   const profile = comCaptain(seat.com.captain, seat.slot);
@@ -58,8 +62,8 @@ export function chooseComAction(
   const threatened =
     s.lives / balance.keepHealth < comBalance.responseHealth ||
     world.flights.some((flight) => flight.to === seat.slot);
-  if (world.round?.phase === 'draft' && s.phase === 'draft') {
-    return pick(
+  if (phase === 'draft' && s.phase === 'draft') {
+    const expansion = pick(
       expansionCells(s).flatMap((cell) =>
         s.offers.map((kind) => {
           const effect = placementEffect(s, kind, cell);
@@ -76,19 +80,12 @@ export function chooseComAction(
       ),
       seed,
     );
+    if (expansion) {
+      return expansion;
+    }
   }
   const raid = (): WorldAction | undefined => {
-    if (!allowRaids) {
-      return;
-    }
-    if (!['prepare', 'combat'].includes(world.round?.phase ?? '') || seat.com!.raidIn > 0.000001) {
-      return;
-    }
-    if (
-      !world.round &&
-      world.flights.filter((flight) => flight.from === seat.slot).length >=
-        worldBalance.maxFlightsPerCaptain
-    ) {
+    if (!allowRaids || seat.com!.raidIn > 0.000001) {
       return;
     }
     const opponents = world.seats.filter(
@@ -106,13 +103,7 @@ export function chooseComAction(
       return;
     }
     const choices = opponents.map((opponent) => {
-      const capacity = world.round
-        ? stagingCapacity(world, seat, opponent.slot)
-        : worldBalance.maxIncomingUnits -
-          opponent.state.enemies.length -
-          world.flights
-            .filter((flight) => flight.to === opponent.slot)
-            .reduce((sum, flight) => sum + flight.remaining, 0);
+      const capacity = stagingCapacity(world, seat, opponent.slot);
       const batch = Math.max(1, profile.raidPassengers - Math.floor(roll(seed, 99) * 2));
       const count = Math.min(
         batch,
@@ -143,64 +134,62 @@ export function chooseComAction(
       return action;
     }
   }
-  if (world.round?.phase === 'prepare' && s.phase === 'prepare') {
-    const desired = Math.min(
-      comBalance.maxTowers,
-      profile.initialTowers +
-        Math.floor(
-          (s.wave + seat.cycles * campaignWaves(s.campaign).length) / profile.wavesPerTower,
-        ) +
-        (threatened ? 1 : 0),
+  const desired = Math.min(
+    comBalance.maxTowers,
+    profile.initialTowers +
+      Math.floor(
+        (s.wave + seat.cycles * campaignWaves(s.campaign).length) / profile.wavesPerTower,
+      ) +
+      (threatened ? 1 : 0),
+  );
+  if (s.towers.length < desired) {
+    const path = pathFor(s);
+    const coverage = path.map(
+      (p) =>
+        s.towers.filter((tower) => distance(tower, p) <= effectiveStats(tower, s).range).length,
     );
-    if (s.towers.length < desired) {
-      const path = pathFor(s);
-      const coverage = path.map(
-        (p) =>
-          s.towers.filter((tower) => distance(tower, p) <= effectiveStats(tower, s).range).length,
-      );
-      const cells = s.tiles.filter(
-        (tile) =>
-          tileDef(tile.kind).buildable &&
-          !isRecruitmentCell(s, tile) &&
-          !onRoad(tile, s) &&
-          !s.towers.some((tower) => sameCell(tile, tower)),
-      );
-      const choices = towers
-        .filter((def) => def.cost <= s.gold)
-        .flatMap((def) =>
-          cells.map((cell) => {
-            const stats = effectiveStats({ ...cell, kind: def.id, ranks: {} }, s);
-            const coverageScore = path.reduce(
-              (sum, p, i) => sum + (distance(cell, p) <= stats.range ? 1 / (1 + coverage[i]) : 0),
-              0,
-            );
-            return {
-              value: { type: 'build' as const, kind: def.id, x: cell.x, y: cell.y },
-              score:
-                ((coverageScore * stats.damage) / stats.cooldown / def.cost) *
-                profile.towerWeights[def.id],
-            };
-          }),
-        );
-      const action = pick(choices, seed);
-      if (action) {
-        return action;
-      }
-    }
-    const upgrades = s.towers.flatMap((tower) =>
-      treeDef(tower.kind)
-        .nodes.filter((node) => !upgradeFailure(s, tower, node.id))
-        .map((node) => ({
-          value: { type: 'upgrade' as const, tower: tower.id, node: node.id },
-          score:
-            (node.branch === profile.upgradeBranch ? 1.7 : 1) *
-            (threatened && node.stat === 'damage' ? 1.5 : 1),
-        })),
+    const cells = s.tiles.filter(
+      (tile) =>
+        tileDef(tile.kind).buildable &&
+        !isRecruitmentCell(s, tile) &&
+        !onRoad(tile, s) &&
+        !s.towers.some((tower) => sameCell(tile, tower)),
     );
-    const upgrade = pick(upgrades, seed);
-    if (upgrade) {
-      return upgrade;
+    const choices = towers
+      .filter((def) => def.cost <= s.gold)
+      .flatMap((def) =>
+        cells.map((cell) => {
+          const stats = effectiveStats({ ...cell, kind: def.id, ranks: {} }, s);
+          const coverageScore = path.reduce(
+            (sum, p, i) => sum + (distance(cell, p) <= stats.range ? 1 / (1 + coverage[i]) : 0),
+            0,
+          );
+          return {
+            value: { type: 'build' as const, kind: def.id, x: cell.x, y: cell.y },
+            score:
+              ((coverageScore * stats.damage) / stats.cooldown / def.cost) *
+              profile.towerWeights[def.id],
+          };
+        }),
+      );
+    const action = pick(choices, seed);
+    if (action) {
+      return action;
     }
+  }
+  const upgrades = s.towers.flatMap((tower) =>
+    treeDef(tower.kind)
+      .nodes.filter((node) => !upgradeFailure(s, tower, node.id))
+      .map((node) => ({
+        value: { type: 'upgrade' as const, tower: tower.id, node: node.id },
+        score:
+          (node.branch === profile.upgradeBranch ? 1.7 : 1) *
+          (threatened && node.stat === 'damage' ? 1.5 : 1),
+      })),
+  );
+  const upgrade = pick(upgrades, seed);
+  if (upgrade) {
+    return upgrade;
   }
   return raid();
 }

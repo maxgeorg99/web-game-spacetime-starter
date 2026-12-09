@@ -150,8 +150,7 @@
   .play-hint p {
     font-size: 12px;
   }
-  .action-dock,
-  #draft {
+  .action-dock {
     padding: 8px 10px 12px;
   }
   .dock-tabs {
@@ -438,18 +437,22 @@
   height: 44px;
   padding: 0;
 }
+.compact-layout .settings {
+  position: static;
+}
 .compact-layout .settings .floating-panel {
-  position: fixed;
-  top: calc(var(--edge-top) + 52px);
-  right: var(--edge-right);
-  width: min(340px, calc(100vw - var(--edge-left) - var(--edge-right)));
-  max-height: calc(100dvh - var(--edge-top) - var(--edge-bottom) - 60px);
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(340px, 100%);
+  max-height: calc(100dvh - 100% - var(--edge-top) - var(--edge-bottom) - 8px);
   overflow: auto;
   overscroll-behavior: contain;
   padding: 12px;
 }
 .compact-layout #sessions-open {
-  display: none;
+  width: 100%;
+  margin-top: 6px;
 }
 .compact-layout .mobile-menu-section {
   display: grid;

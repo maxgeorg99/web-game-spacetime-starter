@@ -290,7 +290,7 @@ export const tick = db.reducer({ onSchedule: clock }, { timer: clock.rowType }, 
       continue;
     }
     const s: State = restoreState(row.state);
-    if (s.phase === 'combat' || s.phase === 'prepare') {
+    if (s.phase === 'combat') {
       step(s);
       ctx.db.island.owner.update({ ...row, state: JSON.stringify(s), updated: ctx.timestamp });
     } else if (

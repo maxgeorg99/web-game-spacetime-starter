@@ -62,15 +62,9 @@ test('solo COMs draft, pay for towers and upgrades, and send paid expeditions on
   expect(stepComs(world)).toBe(false);
   expect(JSON.stringify(world)).toBe(lobby);
   world = worldCommand(world, 'alice', 1, { type: 'begin' });
-  for (let tick = 0; tick < 20; tick++) {
-    stepComs(world);
-  }
-  expect(world.seats[1].state.expansions).toBe(1);
-  expect(world.seats[1].state.phase).toBe('prepare');
-  expect(world.seats[0].state.expansions).toBe(0);
   let spentMeat = 0;
   let raids = 0;
-  for (let tick = 0; tick < 180; tick++) {
+  for (let tick = 0; tick < 100; tick++) {
     const stagedBefore = world.seats[1].staging?.length ?? 0;
     stepComs(world);
     for (const troop of (world.seats[1].staging ?? []).slice(stagedBefore)) {
@@ -81,6 +75,9 @@ test('solo COMs draft, pay for towers and upgrades, and send paid expeditions on
     stepWorld(world);
   }
   const com = world.seats[1];
+  expect(world.round?.phase).toBe('combat');
+  expect(com.state.expansions).toBe(1);
+  expect((com.state.statistics?.sent ?? 0) > 0).toBe(true);
   expect(com.state.towers.length).toBeGreaterThanOrEqual(2);
   expect(
     com.state.towers.some((tower) => Object.values(tower.ranks).some((rank) => rank > 0)),
@@ -119,6 +116,7 @@ test('COM policy respects resources, traffic limits, and targets other COMs in f
   world.round = { phase: 'combat', remaining: 0 };
   const com = world.seats[1];
   com.state.phase = 'combat';
+  com.state.gold = 0;
   com.com!.raidIn = 0;
   world.seats[0].state.phase = 'lost';
   const raid = chooseComAction(world, com);
@@ -152,8 +150,6 @@ test('COM policy respects resources, traffic limits, and targets other COMs in f
     { id: 1, from: 2, to: 0, unit: 'warrior', remaining: 48, count: 48, elapsed: 0, nextSpawn: 0 },
   ];
   expect(chooseComAction(world, com)).toBeUndefined();
-  world.round.phase = 'prepare';
-  com.state.phase = 'prepare';
   com.state.gold = Math.min(...towers.map((tower) => tower.cost)) - 1;
   expect(chooseComAction(world, com)).toBeUndefined();
 });
@@ -306,12 +302,17 @@ test('new match waits for host and two players; reconnect survives and late join
   expect(() => worldCommand(world, 'alice', 1, { type: 'start' })).toThrow('together');
 });
 
-test('all four players draft for ten seconds, auto-place, then launch together after twenty seconds', () => {
+test('construction stays open as all players draft, auto-place and launch together', () => {
   let world = freshWorld();
   for (const id of ['a', 'b', 'c', 'd']) {
     world = joinWorld(world, id);
   }
+  const build = { type: 'build', kind: 'watchtower', x: 0, y: -1 } as const;
+  expect(() => worldCommand(world, 'a', 0, build)).toThrow('not active');
   world = worldCommand(world, 'a', 0, { type: 'begin' });
+  world = worldCommand(world, 'a', 1, build);
+  expect(world.seats[0].state.towers).toHaveLength(1);
+  expect(world.seats[0].state.phase).toBe('draft');
   const lengths = world.seats.map((s) => s.state.tiles.length);
   for (let tick = 0; tick < 99; tick++) {
     stepWorld(world);
@@ -319,17 +320,13 @@ test('all four players draft for ten seconds, auto-place, then launch together a
   expect(world.round?.phase).toBe('draft');
   world = JSON.parse(JSON.stringify(world));
   stepWorld(world);
-  expect(world.round?.phase).toBe('prepare');
   world.seats.forEach((s, i) => expect(s.state.tiles.length).toBe(lengths[i] + 9));
-  for (let tick = 0; tick < 199; tick++) {
-    stepWorld(world);
-  }
-  expect(world.seats.every((s) => s.state.phase === 'prepare')).toBe(true);
-  stepWorld(world);
   expect(world.round?.phase).toBe('combat');
   expect(world.seats.every((s) => s.state.phase === 'combat' && s.state.queue.length > 0)).toBe(
     true,
   );
+  world = worldCommand(world, 'b', 0, build);
+  expect(world.seats[1].state.towers).toHaveLength(1);
 });
 
 test('round waits for the last surviving island and does not restart eliminated islands', () => {
@@ -383,8 +380,9 @@ test('personalities prefer different openings and saved seeds vary legal placeme
         type: 'add-com',
         kind: captain.id,
       });
-      world.round = { phase: 'prepare', remaining: 20 };
+      world.round = { phase: 'combat', remaining: 0 };
       const seat = world.seats[1];
+      seat.state.phase = 'combat';
       const action = chooseComAction(world, seat);
       expect(action?.type).toBe('build');
       if (action?.type !== 'build') {
@@ -671,7 +669,7 @@ function stagingMatch() {
   return world;
 }
 function nextDeparture(world: ReturnType<typeof freshWorld>) {
-  world.round = { phase: 'prepare', remaining: 0 };
+  world.round = { phase: 'draft', remaining: 0 };
   for (const seat of world.seats.filter((seat) => seat.owner && seat.state.phase !== 'lost')) {
     seat.state.phase = 'prepare';
     seat.state.queue = [];
@@ -896,14 +894,26 @@ test('combat speed never consumes planning time, and the next wave starts withou
   );
   advanceWorld(world);
   expect(world.round.remaining).toBeCloseTo(9.9);
-  world.round = { phase: 'prepare', remaining: 0 };
-  for (const seat of world.seats.filter((seat) => seat.owner)) {
-    seat.state.phase = 'prepare';
-  }
+  world.round.remaining = 0;
   advanceWorld(world);
   expect(world.round).toEqual({ phase: 'combat', remaining: 0 });
   expect(combatSpeed(world).available).toBe(false);
   expect(combatSpeed(world).remaining).toBe(30);
+});
+
+test('a saved preparation round starts on the next tick and dispatches staged troops', () => {
+  let world = stagingMatch();
+  world = worldCommand(world, 'a', 1, { type: 'send', target: 1, kind: 'warrior', count: 1 });
+  world.round = { phase: 'prepare', remaining: 19 };
+  for (const seat of world.seats.filter((seat) => seat.owner)) {
+    seat.state.phase = 'prepare';
+    seat.state.queue = [];
+  }
+  world = JSON.parse(JSON.stringify(world));
+  stepWorld(world);
+  expect(world.round).toEqual({ phase: 'combat', remaining: 0 });
+  expect(world.flights).toHaveLength(1);
+  expect(world.seats[0].staging).toEqual([]);
 });
 
 test('withdrawing with fractional credit pending keeps the survival clock at real time', () => {

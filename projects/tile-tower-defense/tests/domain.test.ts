@@ -115,10 +115,20 @@ describe('commands are atomic and constrained', () => {
     expect(income(s).gold).toBe(balance.waveGold + 12);
     expect(() => command(s, { type: 'build', kind: 'watchtower', x: 3, y: 0 })).toThrow();
   });
-  test('cannot restart a live run or build during combat', () => {
-    const s = command(fresh(), { type: 'start' });
+  test('tower orders work during combat while restart still requires an ended run', () => {
+    let s = command(fresh(), { type: 'start' });
     expect(() => command(s, { type: 'restart' })).toThrow();
-    expect(() => command(s, { type: 'build', kind: 'watchtower', x: 0, y: -1 })).toThrow();
+    s = command(s, { type: 'build', kind: 'watchtower', x: 0, y: -1 });
+    const tower = s.towers[0].id;
+    s = command(s, { type: 'upgrade', tower, node: 'barbed' });
+    expect(s.towers[0].ranks.barbed).toBe(1);
+    s = command(s, { type: 'sell', tower });
+    expect(s.towers).toHaveLength(0);
+    expect(s.phase).toBe('combat');
+    s.phase = 'lost';
+    expect(() => command(s, { type: 'build', kind: 'watchtower', x: 0, y: -1 })).toThrow(
+      'run has ended',
+    );
   });
 });
 describe('shared combat', () => {
@@ -414,7 +424,7 @@ describe('confirmed death presentation records', () => {
     expect(s.deaths).toEqual([{ id: 100, ...position(2, s) }]);
     expect(s.kills).toBe(1);
     const restored = restoreState(JSON.stringify(s));
-    step(restored, true, false);
+    step(restored, true);
     expect(restored.deaths).toEqual(s.deaths);
     expect(restored.kills).toBe(1);
   });
@@ -658,7 +668,7 @@ describe('landed recruit abilities', () => {
     s.enemies = [horse];
     expect(recruitSpeedMultiplier(horse)).toBe(1.4);
     for (let i = 0; i < 30; i++) {
-      step(s, false, false, undefined, false);
+      step(s, false, undefined, false);
     }
     expect(recruitSpeedMultiplier(horse)).toBe(1);
   });
