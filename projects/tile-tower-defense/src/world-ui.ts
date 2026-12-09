@@ -10,7 +10,14 @@ import { recruitableUnits, factions, worldIslands } from './i18n/content';
 import { worldBalance } from '../shared/config/world';
 import type { GameStore } from './store';
 import type { IslandScene } from './IslandScene';
-import { avatar, icon, stat, unitTraits, recruitEffectDescription } from './views';
+import {
+  avatar,
+  icon,
+  stat,
+  unitTraits,
+  recruitEffectDescription,
+  setActionCardAvailability,
+} from './views';
 
 /** World navigation never changes whose island the HUD commands control. */
 export class WorldUI {
@@ -194,7 +201,11 @@ export class WorldUI {
     }
     document.getElementById('send-cards')!.onclick = (event) => {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-send]');
-      if (button?.dataset.send && !button.disabled && this.target !== null) {
+      if (
+        button?.dataset.send &&
+        button.getAttribute('aria-disabled') !== 'true' &&
+        this.target !== null
+      ) {
         void store.send({
           type: 'send',
           kind: button.dataset.send,
@@ -465,14 +476,21 @@ export class WorldUI {
     }
     requestAnimationFrame(() => this.updateRosterOverflow());
     this.renderOpponentPicker(opponents);
-    const locked =
-      ['lobby', 'finished'].includes(this.store.world?.round?.phase ?? '') ||
-      !this.store.ready ||
-      this.store.pending ||
-      this.store.ownSlot === null ||
-      this.target === null ||
-      this.store.state.phase === 'lost' ||
-      (staged ? room <= 0 : flightCount >= worldBalance.maxFlightsPerCaptain);
+    const phase = this.store.world?.round?.phase;
+    let lockReason = '';
+    if (!this.store.ready || this.store.ownSlot === null || this.store.state.phase === 'lost') {
+      lockReason = t('action.unavailable');
+    } else if (this.store.pending) {
+      lockReason = t('connection.wait');
+    } else if (phase === 'lobby') {
+      lockReason = t('action.recruitPhase');
+    } else if (phase === 'finished') {
+      lockReason = t('match.finished');
+    } else if (this.target === null) {
+      lockReason = t('world.noOpponent');
+    } else if (staged ? room <= 0 : flightCount >= worldBalance.maxFlightsPerCaptain) {
+      lockReason = t('action.recruitCapacity');
+    }
     const cards = document.getElementById('send-cards')!;
     // Keep buttons and scroll positions stable across server acknowledgements.
     const rosterSignature = `${this.store.faction}:${staged}`;
@@ -484,7 +502,7 @@ export class WorldUI {
             unit: unit.name,
             cost: unit.meatCost,
           });
-          return `<button class="action-card recruit-card" data-send="${unit.id}" aria-label="${label}" title="${label}">
+          return `<button type="button" class="action-card recruit-card" data-send="${unit.id}" aria-label="${label}">
           ${avatar(unit, this.store.faction)}
           <span class="recruit-card-body"><span class="card-name">${escapeHtml(unit.name)}</span>
           <span class="card-cost">${icon('meat')}${unit.meatCost}</span></span>
@@ -517,8 +535,10 @@ export class WorldUI {
           .join('');
     }
     for (const unit of recruitableUnits) {
-      cards.querySelector<HTMLButtonElement>(`[data-send="${unit.id}"]`)!.disabled =
-        locked || unit.meatCost > this.store.state.meat;
+      const card = cards.querySelector<HTMLButtonElement>(`[data-send="${unit.id}"]`)!;
+      const costReason =
+        unit.meatCost > this.store.state.meat ? t('action.needMeat', { meat: unit.meatCost }) : '';
+      setActionCardAvailability(card, card.getAttribute('aria-label')!, lockReason, costReason);
     }
     document.getElementById('send-capacity')!.textContent = staged
       ? [

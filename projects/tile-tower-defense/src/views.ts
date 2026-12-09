@@ -91,17 +91,11 @@ export function avatar(unit: UnitDef, faction?: Faction) {
 const number = (value: number) => Number(value.toFixed(1));
 const disabled = (condition: boolean) => (condition ? 'disabled' : '');
 
-export function buildCards(
-  state: State,
-  selected: string | undefined,
-  locked: boolean,
-  faction: Faction = 'blue',
-) {
+export function buildCards(faction: Faction) {
   return towers
     .map(
       (tower) => `
-    <button class="action-card ${selected === tower.id ? 'chosen' : ''}" aria-pressed="${selected === tower.id}" data-build="${tower.id}"
-      ${disabled(locked || state.phase !== 'prepare' || state.gold < tower.cost)} title="${escapeHtml(tower.description)}">
+    <button type="button" class="action-card" aria-pressed="false" data-build="${tower.id}">
       ${portrait(factionArt(tower.avatar, faction))}
       <span class="card-name">${escapeHtml(tower.name)}</span><span class="unit-traits">${combatTypes(tower)}</span>
       <span class="card-cost">${icon('gold')}${tower.cost}</span>
@@ -109,6 +103,23 @@ export function buildCards(
   `,
     )
     .join('');
+}
+
+export function setActionCardAvailability(
+  card: HTMLButtonElement,
+  tooltip: string,
+  lockReason: string,
+  costReason: string,
+) {
+  const reason = lockReason || costReason;
+  card.setAttribute('aria-disabled', String(!!reason));
+  card.toggleAttribute('data-cost-short', !lockReason && !!costReason);
+  if (reason) {
+    card.setAttribute('aria-description', reason);
+  } else {
+    card.removeAttribute('aria-description');
+  }
+  card.title = reason ? `${reason}\n${tooltip}` : tooltip;
 }
 
 export function draftCards(state: State, selected: string | undefined, locked: boolean) {

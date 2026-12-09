@@ -266,7 +266,7 @@
             title="Field guide"
             data-i18n-title="a11y.guide"
           >
-            ?
+            <span class="guide-button-icon" aria-hidden="true">?</span>
           </button>
           <button
             id="statistics-open"
@@ -420,14 +420,35 @@
         </div>
         <div id="action-dock" class="action-dock paper-panel">
           <div class="dock-tabs">
-            <button id="tab-build" class="active" aria-pressed="true">
-              <span data-i18n="common.build">Build</span></button
-            ><button id="tab-send" aria-pressed="false">
-              <span data-i18n="common.recruit">Recruit</span></button
-            ><span id="income"></span>
+            <div
+              id="dock-tablist"
+              role="tablist"
+              aria-label="Match actions"
+              data-i18n-aria-label="a11y.matchActions"
+            >
+              <button id="tab-build" role="tab" aria-selected="true" aria-controls="build-tray">
+                <span data-i18n="common.build">Build</span>
+              </button>
+              <button
+                id="tab-send"
+                role="tab"
+                aria-selected="false"
+                aria-controls="send-tray"
+                tabindex="-1"
+              >
+                <span data-i18n="common.recruit">Recruit</span>
+              </button>
+            </div>
+            <span id="income"></span>
           </div>
-          <div id="build-tray" class="card-tray"></div>
-          <div id="send-tray" hidden>
+          <div
+            id="build-tray"
+            class="card-tray"
+            role="tabpanel"
+            aria-labelledby="tab-build"
+            tabindex="0"
+          ></div>
+          <div id="send-tray" role="tabpanel" aria-labelledby="tab-send" tabindex="0" hidden>
             <div class="expedition-target">
               <span id="opponent-label" data-i18n="world.opponent">Opponent</span>
               <button

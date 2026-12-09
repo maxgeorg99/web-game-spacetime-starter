@@ -1,0 +1,548 @@
+@media not all and (forced-colors: active) {
+  body[data-ui-theme='warcraftcn'] {
+    --warcraft-ink: #fff1d2;
+    --warcraft-muted: #d7c9ae;
+    --warcraft-accent: #ffd789;
+    --warcraft-rule: #b6a07559;
+    --warcraft-well: #211e19;
+    --warcraft-blue: #1a2a49;
+    --warcraft-card-art: url('/art/ui/warcraftcn/card-bg.webp');
+    --warcraft-input-art: url('/art/ui/warcraftcn/input-frame.webp');
+    --warcraft-button-art: url('/art/ui/warcraftcn/button-bg-sm.webp');
+    --warcraft-primary-art: url('/art/ui/warcraftcn/button-bg-with-frame-sm.webp');
+    --warcraft-tab-art: url('/art/ui/warcraftcn/tab-list.webp');
+    --warcraft-tab-active-art: url('/art/ui/warcraftcn/tab-list-active.webp');
+    --tutorial-highlight: var(--warcraft-accent);
+  }
+
+  body[data-ui-theme='warcraftcn'] #gameplay-tutorial {
+    position: relative;
+    padding: 14px 18px 14px 22px;
+    border: 0;
+    border-radius: 0;
+    background:
+      url('/art/ui/warcraftcn/scroll-content.webp') center / calc(100% - 18px) calc(100% - 8px)
+        no-repeat,
+      linear-gradient(#f3d9a1, #f3d9a1) center / calc(100% - 25px) calc(100% - 14px) no-repeat;
+    box-shadow: none;
+    color: #382414;
+  }
+
+  body[data-ui-theme='warcraftcn'] #gameplay-tutorial::before,
+  body[data-ui-theme='warcraftcn'] #gameplay-tutorial::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    width: 15px;
+    background: url('/art/ui/warcraftcn/scroll-handle.png') center / 100% 100% no-repeat;
+    pointer-events: none;
+  }
+
+  body[data-ui-theme='warcraftcn'] #gameplay-tutorial::before {
+    left: 0;
+  }
+
+  body[data-ui-theme='warcraftcn'] #gameplay-tutorial::after {
+    right: 0;
+    transform: scaleX(-1);
+  }
+
+  body[data-ui-theme='warcraftcn'] #tutorial-title {
+    font-family: Georgia, serif;
+  }
+
+  body[data-ui-theme='warcraftcn'] #tutorial-progress {
+    color: #633d20;
+  }
+
+  body[data-ui-theme='warcraftcn'] #gameplay-tutorial #tutorial-instruction {
+    font-size: 13px;
+  }
+
+  body[data-ui-theme='warcraftcn'] #gameplay-tutorial #tutorial-close {
+    color: #57331b;
+    background: transparent;
+  }
+
+  body[data-ui-theme='warcraftcn'] #gameplay-tutorial #tutorial-close:hover {
+    background: #ad74272e;
+  }
+
+  body[data-ui-theme='warcraftcn']
+    #gameplay-tutorial
+    :is(#tutorial-title, #tutorial-close):focus-visible {
+    outline: 2px solid #633d20;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    body[data-ui-theme='warcraftcn'] #gameplay-tutorial:not([hidden]) {
+      --scroll-opening: 460ms cubic-bezier(0.2, 0.65, 0.3, 1) both;
+      --scroll-closing: 300ms ease-in-out both;
+      animation: tutorial-scroll-paper var(--scroll-opening);
+    }
+
+    body[data-ui-theme='warcraftcn'] #gameplay-tutorial:not([hidden])::before,
+    body[data-ui-theme='warcraftcn'] #gameplay-tutorial:not([hidden])::after {
+      animation: tutorial-scroll-handles var(--scroll-opening);
+    }
+
+    body[data-ui-theme='warcraftcn'] #gameplay-tutorial:not([hidden]) > * {
+      animation: tutorial-scroll-copy 180ms ease-out 280ms both;
+    }
+
+    body[data-ui-theme='warcraftcn'] #gameplay-tutorial[data-scroll-closing] {
+      animation: tutorial-scroll-paper-roll-up var(--scroll-closing);
+    }
+
+    body[data-ui-theme='warcraftcn'] #gameplay-tutorial[data-scroll-closing]::before,
+    body[data-ui-theme='warcraftcn'] #gameplay-tutorial[data-scroll-closing]::after {
+      animation: tutorial-scroll-handles-roll-up var(--scroll-closing);
+    }
+
+    body[data-ui-theme='warcraftcn'] #gameplay-tutorial[data-scroll-closing] > * {
+      animation: tutorial-scroll-copy-hide 100ms ease-in both;
+    }
+
+    @keyframes tutorial-scroll-paper {
+      from {
+        background-size:
+          0 calc(100% - 8px),
+          0 calc(100% - 14px);
+      }
+    }
+
+    @keyframes tutorial-scroll-handles {
+      from {
+        margin-inline: calc(50% - 15px);
+      }
+    }
+
+    @keyframes tutorial-scroll-copy {
+      from {
+        opacity: 0;
+      }
+    }
+
+    @keyframes tutorial-scroll-paper-roll-up {
+      to {
+        background-size:
+          0 calc(100% - 8px),
+          0 calc(100% - 14px);
+      }
+    }
+
+    @keyframes tutorial-scroll-handles-roll-up {
+      to {
+        margin-inline: calc(50% - 15px);
+      }
+    }
+
+    @keyframes tutorial-scroll-copy-hide {
+      to {
+        opacity: 0;
+      }
+    }
+  }
+
+  /* Keep the match layout and controls; use thinner frames than the harbor. */
+  body[data-ui-theme='warcraftcn'][data-screen='game'] {
+    --paper-ink: var(--warcraft-ink);
+    --paper-muted: var(--warcraft-muted);
+    --paper-rule: #937959;
+    --paper-slot: #413428;
+    --paper-hover: #504031;
+    --blue-ink: var(--warcraft-accent);
+    --warcraft-selected: #37445b;
+    color: var(--warcraft-ink);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] :is(.paper-panel, dialog),
+  body[data-ui-theme='warcraftcn'][data-screen='game']:not(.compact-layout) .world-navigation {
+    --warcraft-frame-width: 9px 10px 8px;
+    border-image: var(--warcraft-card-art) 66 66 55 fill / var(--warcraft-frame-width) stretch;
+    background: var(--warcraft-well) content-box;
+    image-rendering: auto;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] dialog {
+    --warcraft-frame-width: 15px 14px 12px;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] dialog::backdrop {
+    background: #101725b8;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] .settings #wave-preview {
+    border-image: none;
+    background: transparent;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] :is(.wave-number, .play-hint, #notice) {
+    background: var(--warcraft-well);
+    border-radius: 4px;
+    color: var(--warcraft-ink);
+    text-shadow: none;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] .play-hint {
+    width: fit-content;
+    margin-inline: auto;
+    padding-inline: 8px;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] #notice {
+    color: #ffceab;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']
+    :is(.wave-caption h2, .catalog-head h2, .tower-heading h2, #result-title) {
+    color: var(--warcraft-accent);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] #phase {
+    color: var(--warcraft-ink);
+    background: var(--warcraft-blue);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']
+    :is(
+      .wave-panel p,
+      .preview-arrow,
+      #army-count,
+      .world-controls > span,
+      .mobile-menu-section h3
+    ) {
+    color: var(--warcraft-muted);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] .mobile-menu-section {
+    border-color: var(--warcraft-rule);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] .audio-setting input {
+    accent-color: var(--warcraft-accent);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']
+    button:where(:not(.primary, [role='tab'], .captain-choice button)):active:not(
+      :disabled,
+      [aria-disabled='true']
+    ) {
+    background: var(--paper-hover);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']
+    :is(.wave-hud button:not(.primary), .settings > summary, #dock-toggle, .world-controls button) {
+    border-image: var(--warcraft-button-art) 38 54 fill / 4px 5px stretch;
+    background: var(--warcraft-blue) padding-box;
+    color: var(--warcraft-ink);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']
+    :is(
+      .wave-hud button:not(.primary),
+      .settings > summary,
+      #dock-toggle,
+      .world-controls button
+    ):hover:not(:disabled) {
+    filter: brightness(1.2);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] .dock-tabs [role='tab'] {
+    min-width: 0;
+    padding-inline: 14px;
+    border: 1px solid transparent;
+    border-image: var(--warcraft-tab-art) 20 25 fill / 7px 8px stretch;
+    border-radius: 0;
+    background: var(--paper-slot) padding-box;
+    color: var(--warcraft-ink);
+    overflow-wrap: anywhere;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] .dock-tabs [aria-selected='true'] {
+    border-image-source: var(--warcraft-tab-active-art);
+    color: var(--warcraft-accent);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] .dock-tabs [role='tab']:hover {
+    filter: brightness(1.15);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] .dock-tabs [aria-selected='true']::after {
+    content: none;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] .primary::after {
+    border-image: var(--warcraft-primary-art) 70 226 fill / 6px 12px stretch;
+    filter: none;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] .primary:hover:not(:disabled)::after {
+    filter: brightness(1.2);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] .primary:active:not(:disabled)::after {
+    filter: brightness(0.86);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] .primary:disabled::after {
+    filter: saturate(0.25) brightness(0.7);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']
+    :is(button[aria-pressed='true'], .action-card.chosen, .world-navigation .own-island) {
+    box-shadow: inset 0 0 0 2px var(--warcraft-accent);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']
+    :is(
+      #opponent-choices button[aria-pressed='true'],
+      .biome-choice[aria-pressed='true'],
+      .capacity-choice[aria-pressed='true']
+    ) {
+    background: var(--warcraft-selected);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']
+    :is(.action-card.chosen, .world-navigation .own-island) {
+    background: var(--warcraft-selected);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']
+    :is(.skill.capstone, .tower-stats, .mage-summary, .captain-portrait-stage, .statistics-bar) {
+    background: var(--warcraft-well);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] .action-card:disabled {
+    background: #302820;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']
+    :is(.skill.invested, .skill.capstone.invested) {
+    border-color: var(--paper-rule);
+    background: var(--warcraft-selected);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']
+    :is(.action-card, .skill):hover:not(:disabled, [aria-disabled='true']) {
+    border-inline-color: var(--warcraft-accent);
+    border-bottom-color: var(--warcraft-accent);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] :is([data-build], [data-send]) {
+    border-color: #b48c56;
+    border-bottom-color: #83633c;
+    background: linear-gradient(#58432e, #413125);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']
+    :is([data-build], [data-send]):hover:not(.chosen, [aria-disabled='true']) {
+    border-color: var(--warcraft-accent);
+    background: linear-gradient(#655037, #49382a);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] [data-build].chosen {
+    background: var(--warcraft-selected);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']
+    #send-cards
+    [data-send]:active:not([aria-disabled='true']) {
+    background: var(--warcraft-selected);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']
+    :is([data-build], [data-send])[aria-disabled='true'] {
+    border-color: #918276;
+    background: #302820;
+    box-shadow: none;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']
+    :is([data-build], [data-send]):focus-visible {
+    outline: 2px solid #fff3d4;
+    outline-offset: -4px;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] #draft .ribbon-title {
+    padding: 3px 4px;
+    color: var(--warcraft-accent);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] :is(#build-tray, #send-cards) .card-cost {
+    padding: 2px 6px;
+    border-radius: 3px;
+    background: #231d17;
+    font-variant-numeric: tabular-nums;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']
+    :is(#build-tray, #send-cards)
+    [aria-disabled='true']
+    .card-cost {
+    color: var(--warcraft-muted);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']
+    :is(#build-tray, #send-cards)
+    [data-cost-short]
+    .card-cost {
+    color: #ffbaaa;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] #draft .ribbon-title::after {
+    content: none;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']
+    :is(
+      .card-cost,
+      #send-cards .card-cost,
+      .captain-card small .compact-stat,
+      .catalog-wave-number
+    ) {
+    color: var(--warcraft-accent);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']
+    :is(
+      .draft-description,
+      .unit-stats,
+      .skill-branch h4,
+      .mage-summary p,
+      .captain-picker-hint,
+      .captain-choice p,
+      .captain-choice small,
+      .captain-seats,
+      .catalog-tile small,
+      .catalog-wave-description,
+      .statistics-note,
+      .statistics-grid dt,
+      .statistics-tower-heading small,
+      #result-stats
+    ) {
+    color: var(--warcraft-muted);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] .trait-fast {
+    color: #b9dca4;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] .trait-slow {
+    color: #ffb4a1;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] .trait-tough {
+    color: #b7d2ef;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] .trait-siege {
+    color: #e3c2ec;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] .world-navigation .roster-scroll {
+    background: var(--paper-slot);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] .roster-viewport::before,
+  body[data-ui-theme='warcraftcn'][data-screen='game'] .roster-viewport::after {
+    background: none;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] #world-roster {
+    scrollbar-color: var(--paper-rule) var(--warcraft-well);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] #world-roster:focus-visible {
+    outline-color: var(--warcraft-accent);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']:not(.compact-layout) .world-navigation {
+    padding: 9px 9px 8px;
+    border-width: 1px;
+    border-style: solid;
+    border-color: transparent;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']:not(.compact-layout)
+    #world-roster
+    .captain-card {
+    min-width: 0;
+    padding: 7px 8px;
+    border: 1px solid transparent;
+    border-image: var(--warcraft-tab-art) 20 25 / 5px 7px stretch;
+    border-radius: 0;
+    background: var(--paper-slot) padding-box;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']:not(.compact-layout)
+    #world-roster
+    .captain-card:hover {
+    filter: brightness(1.18);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']:not(.compact-layout)
+    #world-roster
+    .captain-card:focus-visible {
+    outline-offset: -3px;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']:not(.compact-layout)
+    #world-roster
+    .own-island {
+    border-image-source: var(--warcraft-tab-active-art);
+    background-color: #554329;
+    color: var(--warcraft-accent);
+    box-shadow: none;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']:not(.compact-layout)
+    .world-navigation
+    .roster-scroll {
+    border-image: var(--warcraft-button-art) 38 54 fill / 4px 5px stretch;
+    border-radius: 0;
+    background: var(--warcraft-blue) padding-box;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']
+    :is(.close-button, .captain-choice h3, .captain-playstyle) {
+    color: var(--warcraft-ink);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] .captain-choice {
+    background: var(--paper-slot);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] .captain-batch select {
+    color: var(--warcraft-ink);
+    background: var(--warcraft-well);
+    border-color: var(--paper-rule);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] #captain-picker-status {
+    color: #ffb49c;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] .statistics-board {
+    --report-paper: var(--paper-slot);
+    --report-ink: var(--warcraft-ink);
+    --report-edge: var(--paper-rule);
+    --report-moss: #8faa87;
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']
+    :is(.catalog-branch, .catalog-wave, .catalog-waves) {
+    border-color: var(--paper-rule);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game'] .disclosure-summary::after {
+    border-color: var(--warcraft-accent);
+  }
+
+  body[data-ui-theme='warcraftcn'][data-screen='game']
+    :is(.catalog-branch, .catalog-wave, .statistics-tower, .statistics-fold)
+    > summary:hover {
+    background: var(--paper-hover);
+  }
+}
