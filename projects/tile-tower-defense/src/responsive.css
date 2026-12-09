@@ -541,6 +541,13 @@
   overflow: auto;
   overscroll-behavior: contain;
 }
+.compact-layout .dock-tabs,
+.compact-layout #dock-tablist {
+  flex-wrap: wrap;
+}
+.compact-layout #dock-tablist {
+  flex: 1 1 auto;
+}
 .compact-layout #dock-toggle {
   display: block;
   position: sticky;
