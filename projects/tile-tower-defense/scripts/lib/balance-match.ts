@@ -7,9 +7,10 @@ import { advanceWorld } from '../../shared/game/world-clock';
 import { freshWorld, joinWorld, worldCommand, type WorldAction } from '../../shared/game/world';
 import type { WorldSeat, WorldState } from '../../shared/game/world';
 
-export const modes = ['defense', 'free-for-all'] as const;
+export const modes = ['defense', 'free-for-all', 'delayed-opening'] as const;
 export type MatchMode = (typeof modes)[number];
 export type MatchEnd = 'wave-limit' | 'match-finished' | 'tick-limit';
+const delayedOpeningSeconds = 22;
 
 function snapshot(seat: WorldSeat) {
   const state = seat.state;
@@ -52,12 +53,16 @@ export function simulateMatch(seed: number, biome: BiomeId, mode: MatchMode, max
     decisionIn: 0.5,
     raidIn: hostCaptain.raidSeconds / 2,
   };
+  let ticks = 0;
   const runComs = (state: WorldState) => {
+    if (mode === 'delayed-opening' && ticks * balance.tickSeconds < delayedOpeningSeconds) {
+      return stepComs(state);
+    }
     // The host uses the same policy and cadence, but still counts as a human for
     // the production match-ending rule. Commands may replace the seat objects.
     state.seats[0].com = hostAgent;
     try {
-      return stepComs(state, mode === 'free-for-all');
+      return stepComs(state, mode !== 'defense');
     } finally {
       hostAgent = state.seats[0].com!;
       delete state.seats[0].com;
@@ -73,7 +78,6 @@ export function simulateMatch(seed: number, biome: BiomeId, mode: MatchMode, max
     final: snapshot(seat),
   }));
 
-  let ticks = 0;
   let wave = 0;
   let end: MatchEnd = 'tick-limit';
   const maxTicks = Math.ceil((maxWaves * 300) / balance.tickSeconds);

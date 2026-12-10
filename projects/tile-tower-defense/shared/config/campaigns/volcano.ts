@@ -30,7 +30,7 @@ export const volcanoWaves = [
   },
   {
     id: 'volcano-coal-swarm',
-    interval: 0.65,
+    interval: 0.85,
     healthMultiplier: 1.3,
     groups: [
       {
@@ -92,7 +92,11 @@ export const volcanoWaves = [
       },
       {
         unit: 'gnoll',
-        count: 8,
+        count: 4,
+      },
+      {
+        unit: 'torch_goblin',
+        count: 4,
       },
     ],
   },
@@ -300,7 +304,11 @@ export const volcanoWaves = [
       },
       {
         unit: 'pyromancer',
-        count: 10,
+        count: 6,
+      },
+      {
+        unit: 'imp',
+        count: 4,
       },
     ],
   },

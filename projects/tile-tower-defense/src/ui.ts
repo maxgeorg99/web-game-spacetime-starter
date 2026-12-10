@@ -16,6 +16,8 @@ import {
   draftCards,
   towerPanel,
   catalogContent,
+  catalogMenu,
+  catalogSections,
   combatTypes,
   icon,
   avatar,
@@ -151,12 +153,60 @@ export class UI {
         this.closeSelection();
       }
     });
+    this.setupCatalog();
+    // Dismiss before Phaser handles the next selection, so clicking another tower
+    // can open its panel without that same interaction immediately closing it.
+    document.addEventListener('pointerdown', (event) => {
+      const panel = element('selection-panel');
+      if (!panel.hidden && event.target instanceof Node && !panel.contains(event.target)) {
+        this.closeSelection();
+      }
+    });
+    this.render(true);
+  }
+
+  private setupCatalog() {
     const dialog = element('catalog') as HTMLDialogElement;
+    const body = element('catalog-body');
+    const title = element('catalog-title');
+    const menu = element('catalog-menu');
+    const content = element('catalog-content');
+    const back = button('catalog-back');
+    let returnFocus: HTMLButtonElement | undefined;
+
+    element('catalog-sections').innerHTML = catalogMenu();
+    for (const section of catalogSections) {
+      const choice = button(`catalog-${section}`);
+      choice.onclick = () => {
+        const world = this.store.world;
+        const seat = world?.seats.find((seat) => seat.slot === this.store.ownSlot);
+        const wave = world?.round && seat ? recruitDepartureWave(world, seat) : 1;
+        returnFocus = choice;
+        title.textContent = t(`catalog.${section}`);
+        content.innerHTML = catalogContent(section, this.store.state.campaign, wave);
+        menu.hidden = true;
+        content.hidden = false;
+        back.hidden = false;
+        body.scrollTop = 0;
+        title.focus({ preventScroll: true });
+      };
+    }
+    const showMenu = () => {
+      title.textContent = t('catalog.title');
+      content.hidden = true;
+      content.replaceChildren();
+      menu.hidden = false;
+      back.hidden = true;
+      body.scrollTop = 0;
+    };
+    back.onclick = () => {
+      showMenu();
+      returnFocus?.focus();
+    };
     button('catalog-open').onclick = () => {
-      const seat = store.world?.seats.find((seat) => seat.slot === store.ownSlot);
-      const wave = store.world?.round && seat ? recruitDepartureWave(store.world, seat) : 1;
-      element('catalog-content').innerHTML = catalogContent(store.state.campaign, wave);
+      showMenu();
       dialog.showModal();
+      button(`catalog-${catalogSections[0]}`).focus({ preventScroll: true });
     };
     button('catalog-close').onclick = () => dialog.close();
     const outsideDialog = (event: MouseEvent) => {
@@ -178,16 +228,6 @@ export class UI {
       }
       backdropPress = false;
     });
-    // Dismiss before Phaser handles the next selection, so clicking another tower
-    // can open its panel without that same interaction immediately closing it.
-    document.addEventListener('pointerdown', (event) => {
-      const panel = element('selection-panel');
-      if (!panel.hidden && event.target instanceof Node && !panel.contains(event.target)) {
-        this.closeSelection();
-      }
-    });
-    element('catalog-content').innerHTML = catalogContent();
-    this.render(true);
   }
 
   private clickedButton(event: MouseEvent) {
@@ -260,7 +300,6 @@ export class UI {
       this.draftKind = undefined;
     }
     this.draftAvailable = draftAvailable;
-    document.body.classList.toggle('placement-active', !!(this.buildKind || this.draftKind));
     element('connection').textContent = this.store.status;
     element('notice').textContent = this.store.error;
     element('resources').innerHTML = `
@@ -324,7 +363,6 @@ export class UI {
     element('wave-number').textContent = defeated
       ? t('world.defeated')
       : t('wave.number', { number: waveIndex + 1, total: waves.length });
-    element('phase').textContent = t(`phase.${state.phase}`);
     element('wave-title').textContent =
       state.phase === 'won' ? t('wave.defended') : defeated ? t('wave.destroyed') : wave.name;
     element('wave-units').innerHTML = (defeated ? [] : wave.groups)
@@ -332,7 +370,7 @@ export class UI {
         const unit = unitDef(group.unit);
         return `
         <div class="wave-unit">${avatar(unit)}
-          <span><b>${group.count} × ${escapeHtml(unit.name)}</b><small class="wave-stat-row">${stat('health', `${neutralWaveHealth(unit.id, wave.healthMultiplier, waveIndex, state.campaign)} HP`)} ${stat('leak', `${unit.leak} DMG`)} ${combatTypes({ defenseType: unit.defenseType })}</small></span>
+          <span><b>${group.count} × ${escapeHtml(unit.name)}</b><small class="wave-stat-row">${stat('health', `${neutralWaveHealth(unit.id, wave.healthMultiplier, waveIndex)} HP`)} ${stat('leak', `${unit.leak} DMG`)} ${combatTypes({ defenseType: unit.defenseType })}</small></span>
         </div>
       `;
       })
@@ -365,7 +403,6 @@ export class UI {
               : round.phase === 'draft'
                 ? t('match.draft', { seconds: Math.ceil(round.remaining) })
                 : t('match.waveStarting');
-      element('phase').textContent = label;
       start.textContent =
         round.phase === 'lobby' && host
           ? t(needsOpponent ? 'match.addOpponent' : 'match.begin')
@@ -382,7 +419,6 @@ export class UI {
           players: speed.eligible,
           seconds: Math.max(0, Math.ceil(speed.remaining - 0.000001)),
         };
-        element('phase').textContent = `${label} · ${values.speed}×`;
         start.textContent = t(
           !speed.available ? 'speed.wait' : voted ? 'speed.voted' : 'speed.vote',
           values,
@@ -393,28 +429,6 @@ export class UI {
       }
     }
 
-    const draftHint = this.draftKind
-      ? state.path
-        ? 'draft.chooseDirection'
-        : 'hint.placeTile'
-      : 'draft.chooseDiscovery';
-    element('instruction').textContent =
-      state.phase === 'won'
-        ? t('hint.won')
-        : defeated
-          ? t('hint.lost')
-          : this.tab === 'draft'
-            ? t(draftHint)
-            : this.tab === 'send'
-              ? t('hint.send')
-              : t(this.buildKind ? 'hint.placeTower' : 'hint.chooseTower');
-    if (round?.phase === 'lobby') {
-      element('instruction').textContent = t('match.lobbyHint');
-    } else if (round?.phase === 'finished') {
-      element('instruction').textContent = t('match.finishedHint');
-    } else if (round && defeated) {
-      element('instruction').textContent = t('result.eliminated');
-    }
     const tower = state.towers.find((tower) => this.selected && sameCell(tower, this.selected));
     const panel = element('selection-panel');
     const selection = element('selection');

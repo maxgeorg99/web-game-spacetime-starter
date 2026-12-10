@@ -260,9 +260,9 @@ describe('shared combat', () => {
 });
 
 describe('projectiles and presentation data', () => {
-  test('all configured avatars, skill icons and projectile assets exist', () => {
+  test('all configured unit art, skill icons and projectile assets exist', () => {
     const paths = [
-      ...units.map((unit) => unit.avatar),
+      ...units.flatMap((unit) => [unit.avatar, unit.art]),
       ...skillTrees.flatMap((tree) => tree.nodes.map((node) => node.icon)),
       ...Object.values(uiIcons),
       ...towers.map((tower) => tower.projectile.art),
@@ -466,13 +466,11 @@ describe('confirmed death presentation records', () => {
   });
 });
 
-test('only Sky neutral health ramps back to the standard scaling after the opening', () => {
+test('neutral health ramps back to standard scaling after the opening', () => {
   expect(Array.from({ length: 7 }, (_, index) => neutralHealthScale(index))).toEqual([
-    1, 1, 1, 1, 1.08, 1.17, 1.25,
+    0.75, 0.82, 0.9, 1, 1.08, 1.17, 1.25,
   ]);
-  expect(neutralHealthScale(0, 'volcano-v1')).toBe(1.25);
-  expect(neutralHealthScale(0, 'ocean-v1')).toBe(1.25);
-  expect(neutralHealthScale(0, 'highlands-v1')).toBe(1.25);
+  expect(neutralHealthScale()).toBe(1.25);
 });
 
 test.each(['sky-v1', 'volcano-v1', 'ocean-v1', 'highlands-v1'] as const)(
@@ -499,9 +497,7 @@ test.each(['sky-v1', 'volcano-v1', 'ocean-v1', 'highlands-v1'] as const)(
       step(state);
       const first = state.enemies[0];
       expect(first.kind).toBe(unitDef(wave.groups[0].unit).id);
-      expect(first.maxHealth).toBe(
-        neutralWaveHealth(first.kind, wave.healthMultiplier, index, campaignId),
-      );
+      expect(first.maxHealth).toBe(neutralWaveHealth(first.kind, wave.healthMultiplier, index));
       expect(state.spawnIn).toBeCloseTo(wave.interval - balance.tickSeconds);
     }
     const restarted = command({ ...fresh(false, campaignId), phase: 'lost' }, { type: 'restart' });

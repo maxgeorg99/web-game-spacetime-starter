@@ -30,7 +30,7 @@ export const highlandsWaves = [
   },
   {
     id: 'highlands-pine-runners',
-    interval: 0.7,
+    interval: 0.85,
     healthMultiplier: 1.25,
     groups: [
       {
@@ -103,7 +103,11 @@ export const highlandsWaves = [
       },
       {
         unit: 'gnome',
-        count: 10,
+        count: 6,
+      },
+      {
+        unit: 'slingshot_gnome',
+        count: 4,
       },
     ],
   },

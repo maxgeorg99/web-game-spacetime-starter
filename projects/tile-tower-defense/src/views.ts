@@ -18,7 +18,8 @@ import { discoveries, rarityColors } from '../shared/config/drafting';
 import { assetUrl } from './assets';
 import { t, th, escapeHtml } from './i18n';
 import {
-  bevyUnits,
+  campaignEnemies,
+  recruitableUnits,
   towers,
   wavesFor,
   tiles,
@@ -287,31 +288,57 @@ function catalogUnit(unit: Localized<UnitDef>, recruitWave = 1) {
     </article>
   `;
 }
-export function catalogContent(campaign?: CampaignId, recruitWave = 1) {
+export const catalogSections = ['towers', 'enemies', 'recruits', 'land', 'waves'] as const;
+type CatalogSection = (typeof catalogSections)[number];
+
+export function catalogMenu() {
+  const art = {
+    towers: portrait(towerDef('watchtower').avatar),
+    enemies: avatar(unitDef('ogre')),
+    recruits: avatar(unitDef('warrior')),
+    land: portrait('tiles/grove'),
+    waves: icon('cooldown'),
+  };
+  return catalogSections
+    .map(
+      (section) => `<button id="catalog-${section}" type="button" class="catalog-section">
+        <span class="catalog-section-art" aria-hidden="true">${art[section]}</span>
+        <span>${th(`catalog.${section}`)}</span><span aria-hidden="true">›</span>
+      </button>`,
+    )
+    .join('');
+}
+
+export function catalogContent(section: CatalogSection, campaign?: CampaignId, recruitWave = 1) {
+  switch (section) {
+    case 'towers':
+      return `<div class="catalog-grid">${towers.map(catalogTower).join('')}</div>`;
+    case 'enemies':
+      return `<div class="catalog-grid">${campaignEnemies.map((unit) => catalogUnit(unit)).join('')}</div>`;
+    case 'recruits':
+      return `<div class="catalog-grid">${recruitableUnits.map((unit) => catalogUnit(unit, recruitWave)).join('')}</div>`;
+    case 'land': {
+      const theme = biomeDef(campaignBiome(campaign));
+      return `<div class="catalog-grid catalog-tiles">${tiles
+        .map((tile) => {
+          const rarity = discoveries[tile.id].rarity;
+          return `<article class="catalog-tile" style="--rarity:#${rarityColors[rarity].toString(16)}">
+            <span class="rarity-label">${th(`draft.${rarity}`)}</span>
+            <span class="tile-preview" style="--tile-color:#${theme.terrain[tile.id].toString(16)}">${'art' in tile ? portrait(tile.art) : ''}</span>
+            <h4>${escapeHtml(tile.name)}</h4><p>${escapeHtml(tile.description)}</p>
+            <small>${th('catalog.tileUnlock', { depth: discoveries[tile.id].unlock })}</small>
+          </article>`;
+        })
+        .join('')}</div>`;
+    }
+    case 'waves':
+      return catalogWaves(campaign);
+  }
+}
+
+function catalogWaves(campaign?: CampaignId) {
   const waves = wavesFor(campaign);
-  const theme = biomeDef(campaignBiome(campaign));
   return `
-    <h3>${th('catalog.towers')}</h3><div class="catalog-grid">${towers.map(catalogTower).join('')}</div>
-    <h3>${th('catalog.land')}</h3><div class="catalog-grid catalog-tiles">${tiles
-      .map((tile) => {
-        const rarity = discoveries[tile.id].rarity;
-        return `<article class="catalog-tile" style="--rarity:#${rarityColors[rarity].toString(16)}">
-        <span class="rarity-label">${th(`draft.${rarity}`)}</span>
-        <span class="tile-preview" style="--tile-color:#${theme.terrain[tile.id].toString(16)}">${'art' in tile ? portrait(tile.art) : ''}</span>
-        <h4>${escapeHtml(tile.name)}</h4><p>${escapeHtml(tile.description)}</p>
-        <small>${th('catalog.tileUnlock', { depth: discoveries[tile.id].unlock })}</small>
-      </article>`;
-      })
-      .join('')}</div>
-    <h3>${th('catalog.recruits')}</h3><div class="catalog-grid">${bevyUnits
-      .filter((unit) => unit.recruitable)
-      .map((unit) => catalogUnit(unit, recruitWave))
-      .join('')}</div>
-    <h3>${th('catalog.enemies')}</h3><div class="catalog-grid">${bevyUnits
-      .filter((unit) => !unit.recruitable)
-      .map((unit) => catalogUnit(unit, recruitWave))
-      .join('')}</div>
-    <h3>${th('catalog.waves')}</h3>
     <div class="catalog-waves">${waves
       .map(
         (wave, index) => `
@@ -328,13 +355,13 @@ export function catalogContent(campaign?: CampaignId, recruitWave = 1) {
           <div class="catalog-wave-content">
             ${wave.description ? `<p class="catalog-wave-description">${escapeHtml(wave.description)}</p>` : ''}
             <div class="catalog-wave-modifiers">
-              <span>${icon('health')}<b>×${Number((wave.healthMultiplier * neutralHealthScale(index, campaign)).toFixed(3))}</b> ${th('catalog.waveHealth')}</span>
+              <span>${icon('health')}<b>×${Number((wave.healthMultiplier * neutralHealthScale(index)).toFixed(3))}</b> ${th('catalog.waveHealth')}</span>
               <span>${icon('cooldown')}<b>${wave.interval}s</b> ${th('catalog.waveSpacing')}</span>
             </div>
             <div class="catalog-wave-groups">${wave.groups
               .map((group) => {
                 const unit = unitDef(group.unit);
-                return `<div class="catalog-wave-unit">${avatar(unit)}<div><strong>${group.count} × ${escapeHtml(unit.name)}</strong><div class="catalog-wave-unit-stats">${stat('health', neutralWaveHealth(unit.id, wave.healthMultiplier, index, campaign))}${stat('leak', unit.leak)}${combatTypes({ defenseType: unit.defenseType })}</div></div></div>`;
+                return `<div class="catalog-wave-unit">${avatar(unit)}<div><strong>${group.count} × ${escapeHtml(unit.name)}</strong><div class="catalog-wave-unit-stats">${stat('health', neutralWaveHealth(unit.id, wave.healthMultiplier, index))}${stat('leak', unit.leak)}${combatTypes({ defenseType: unit.defenseType })}</div></div></div>`;
               })
               .join('')}</div>
           </div>

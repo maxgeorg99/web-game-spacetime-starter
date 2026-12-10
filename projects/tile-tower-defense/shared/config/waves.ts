@@ -17,7 +17,7 @@ export const waves = [
   },
   {
     id: 'green-tide',
-    interval: 0.65,
+    interval: 0.85,
     healthMultiplier: 1.3,
     groups: [
       { unit: 'goblin', count: 16 },
@@ -54,11 +54,19 @@ export const waves = [
       },
       {
         unit: 'spider',
-        count: 10,
+        count: 6,
+      },
+      {
+        unit: 'bee',
+        count: 4,
       },
       {
         unit: 'gnoll',
-        count: 8,
+        count: 4,
+      },
+      {
+        unit: 'torch_goblin',
+        count: 4,
       },
     ],
   },
@@ -69,7 +77,11 @@ export const waves = [
     groups: [
       {
         unit: 'paddle_fish',
-        count: 16,
+        count: 12,
+      },
+      {
+        unit: 'boom_fish',
+        count: 4,
       },
       {
         unit: 'harpoon_fish',
@@ -103,7 +115,11 @@ export const waves = [
     groups: [
       {
         unit: 'gnome',
-        count: 12,
+        count: 8,
+      },
+      {
+        unit: 'slingshot_gnome',
+        count: 4,
       },
       {
         unit: 'thief',
@@ -228,7 +244,11 @@ export const waves = [
     groups: [
       {
         unit: 'gargoyle',
-        count: 10,
+        count: 6,
+      },
+      {
+        unit: 'bat',
+        count: 4,
       },
       {
         unit: 'headless_horseman',
@@ -266,7 +286,11 @@ export const waves = [
       },
       {
         unit: 'pyromancer',
-        count: 10,
+        count: 6,
+      },
+      {
+        unit: 'imp',
+        count: 4,
       },
     ],
   },

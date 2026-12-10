@@ -1,10 +1,8 @@
-/** First post-playtest balance pass; tune with full matches before treating as final. */
 export const combatBalance = {
   neutralHealthMultiplier: 1.25,
-  skyOpeningHealthMultipliers: [1, 1, 1, 1, 1.08, 1.17],
+  neutralOpeningHealthMultipliers: [0.75, 0.82, 0.9, 1, 1.08, 1.17],
   recruits: {
-    openingHealthMultiplier: 0.8,
-    openingWaves: 3,
+    openingHealthMultipliers: [0.5, 0.55, 0.65, 0.82],
     baseHealthMultiplier: 1.25,
     healthPerWave: 0.25,
     healthPerWaveSquared: 0.025,

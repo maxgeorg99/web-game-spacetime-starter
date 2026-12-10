@@ -12,8 +12,9 @@ import { expect, test } from 'bun:test';
 import { freshWorld, joinWorld, worldCommand, stepWorld } from '../shared/game/world';
 import { stepComs, chooseComAction } from '../shared/game/com';
 import { fresh } from '../shared/game/rules';
-import { towers } from '../shared/config';
+import { balance, towerDef, towers } from '../shared/config';
 import { comCaptains } from '../shared/config/com';
+import { worldBalance } from '../shared/config/world';
 
 function soloWithCom() {
   return worldCommand(joinWorld(freshWorld(), 'alice'), 'alice', 0, { type: 'add-com' });
@@ -64,7 +65,7 @@ test('solo COMs draft, pay for towers and upgrades, and send paid expeditions on
   world = worldCommand(world, 'alice', 1, { type: 'begin' });
   let spentMeat = 0;
   let raids = 0;
-  for (let tick = 0; tick < 100; tick++) {
+  for (let tick = 0; tick < worldBalance.openingDraftSeconds / balance.tickSeconds; tick++) {
     const stagedBefore = world.seats[1].staging?.length ?? 0;
     stepComs(world);
     for (const troop of (world.seats[1].staging ?? []).slice(stagedBefore)) {
@@ -241,7 +242,7 @@ test('between-wave defense cannot award neutral wave income', () => {
   for (let tick = 0; tick < 350; tick++) {
     stepWorld(world);
   }
-  expect(world.seats[1].state.gold).toBe(138);
+  expect(world.seats[1].state.gold).toBe(balance.startGold - towerDef('watchtower').cost + 8);
   expect(world.seats[1].state.wave).toBe(0);
   expect(world.seats[1].state.phase).toBe('prepare');
 });
@@ -310,11 +311,12 @@ test('construction stays open as all players draft, auto-place and launch togeth
   const build = { type: 'build', kind: 'watchtower', x: 0, y: -1 } as const;
   expect(() => worldCommand(world, 'a', 0, build)).toThrow('not active');
   world = worldCommand(world, 'a', 0, { type: 'begin' });
+  expect(world.round?.remaining).toBe(worldBalance.openingDraftSeconds);
   world = worldCommand(world, 'a', 1, build);
   expect(world.seats[0].state.towers).toHaveLength(1);
   expect(world.seats[0].state.phase).toBe('draft');
   const lengths = world.seats.map((s) => s.state.tiles.length);
-  for (let tick = 0; tick < 99; tick++) {
+  for (let tick = 1; tick < worldBalance.openingDraftSeconds / balance.tickSeconds; tick++) {
     stepWorld(world);
   }
   expect(world.round?.phase).toBe('draft');
@@ -948,10 +950,10 @@ test('recruitment display stacks unit types across targets without changing purc
 });
 
 test('recruit wave scaling remains useful through wave twenty and campaign rollover', () => {
-  expect(scaledRecruitStats('warrior', 1).health).toBe(50);
-  expect(scaledRecruitStats('warrior', 2).health).toBe(64);
-  expect(scaledRecruitStats('warrior', 3).health).toBe(80);
-  expect(scaledRecruitStats('warrior', 4).health).toBe(124);
+  expect(scaledRecruitStats('warrior', 1).health).toBe(32);
+  expect(scaledRecruitStats('warrior', 2).health).toBe(44);
+  expect(scaledRecruitStats('warrior', 3).health).toBe(65);
+  expect(scaledRecruitStats('warrior', 4).health).toBe(102);
   expect(scaledRecruitStats('warrior', 10).health).toBe(330);
   expect(scaledRecruitStats('warrior', 20).health).toBe(924);
   expect(scaledRecruitStats('king', 20).health).toBe(2955);

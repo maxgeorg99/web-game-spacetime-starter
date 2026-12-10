@@ -1,0 +1,562 @@
+{
+  "version": "0.70.0",
+  "highlights": [
+    "Start with 210 gold and 25 seconds to build in the first shared draft. Early enemies and raids have less health, and wave three gives towers more time between spawns.",
+    "Meet six enemies in later waves. Bee, Bat, Imp, Boom Fish, Slingshot Gnome, and Torch Goblin use temporary portraits and sprites.",
+    "Open the Match guide to browse Towers, Enemies, Recruits, Land, or Waves. Learn to play is available from the menu.",
+    "The desktop resource bar lines up with the wave preview. The preview caption shows the wave title, and the action dock is clear of floating gameplay tips."
+  ],
+  "changes": [
+    {
+      "section": "Units",
+      "label": "Bee",
+      "avatar": "avatars/bee",
+      "kind": "Added",
+      "stats": [
+        {
+          "label": "Health",
+          "after": 25
+        },
+        {
+          "label": "Damage",
+          "after": 0
+        },
+        {
+          "label": "Range (tiles)",
+          "after": 0
+        },
+        {
+          "label": "Attack interval (s)",
+          "after": 1
+        },
+        {
+          "label": "Move speed",
+          "after": 1.406
+        },
+        {
+          "label": "Recruitable",
+          "after": "No"
+        },
+        {
+          "label": "Cost (meat)",
+          "after": 0
+        },
+        {
+          "label": "Bounty (gold)",
+          "after": 8
+        },
+        {
+          "label": "Keep damage",
+          "after": 1
+        },
+        {
+          "label": "Attack type",
+          "after": "Magic"
+        },
+        {
+          "label": "Defense type",
+          "after": "Agility"
+        }
+      ]
+    },
+    {
+      "section": "Units",
+      "label": "Bat",
+      "avatar": "avatars/bat",
+      "kind": "Added",
+      "stats": [
+        {
+          "label": "Health",
+          "after": 200
+        },
+        {
+          "label": "Damage",
+          "after": 0
+        },
+        {
+          "label": "Range (tiles)",
+          "after": 0
+        },
+        {
+          "label": "Attack interval (s)",
+          "after": 1
+        },
+        {
+          "label": "Move speed",
+          "after": 0.469
+        },
+        {
+          "label": "Recruitable",
+          "after": "No"
+        },
+        {
+          "label": "Cost (meat)",
+          "after": 0
+        },
+        {
+          "label": "Bounty (gold)",
+          "after": 22
+        },
+        {
+          "label": "Keep damage",
+          "after": 3
+        },
+        {
+          "label": "Attack type",
+          "after": "Blunt"
+        },
+        {
+          "label": "Defense type",
+          "after": "Mystical"
+        }
+      ]
+    },
+    {
+      "section": "Units",
+      "label": "Imp",
+      "avatar": "avatars/imp",
+      "kind": "Added",
+      "stats": [
+        {
+          "label": "Health",
+          "after": 50
+        },
+        {
+          "label": "Damage",
+          "after": 0
+        },
+        {
+          "label": "Range (tiles)",
+          "after": 0
+        },
+        {
+          "label": "Attack interval (s)",
+          "after": 1
+        },
+        {
+          "label": "Move speed",
+          "after": 0.781
+        },
+        {
+          "label": "Recruitable",
+          "after": "No"
+        },
+        {
+          "label": "Cost (meat)",
+          "after": 0
+        },
+        {
+          "label": "Bounty (gold)",
+          "after": 16
+        },
+        {
+          "label": "Keep damage",
+          "after": 2
+        },
+        {
+          "label": "Attack type",
+          "after": "Magic"
+        },
+        {
+          "label": "Defense type",
+          "after": "Mystical"
+        }
+      ]
+    },
+    {
+      "section": "Units",
+      "label": "Boom Fish",
+      "avatar": "avatars/boom_fish",
+      "kind": "Added",
+      "stats": [
+        {
+          "label": "Health",
+          "after": 40
+        },
+        {
+          "label": "Damage",
+          "after": 0
+        },
+        {
+          "label": "Range (tiles)",
+          "after": 0
+        },
+        {
+          "label": "Attack interval (s)",
+          "after": 1
+        },
+        {
+          "label": "Move speed",
+          "after": 1.016
+        },
+        {
+          "label": "Recruitable",
+          "after": "No"
+        },
+        {
+          "label": "Cost (meat)",
+          "after": 0
+        },
+        {
+          "label": "Bounty (gold)",
+          "after": 9
+        },
+        {
+          "label": "Keep damage",
+          "after": 1
+        },
+        {
+          "label": "Attack type",
+          "after": "Blunt"
+        },
+        {
+          "label": "Defense type",
+          "after": "Agility"
+        }
+      ]
+    },
+    {
+      "section": "Units",
+      "label": "Slingshot Gnome",
+      "avatar": "avatars/slingshot_gnome",
+      "kind": "Added",
+      "stats": [
+        {
+          "label": "Health",
+          "after": 25
+        },
+        {
+          "label": "Damage",
+          "after": 0
+        },
+        {
+          "label": "Range (tiles)",
+          "after": 0
+        },
+        {
+          "label": "Attack interval (s)",
+          "after": 1
+        },
+        {
+          "label": "Move speed",
+          "after": 1.328
+        },
+        {
+          "label": "Recruitable",
+          "after": "No"
+        },
+        {
+          "label": "Cost (meat)",
+          "after": 0
+        },
+        {
+          "label": "Bounty (gold)",
+          "after": 7
+        },
+        {
+          "label": "Keep damage",
+          "after": 1
+        },
+        {
+          "label": "Attack type",
+          "after": "Blunt"
+        },
+        {
+          "label": "Defense type",
+          "after": "Agility"
+        }
+      ]
+    },
+    {
+      "section": "Units",
+      "label": "Torch Goblin",
+      "avatar": "avatars/torch_goblin",
+      "kind": "Added",
+      "stats": [
+        {
+          "label": "Health",
+          "after": 45
+        },
+        {
+          "label": "Damage",
+          "after": 0
+        },
+        {
+          "label": "Range (tiles)",
+          "after": 0
+        },
+        {
+          "label": "Attack interval (s)",
+          "after": 1
+        },
+        {
+          "label": "Move speed",
+          "after": 0.781
+        },
+        {
+          "label": "Recruitable",
+          "after": "No"
+        },
+        {
+          "label": "Cost (meat)",
+          "after": 0
+        },
+        {
+          "label": "Bounty (gold)",
+          "after": 9
+        },
+        {
+          "label": "Keep damage",
+          "after": 1
+        },
+        {
+          "label": "Attack type",
+          "after": "Pierce"
+        },
+        {
+          "label": "Defense type",
+          "after": "Armor"
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Sky · Wave 3",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Spawn interval (s)",
+          "before": 0.65,
+          "after": 0.85
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Sky · Wave 6",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Enemies",
+          "before": "12 × Snake, 10 × Spider, 8 × Gnoll",
+          "after": "12 × Snake, 6 × Spider, 4 × Bee, 4 × Gnoll, 4 × Torch Goblin"
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Sky · Wave 7",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Enemies",
+          "before": "16 × Paddle Fish, 16 × Harpoon Fish",
+          "after": "12 × Paddle Fish, 4 × Boom Fish, 16 × Harpoon Fish"
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Sky · Wave 9",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Enemies",
+          "before": "12 × Gnome, 12 × Thief, 12 × Satyr Archer",
+          "after": "8 × Gnome, 4 × Slingshot Gnome, 12 × Thief, 12 × Satyr Archer"
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Sky · Wave 16",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Enemies",
+          "before": "10 × Gargoyle, 12 × Headless Horseman",
+          "after": "6 × Gargoyle, 4 × Bat, 12 × Headless Horseman"
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Sky · Wave 18",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Enemies",
+          "before": "12 × Gryphon, 14 × Dragon, 10 × Pyromancer",
+          "after": "12 × Gryphon, 14 × Dragon, 6 × Pyromancer, 4 × Imp"
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Volcano · Wave 3",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Spawn interval (s)",
+          "before": 0.65,
+          "after": 0.85
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Volcano · Wave 6",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Enemies",
+          "before": "12 × Snake, 10 × Spider, 8 × Gnoll",
+          "after": "12 × Snake, 10 × Spider, 4 × Gnoll, 4 × Torch Goblin"
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Volcano · Wave 18",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Enemies",
+          "before": "10 × Gargoyle, 14 × Dragon, 10 × Pyromancer",
+          "after": "10 × Gargoyle, 14 × Dragon, 6 × Pyromancer, 4 × Imp"
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Ocean · Wave 3",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Spawn interval (s)",
+          "before": 0.65,
+          "after": 0.85
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Ocean · Wave 6",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Enemies",
+          "before": "14 × Snake, 12 × Paddle Fish, 8 × Lizard",
+          "after": "14 × Snake, 8 × Paddle Fish, 4 × Boom Fish, 8 × Lizard"
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Highlands · Wave 3",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Spawn interval (s)",
+          "before": 0.7,
+          "after": 0.85
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Highlands · Wave 7",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Enemies",
+          "before": "16 × Dwarf, 10 × Gnome",
+          "after": "16 × Dwarf, 6 × Gnome, 4 × Slingshot Gnome"
+        }
+      ]
+    },
+    {
+      "section": "Combat balance",
+      "label": "Neutral enemies",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave 1 health multiplier",
+          "after": 0.75
+        },
+        {
+          "label": "Wave 2 health multiplier",
+          "after": 0.82
+        },
+        {
+          "label": "Wave 3 health multiplier",
+          "after": 0.9
+        },
+        {
+          "label": "Wave 4 health multiplier",
+          "after": 1
+        },
+        {
+          "label": "Wave 5 health multiplier",
+          "after": 1.08
+        },
+        {
+          "label": "Wave 6 health multiplier",
+          "after": 1.17
+        }
+      ]
+    },
+    {
+      "section": "Combat balance",
+      "label": "Sky enemy health",
+      "kind": "Removed",
+      "stats": []
+    },
+    {
+      "section": "Combat balance",
+      "label": "Airship raids",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Opening-wave health multiplier",
+          "before": 0.8
+        },
+        {
+          "label": "Waves affected by opening modifier",
+          "before": 3
+        },
+        {
+          "label": "Wave 1 health multiplier",
+          "after": 0.5
+        },
+        {
+          "label": "Wave 2 health multiplier",
+          "after": 0.55
+        },
+        {
+          "label": "Wave 3 health multiplier",
+          "after": 0.65
+        },
+        {
+          "label": "Wave 4 health multiplier",
+          "after": 0.82
+        }
+      ]
+    },
+    {
+      "section": "Combat balance",
+      "label": "Match opening",
+      "kind": "Added",
+      "stats": [
+        {
+          "label": "Starting gold",
+          "after": 210
+        },
+        {
+          "label": "First shared draft (s)",
+          "after": 25
+        }
+      ]
+    }
+  ]
+}
