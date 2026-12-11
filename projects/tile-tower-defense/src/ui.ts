@@ -83,8 +83,13 @@ export class UI {
     };
     scene.onSelect = (point) => this.selectCell(point);
     store.subscribe(() => this.render());
-    button('start').onclick = () => {
-      if (button('start').hasAttribute('data-add-opponent')) {
+    const start = button('start');
+    const speedTooltip = element('speed-tooltip');
+    const showSpeedTooltip = () => speedTooltip.removeAttribute('data-dismissed');
+    start.addEventListener('pointerenter', showSpeedTooltip);
+    start.addEventListener('focus', showSpeedTooltip);
+    start.onclick = () => {
+      if (start.hasAttribute('data-add-opponent')) {
         button('add-com').click();
         return;
       }
@@ -148,6 +153,7 @@ export class UI {
     button('selection-close').onclick = () => this.closeSelection();
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
+        speedTooltip.setAttribute('data-dismissed', '');
         this.buildKind = undefined;
         this.draftKind = undefined;
         this.closeSelection();
@@ -379,10 +385,19 @@ export class UI {
     const seats = this.store.world?.seats.filter((seat) => seat.owner) ?? [];
     const host = seats[0]?.slot === this.store.ownSlot;
     const needsOpponent = round?.phase === 'lobby' && host && seats.length < 2;
+    const speedControl = round?.phase === 'combat' && !!speed && !defeated;
+    const speedTooltip = element('speed-tooltip');
+    speedTooltip.hidden = !speedControl;
+    start.classList.toggle('primary', !speedControl);
     start.removeAttribute('aria-pressed');
-    start.removeAttribute('title');
     start.toggleAttribute('data-add-opponent', needsOpponent);
-    start.toggleAttribute('data-speed-control', round?.phase === 'combat' && !!speed && !defeated);
+    start.toggleAttribute('data-speed-control', speedControl);
+    if (speedControl) {
+      start.setAttribute('aria-describedby', speedTooltip.id);
+    } else {
+      start.removeAttribute('aria-describedby');
+      speedTooltip.removeAttribute('data-dismissed');
+    }
     start.disabled = locked || !['prepare', 'won', 'lost'].includes(state.phase);
     start.textContent = ended
       ? t('wave.restart')
@@ -425,7 +440,6 @@ export class UI {
         );
         start.disabled = locked || !speed.available;
         start.setAttribute('aria-pressed', String(voted));
-        start.title = t('speed.help', values);
       }
     }
 
