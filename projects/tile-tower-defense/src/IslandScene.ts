@@ -399,7 +399,9 @@ export class IslandScene extends Phaser.Scene {
     );
     this.scale.on('resize', this.resize, this);
     this.unsubscribe = this.store.subscribe(() => this.render());
+    this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.updateViews, this);
     this.events.once('shutdown', () => {
+      this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.updateViews, this);
       this.unsubscribe?.();
       this.scale.off('resize', this.resize, this);
     });
@@ -955,6 +957,15 @@ export class IslandScene extends Phaser.Scene {
       art.setRotation(reducedMotion ? 0 : Math.sin(phase * 0.7) * 0.018);
     }
   }
+  private updateViews(time: number) {
+    const camera = this.cameras.main;
+    const topLeft = this.cameraPoint(0, 0);
+    const bottomRight = this.cameraPoint(camera.width, camera.height);
+    for (const view of this.views) {
+      view.update(time, topLeft, bottomRight);
+    }
+  }
+
   update(time: number, delta: number) {
     this.atmosphere?.update(delta);
     this.updateFlights(time, delta);

@@ -4,7 +4,7 @@ import { isRecruitmentCell } from './recruitment';
 import { campaignWaves, type CampaignId } from '../config/campaigns';
 import { freshStatistics, statistics, towerStatistics } from './statistics';
 import { pathFor, pathExtensions, extensionAt, extensionLand, applyExtension } from './paths';
-import { magePoints, branchPoints, mageAspect, migrateMages } from './magic';
+import { branchPoints, mageAspect, migrateMages } from './magic';
 import { magicBalance, schools } from '../config/magic';
 import { terrainBonuses } from '../config/drafting';
 import { draftOffers } from './drafting';
@@ -169,13 +169,17 @@ export type UpgradeFailure =
   | { kind: 'prerequisite'; skill: string; rank: number }
   | { kind: 'gold'; amount: number };
 
+export function skillPoints(tower: Pick<Tower, 'kind' | 'ranks'>) {
+  return treeDef(tower.kind).nodes.reduce((total, node) => total + (tower.ranks[node.id] ?? 0), 0);
+}
+
 export function upgradeFailure(s: State, tower: Tower, nodeId: string): UpgradeFailure | undefined {
   const node = treeDef(tower.kind).nodes.find((n) => n.id === nodeId);
   if (!node) {
     return { kind: 'unknown' };
   }
   const tree = treeDef(tower.kind);
-  if (tree.pointLimit && magePoints(tower) >= tree.pointLimit) {
+  if (tree.pointLimit && skillPoints(tower) >= tree.pointLimit) {
     return { kind: 'points', limit: tree.pointLimit };
   }
   if (node.branchPoints && branchPoints(tower, schools[node.branch]) < node.branchPoints) {

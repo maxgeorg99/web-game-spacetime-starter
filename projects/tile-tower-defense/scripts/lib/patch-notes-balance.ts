@@ -114,8 +114,13 @@ export function captureBalance(): BalanceSnapshot {
           avatar: towers.find(({ id }) => id === tree.tower)?.avatar,
         };
         const upgrades: [string, Entry][] = tree.nodes.map((node) => {
-          const damage = node.stat === 'damage';
-          const bonus = Number((node.perRank * 100).toFixed(4));
+          const percent = Number((node.perRank * 100).toFixed(4));
+          const bonus: Record<string, Stat> =
+            node.stat === 'splash'
+              ? { 'Splash radius per rank (tiles)': node.perRank }
+              : node.stat === 'damage'
+                ? { 'Damage bonus per rank': `+${percent}%` }
+                : { 'Bonus per rank (%)': percent };
           return [
             `${tree.tower}/${node.id}`,
             {
@@ -128,9 +133,7 @@ export function captureBalance(): BalanceSnapshot {
                 'Max rank': node.maxRank,
                 'Cost (gold)': node.goldCost,
                 Stat: title(node.stat === 'attackSpeed' ? 'attack speed' : node.stat),
-                [damage ? 'Damage bonus per rank' : 'Bonus per rank (%)']: damage
-                  ? `+${bonus}%`
-                  : bonus,
+                ...bonus,
                 ...optional('Branch points required', node.branchPoints),
                 ...optional(
                   'Prerequisite',

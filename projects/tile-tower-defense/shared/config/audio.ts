@@ -6,6 +6,7 @@ export const soundCues = {
   build: { file: 'build.mp3', gain: 0.45, cooldownMs: 150 },
   upgrade: { file: 'upgrade.mp3', gain: 0.4, cooldownMs: 200 },
   launch: { file: 'launch.mp3', gain: 0.25, cooldownMs: 100 },
+  holy: { file: 'holy.ogg', gain: 0.3, cooldownMs: 180 },
   stone: { file: 'stone.ogg', gain: 0.4, cooldownMs: 180 },
   impact: { file: 'impact.mp3', gain: 0.2, cooldownMs: 120 },
   keep: { file: 'keep.mp3', gain: 0.5, cooldownMs: 400 },

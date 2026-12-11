@@ -1,5 +1,5 @@
 {
-  "version": "0.71.0",
+  "version": "0.72.0",
   "balance": {
     "Towers": {
       "watchtower": {
@@ -1142,7 +1142,7 @@
           "Max rank": 3,
           "Cost (gold)": 30,
           "Stat": "Splash",
-          "Bonus per rank (%)": 20
+          "Splash radius per rank (tiles)": 0.2
         }
       },
       "catapult/scatter": {
@@ -1400,7 +1400,9 @@
           "label": "Holy Tower",
           "avatar": "monastery"
         },
-        "stats": {}
+        "stats": {
+          "Skill point limit": 12
+        }
       },
       "holy/radiance": {
         "label": "Radiance",
@@ -1417,6 +1419,43 @@
           "Cost (gold)": 35,
           "Stat": "Damage",
           "Damage bonus per rank": "+20%"
+        }
+      },
+      "holy/sunfire": {
+        "label": "Sunfire",
+        "icon": "icons/skill-105",
+        "tower": {
+          "id": "holy",
+          "label": "Holy Tower",
+          "avatar": "monastery"
+        },
+        "stats": {
+          "Branch": "Radiance",
+          "Tier": 2,
+          "Max rank": 2,
+          "Cost (gold)": 55,
+          "Stat": "Damage",
+          "Damage bonus per rank": "+25%",
+          "Prerequisite": "Radiance rank 3"
+        }
+      },
+      "holy/judgment": {
+        "label": "Judgment",
+        "icon": "icons/skill-90",
+        "tower": {
+          "id": "holy",
+          "label": "Holy Tower",
+          "avatar": "monastery"
+        },
+        "stats": {
+          "Branch": "Radiance",
+          "Tier": 3,
+          "Max rank": 1,
+          "Cost (gold)": 100,
+          "Stat": "Damage",
+          "Damage bonus per rank": "+50%",
+          "Prerequisite": "Sunfire rank 2",
+          "Capstone": "Yes"
         }
       },
       "holy/reach": {
@@ -1436,6 +1475,43 @@
           "Bonus per rank (%)": 12
         }
       },
+      "holy/consecration": {
+        "label": "Consecration",
+        "icon": "icons/skill-70",
+        "tower": {
+          "id": "holy",
+          "label": "Holy Tower",
+          "avatar": "monastery"
+        },
+        "stats": {
+          "Branch": "Reach",
+          "Tier": 2,
+          "Max rank": 2,
+          "Cost (gold)": 60,
+          "Stat": "Splash",
+          "Splash radius per rank (tiles)": 0.3,
+          "Prerequisite": "Reach rank 3"
+        }
+      },
+      "holy/hallowed-ground": {
+        "label": "Hallowed Ground",
+        "icon": "icons/skill-65",
+        "tower": {
+          "id": "holy",
+          "label": "Holy Tower",
+          "avatar": "monastery"
+        },
+        "stats": {
+          "Branch": "Reach",
+          "Tier": 3,
+          "Max rank": 1,
+          "Cost (gold)": 110,
+          "Stat": "Splash",
+          "Splash radius per rank (tiles)": 0.45,
+          "Prerequisite": "Consecration rank 2",
+          "Capstone": "Yes"
+        }
+      },
       "holy/zeal": {
         "label": "Zeal",
         "icon": "icons/skill-48",
@@ -1451,6 +1527,43 @@
           "Cost (gold)": 35,
           "Stat": "Attack speed",
           "Bonus per rank (%)": 15
+        }
+      },
+      "holy/devotion": {
+        "label": "Devotion",
+        "icon": "icons/skill-110",
+        "tower": {
+          "id": "holy",
+          "label": "Holy Tower",
+          "avatar": "monastery"
+        },
+        "stats": {
+          "Branch": "Zeal",
+          "Tier": 2,
+          "Max rank": 2,
+          "Cost (gold)": 55,
+          "Stat": "Attack speed",
+          "Bonus per rank (%)": 20,
+          "Prerequisite": "Zeal rank 3"
+        }
+      },
+      "holy/dawn-chorus": {
+        "label": "Dawn Chorus",
+        "icon": "icons/skill-115",
+        "tower": {
+          "id": "holy",
+          "label": "Holy Tower",
+          "avatar": "monastery"
+        },
+        "stats": {
+          "Branch": "Zeal",
+          "Tier": 3,
+          "Max rank": 1,
+          "Cost (gold)": 100,
+          "Stat": "Attack speed",
+          "Bonus per rank (%)": 40,
+          "Prerequisite": "Devotion rank 2",
+          "Capstone": "Yes"
         }
       }
     },

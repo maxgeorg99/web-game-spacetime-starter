@@ -1,0 +1,304 @@
+{
+  "version": "0.72.0",
+  "highlights": [
+    "Holy Towers fire bolts of light that call down a golden strike on impact. Invest in three upgrade branches to strengthen hits, unlock area damage, or fire faster.",
+    "Fighters and their health bars move smoothly between server updates. Viewing one island draws less off-screen terrain."
+  ],
+  "changes": [
+    {
+      "section": "Tower upgrades",
+      "label": "Fragments",
+      "icon": "icons/skill-65",
+      "tower": {
+        "id": "catapult",
+        "label": "Catapult",
+        "avatar": "catapult-avatar"
+      },
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Bonus per rank (%)",
+          "before": 20
+        },
+        {
+          "label": "Splash radius per rank (tiles)",
+          "after": 0.2
+        }
+      ]
+    },
+    {
+      "section": "Tower upgrades",
+      "label": "Skill tree",
+      "tower": {
+        "id": "holy",
+        "label": "Holy Tower",
+        "avatar": "monastery"
+      },
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Skill point limit",
+          "after": 12
+        }
+      ]
+    },
+    {
+      "section": "Tower upgrades",
+      "label": "Sunfire",
+      "icon": "icons/skill-105",
+      "tower": {
+        "id": "holy",
+        "label": "Holy Tower",
+        "avatar": "monastery"
+      },
+      "kind": "Added",
+      "stats": [
+        {
+          "label": "Branch",
+          "after": "Radiance"
+        },
+        {
+          "label": "Tier",
+          "after": 2
+        },
+        {
+          "label": "Max rank",
+          "after": 2
+        },
+        {
+          "label": "Cost (gold)",
+          "after": 55
+        },
+        {
+          "label": "Stat",
+          "after": "Damage"
+        },
+        {
+          "label": "Damage bonus per rank",
+          "after": "+25%"
+        },
+        {
+          "label": "Prerequisite",
+          "after": "Radiance rank 3"
+        }
+      ]
+    },
+    {
+      "section": "Tower upgrades",
+      "label": "Judgment",
+      "icon": "icons/skill-90",
+      "tower": {
+        "id": "holy",
+        "label": "Holy Tower",
+        "avatar": "monastery"
+      },
+      "kind": "Added",
+      "stats": [
+        {
+          "label": "Branch",
+          "after": "Radiance"
+        },
+        {
+          "label": "Tier",
+          "after": 3
+        },
+        {
+          "label": "Max rank",
+          "after": 1
+        },
+        {
+          "label": "Cost (gold)",
+          "after": 100
+        },
+        {
+          "label": "Stat",
+          "after": "Damage"
+        },
+        {
+          "label": "Damage bonus per rank",
+          "after": "+50%"
+        },
+        {
+          "label": "Prerequisite",
+          "after": "Sunfire rank 2"
+        },
+        {
+          "label": "Capstone",
+          "after": "Yes"
+        }
+      ]
+    },
+    {
+      "section": "Tower upgrades",
+      "label": "Consecration",
+      "icon": "icons/skill-70",
+      "tower": {
+        "id": "holy",
+        "label": "Holy Tower",
+        "avatar": "monastery"
+      },
+      "kind": "Added",
+      "stats": [
+        {
+          "label": "Branch",
+          "after": "Reach"
+        },
+        {
+          "label": "Tier",
+          "after": 2
+        },
+        {
+          "label": "Max rank",
+          "after": 2
+        },
+        {
+          "label": "Cost (gold)",
+          "after": 60
+        },
+        {
+          "label": "Stat",
+          "after": "Splash"
+        },
+        {
+          "label": "Splash radius per rank (tiles)",
+          "after": 0.3
+        },
+        {
+          "label": "Prerequisite",
+          "after": "Reach rank 3"
+        }
+      ]
+    },
+    {
+      "section": "Tower upgrades",
+      "label": "Hallowed Ground",
+      "icon": "icons/skill-65",
+      "tower": {
+        "id": "holy",
+        "label": "Holy Tower",
+        "avatar": "monastery"
+      },
+      "kind": "Added",
+      "stats": [
+        {
+          "label": "Branch",
+          "after": "Reach"
+        },
+        {
+          "label": "Tier",
+          "after": 3
+        },
+        {
+          "label": "Max rank",
+          "after": 1
+        },
+        {
+          "label": "Cost (gold)",
+          "after": 110
+        },
+        {
+          "label": "Stat",
+          "after": "Splash"
+        },
+        {
+          "label": "Splash radius per rank (tiles)",
+          "after": 0.45
+        },
+        {
+          "label": "Prerequisite",
+          "after": "Consecration rank 2"
+        },
+        {
+          "label": "Capstone",
+          "after": "Yes"
+        }
+      ]
+    },
+    {
+      "section": "Tower upgrades",
+      "label": "Devotion",
+      "icon": "icons/skill-110",
+      "tower": {
+        "id": "holy",
+        "label": "Holy Tower",
+        "avatar": "monastery"
+      },
+      "kind": "Added",
+      "stats": [
+        {
+          "label": "Branch",
+          "after": "Zeal"
+        },
+        {
+          "label": "Tier",
+          "after": 2
+        },
+        {
+          "label": "Max rank",
+          "after": 2
+        },
+        {
+          "label": "Cost (gold)",
+          "after": 55
+        },
+        {
+          "label": "Stat",
+          "after": "Attack speed"
+        },
+        {
+          "label": "Bonus per rank (%)",
+          "after": 20
+        },
+        {
+          "label": "Prerequisite",
+          "after": "Zeal rank 3"
+        }
+      ]
+    },
+    {
+      "section": "Tower upgrades",
+      "label": "Dawn Chorus",
+      "icon": "icons/skill-115",
+      "tower": {
+        "id": "holy",
+        "label": "Holy Tower",
+        "avatar": "monastery"
+      },
+      "kind": "Added",
+      "stats": [
+        {
+          "label": "Branch",
+          "after": "Zeal"
+        },
+        {
+          "label": "Tier",
+          "after": 3
+        },
+        {
+          "label": "Max rank",
+          "after": 1
+        },
+        {
+          "label": "Cost (gold)",
+          "after": 100
+        },
+        {
+          "label": "Stat",
+          "after": "Attack speed"
+        },
+        {
+          "label": "Bonus per rank (%)",
+          "after": 40
+        },
+        {
+          "label": "Prerequisite",
+          "after": "Devotion rank 2"
+        },
+        {
+          "label": "Capstone",
+          "after": "Yes"
+        }
+      ]
+    }
+  ]
+}

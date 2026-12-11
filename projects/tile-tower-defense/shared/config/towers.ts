@@ -1,4 +1,6 @@
 import type { TowerDef } from './types';
+
+export const holyBoltArt = 'magic/holy-bolt';
 export const towers = [
   {
     id: 'watchtower',
@@ -39,7 +41,7 @@ export const towers = [
   {
     id: 'holy',
     attackType: 'divine',
-    projectile: { art: 'arrow', speed: 300 / 64 },
+    projectile: { art: holyBoltArt, speed: 300 / 64 },
     art: 'monastery',
     avatar: 'monastery',
     cost: 150,

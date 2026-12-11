@@ -88,6 +88,7 @@ export interface Projectile extends Point {
   launchHeight: number;
 }
 export interface Impact extends Point {
+  holy?: boolean;
   school?: MageAspect;
   from?: Point;
   capstone?: boolean;

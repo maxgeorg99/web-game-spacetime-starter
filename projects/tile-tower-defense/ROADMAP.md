@@ -1465,3 +1465,16 @@ menu from any section and open Learn to play there.
 - [x] Add the Bevy monastery as a divine-damage tower with faction art and damage, range, and attack speed upgrades.
 - [x] Present all four towers in a 2×2 build menu.
 - Manual handoff: build and upgrade a Holy Tower, check its shots against mystical enemies, and try the build grid on desktop and mobile.
+
+### Holy Tower mastery and battlefield performance
+
+Holy Tower upgrades preserve the three opening rank IDs and add two tiers to
+each branch. Radiance strengthens each hit, Reach unlocks area damage, and Zeal
+shortens the interval between shots. Twelve points allow two full branches or a
+mixed build. A gold bolt, pillar of light, impact ring, and the Bevy holy sound
+identify the attack. Reduced motion uses a fading ring at impact.
+
+The battlefield reuses fighter path positions within each snapshot and hides
+terrain outside the camera view. Fighter positions and their overlays interpolate
+between snapshots. Existing deployed worlds require the updated world module
+for Holy Tower upgrades and attacks.

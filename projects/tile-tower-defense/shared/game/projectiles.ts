@@ -1,7 +1,7 @@
 import { interceptProjectile } from './recruit-effects';
 import { dealDamage, type DamageSource } from './statistics';
 import { damageMultiplier, type AttackType } from '../config/damage';
-import { unitDef } from '../config';
+import { holyBoltArt, unitDef } from '../config';
 import type { ProjectileDef } from '../config';
 import { magicBalance } from '../config/magic';
 import type { Fighter, MagicPayload, Point, Projectile, State } from './model';
@@ -104,6 +104,7 @@ export function advanceProjectiles(state: State, delta: number) {
         ...projectile.aim,
         splash: ignition ? magicBalance.igniteRadius : projectile.splash,
         ally: projectile.ally,
+        ...(projectile.art === holyBoltArt ? { holy: true } : {}),
         ...(spell
           ? {
               school: ignition ? 'fire' : spell.school,

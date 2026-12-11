@@ -20,6 +20,7 @@ import { restoreState } from '../shared/game/save';
 import { describe, expect, test } from 'bun:test';
 import {
   balance,
+  holyBoltArt,
   towers,
   units,
   skillTrees,
@@ -270,6 +271,55 @@ describe('projectiles and presentation data', () => {
     for (const path of paths) {
       expect(existsSync(new URL(`../public/art/${path}.png`, import.meta.url))).toBe(true);
     }
+  });
+  test('Holy Tower unlocks capstones within its budget and consecrates the impact area', () => {
+    let state = fresh();
+    state.gold = 2000;
+    state = command(state, { type: 'build', kind: 'holy', x: 0, y: -1 });
+    const tower = state.towers[0].id;
+    const upgrade = (node: string) => command(state, { type: 'upgrade', tower, node });
+
+    expect(() => upgrade('consecration')).toThrow('Requires');
+    const twoBranches = [
+      ['reach', 'consecration', 'hallowed-ground'],
+      ['radiance', 'sunfire', 'judgment'],
+    ];
+    for (const [first, second, capstone] of twoBranches) {
+      for (let rank = 0; rank < 3; rank++) {
+        state = upgrade(first);
+      }
+      expect(() => upgrade(capstone)).toThrow('Requires');
+      state = upgrade(second);
+      state = upgrade(second);
+      state = upgrade(capstone);
+    }
+    expect(() => upgrade('zeal')).toThrow('12-point limit');
+    const stats = effectiveStats(state.towers[0], state);
+    expect(stats.damage).toBeCloseTo(65);
+    expect(stats.splash).toBeCloseTo(1.05);
+
+    state.phase = 'combat';
+    const target: Fighter = {
+      id: state.nextId++,
+      kind: 'mage',
+      progress: 2,
+      health: 200,
+      maxHealth: 200,
+      cooldown: 0,
+    };
+    const nearby: Fighter = { ...target, id: state.nextId++, progress: 2.5 };
+    state.enemies.push(target, nearby);
+    step(state);
+    expect(state.projectiles[0]).toMatchObject({
+      art: holyBoltArt,
+      attackType: 'divine',
+      splash: stats.splash,
+    });
+    advanceProjectiles(state, 1);
+    expect(target.health).toBeCloseTo(200 - stats.damage * 1.3);
+    expect(nearby.health).toBeCloseTo(target.health);
+    expect(state.impacts[0]).toMatchObject({ holy: true, ally: true, splash: stats.splash });
+    expect(state.projectiles).toHaveLength(0);
   });
   test('flight delays damage, follows a moving target, and impacts exactly once', () => {
     const state = fresh();
