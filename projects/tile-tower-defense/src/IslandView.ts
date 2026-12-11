@@ -22,14 +22,23 @@ import { t } from './i18n';
 import { factionArt, factions, type Faction } from '../shared/config/factions';
 import { worldIslands } from '../shared/config/world';
 import Phaser from 'phaser';
-import { tileDef, towerDef, unitDef } from '../shared/config';
-import { effectiveStats, expansionCells, onRoad, position, sameCell } from '../shared/game/rules';
+import { balance, holyBoltArt, tileDef, towerDef, unitDef } from '../shared/config';
+import {
+  distance,
+  effectiveStats,
+  expansionCells,
+  onRoad,
+  position,
+  sameCell,
+} from '../shared/game/rules';
 import type { Point } from '../shared/game/model';
 import type { State } from '../shared/game/model';
 
 type Actor = {
   sprite: Phaser.GameObjects.Sprite;
   bar: Phaser.GameObjects.Graphics;
+  barY: number;
+  motion?: { from: Point; to: Point; start: number };
   heal?: Phaser.GameObjects.Sprite;
   healMark?: Phaser.GameObjects.Graphics;
   castObserved?: boolean;
@@ -48,6 +57,8 @@ export class IslandView {
   private effects = new Set<Phaser.GameObjects.GameObject>();
   private lastNextId = 0;
   private landKey = '';
+  private landBounds?: ReturnType<IslandView['bounds']>;
+  private reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   private catapults = new Map<number, Phaser.GameObjects.Image>();
   private castle?: Phaser.Geom.Rectangle;
 
@@ -74,6 +85,7 @@ export class IslandView {
     this.castle = undefined;
     this.land.removeAll(true);
     this.landKey = '';
+    this.landBounds = undefined;
     this.knownTiles.clear();
     this.draftKind = undefined;
     this.selected = undefined;
@@ -255,6 +267,7 @@ export class IslandView {
     };
   }
   private drawLand() {
+    this.landBounds = this.bounds();
     this.catapults.clear();
     this.castle = undefined;
     this.land.removeAll(true);
@@ -682,6 +695,128 @@ export class IslandView {
       g.lineStyle(2, 0xffecab, 0.7).strokeEllipse(p.x, p.y, range * 130, range * 65);
     }
   }
+  update(time: number, topLeft: Point, bottomRight: Point) {
+    const bounds = this.landBounds;
+    if (bounds) {
+      this.land.setVisible(
+        bounds.x + bounds.width / 2 >= topLeft.x &&
+          bounds.x - bounds.width / 2 <= bottomRight.x &&
+          bounds.y + bounds.height / 2 >= topLeft.y &&
+          bounds.y - bounds.height / 2 <= bottomRight.y,
+      );
+    }
+    for (const actor of this.actors.values()) {
+      const motion = actor.motion;
+      if (!motion) {
+        continue;
+      }
+      const progress = Phaser.Math.Clamp(
+        (time - motion.start) / (balance.tickSeconds * 1000),
+        0,
+        1,
+      );
+      this.placeActor(
+        actor,
+        Phaser.Math.Linear(motion.from.x, motion.to.x, progress),
+        Phaser.Math.Linear(motion.from.y, motion.to.y, progress),
+      );
+      if (progress === 1) {
+        actor.motion = undefined;
+      }
+    }
+  }
+
+  private placeActor(actor: Actor, x: number, y: number) {
+    actor.sprite.setPosition(x, y);
+    actor.bar.setPosition(x, y);
+    actor.heal?.setPosition(x, y - 9);
+    actor.healMark?.setPosition(x, y + actor.barY - 16);
+    actor.burn?.badge.setPosition(x, y + actor.barY - 18);
+  }
+
+  private drawHolyImpact(point: Point, splash: number, reduced: boolean) {
+    const ring = this.trackEffect(this.add.graphics().setPosition(point.x, point.y).setDepth(1001));
+    const radius = splash ? splash * 64 : 14;
+    ring
+      .lineStyle(2, 0xffd26f, 0.9)
+      .strokeEllipse(0, 0, radius * 2, radius)
+      .lineStyle(1, 0xfff4bc, 0.9)
+      .strokeEllipse(0, 0, radius * 1.65, radius * 0.825);
+    this.polygon(
+      ring,
+      [
+        [-7, 0],
+        [0, -4],
+        [7, 0],
+        [0, 4],
+      ],
+      0xfff4bc,
+      0.9,
+    );
+    ring.setScale(!reduced && splash ? 0.55 : 1);
+    this.tweens.add({
+      targets: ring,
+      scale: reduced || splash ? 1 : 1.5,
+      alpha: 0,
+      duration: reduced ? 180 : 420,
+      ease: 'Quad.easeOut',
+      onComplete: () => ring.destroy(),
+    });
+
+    if (reduced) {
+      return;
+    }
+    const ray = this.trackEffect(this.add.graphics().setPosition(point.x, point.y).setDepth(1002));
+    this.polygon(
+      ray,
+      [
+        [-9, -5],
+        [-18, -60],
+        [-9, -86],
+        [0, -96],
+        [9, -86],
+        [18, -60],
+        [9, -5],
+      ],
+      0xffbd56,
+      0.28,
+    );
+    this.polygon(
+      ray,
+      [
+        [-4, -5],
+        [-7, -57],
+        [0, -78],
+        [7, -57],
+        [4, -5],
+      ],
+      0xffe59b,
+      0.58,
+    );
+    this.polygon(
+      ray,
+      [
+        [-12, -15],
+        [-3, -18],
+        [0, -38],
+        [3, -18],
+        [12, -15],
+        [3, -12],
+        [0, 0],
+        [-3, -12],
+      ],
+      0xfffbe0,
+    );
+    this.tweens.add({
+      targets: ray,
+      scaleX: 0.15,
+      alpha: 0,
+      duration: 250,
+      ease: 'Quad.easeOut',
+      onComplete: () => ray.destroy(),
+    });
+  }
+
   render() {
     if (!this.land) {
       return;
@@ -692,6 +827,7 @@ export class IslandView {
     }
     this.lastNextId = this.state.nextId;
     const s = this.state;
+    const reducedMotion = this.reducedMotion.matches;
     const defeated = s.phase === 'lost';
     const key = JSON.stringify([
       defeated,
@@ -718,12 +854,11 @@ export class IslandView {
         const ring = this.trackEffect(
           this.add.ellipse(p.x, p.y, 88, 44).setStrokeStyle(4, color).setDepth(1002),
         );
-        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
         this.tweens.add({
           targets: ring,
-          scale: reduced ? 1 : 2.2,
+          scale: reducedMotion ? 1 : 2.2,
           alpha: 0,
-          duration: reduced ? 150 : 700,
+          duration: reducedMotion ? 150 : 700,
           onComplete: () => ring.destroy(),
         });
       }
@@ -740,11 +875,7 @@ export class IslandView {
       const cooldown = effectiveStats(tower, this.state).cooldown;
       const duration = Math.min(1.1, cooldown);
       const elapsed = Math.max(0, cooldown - tower.cooldown);
-      if (
-        tower.cooldown > 0 &&
-        elapsed < duration &&
-        !matchMedia('(prefers-reduced-motion: reduce)').matches
-      ) {
+      if (tower.cooldown > 0 && elapsed < duration && !reducedMotion) {
         const frame = Math.min(12, Math.floor((elapsed / duration) * 13));
         sprite.setTexture(
           factionArt(frame < 9 ? 'catapult-fire' : 'catapult-load', this.faction),
@@ -755,17 +886,23 @@ export class IslandView {
       }
     }
     const live = new Set<number>();
-    for (const [fighters, ally] of [
-      [s.enemies, false],
-      [s.recruits, true],
+    const enemies = s.enemies.map((fighter) => ({ fighter, cell: position(fighter.progress, s) }));
+    const recruits = s.recruits.map((fighter) => ({
+      fighter,
+      cell: position(fighter.progress, s),
+    }));
+    const pathEnd = pathFor(s).length - 1;
+    for (const [fighters, opponents, ally] of [
+      [enemies, recruits, false],
+      [recruits, enemies, true],
     ] as const) {
-      for (const f of fighters) {
+      for (const { fighter: f, cell } of fighters) {
         live.add(f.id);
         const def = unitDef(f.kind),
-          p = this.project(position(f.progress, this.state));
+          p = this.project(cell);
         const visual = unitSpritePresentation[f.kind];
         const bodyHeight = (visual.groundY - visual.topY) * visual.frameSize * visual.scale;
-        const barY = p.y - bodyHeight - 8;
+        const barY = -bodyHeight - 8;
         const faction = ally
           ? this.faction
           : f.captainSlot !== undefined
@@ -779,34 +916,33 @@ export class IslandView {
             .setOrigin(0.5, visual.groundY)
             .setScale(visual.scale)
             .setFlipX(ally);
-          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          if (!reducedMotion) {
             sprite.play(art);
           }
-          actor = { sprite, bar: this.add.graphics() };
+          actor = { sprite, bar: this.add.graphics(), barY };
           this.actors.set(f.id, actor);
         }
-        const next = this.project(
-          position(
-            Math.max(0, Math.min(pathFor(s).length - 1, f.progress + (ally ? -0.1 : 0.1))),
-            s,
-          ),
+        const target = opponents.find((opponent) => distance(opponent.cell, cell) <= def.range);
+        const facing = this.project(
+          target?.cell ??
+            position(Math.max(0, Math.min(pathEnd, f.progress + (ally ? -0.1 : 0.1))), s),
         );
-        const opponents = ally ? s.enemies : s.recruits;
-        const target = opponents.find(
-          (unit) =>
-            Math.hypot(
-              position(unit.progress, this.state).x - position(f.progress, this.state).x,
-              position(unit.progress, this.state).y - position(f.progress, this.state).y,
-            ) <= def.range,
-        );
-        const facing = target ? this.project(position(target.progress, this.state)) : next;
         if (Math.abs(facing.x - p.x) > 0.01) {
           actor.sprite.setFlipX(facing.x < p.x);
         }
-        actor.sprite.setPosition(p.x, p.y).setDepth(500 + p.y / 10);
-        actor.heal?.setPosition(p.x, p.y - 9).setDepth(601 + p.y / 10);
-        actor.healMark?.setPosition(p.x, barY - 16).setDepth(705 + p.y / 10);
-        const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        actor.sprite.setDepth(500 + p.y / 10);
+        actor.heal?.setDepth(601 + p.y / 10);
+        actor.healMark?.setDepth(705 + p.y / 10);
+        if (reducedMotion) {
+          actor.motion = undefined;
+          this.placeActor(actor, p.x, p.y);
+        } else {
+          const from = { x: actor.sprite.x, y: actor.sprite.y };
+          const previousTarget = actor.motion?.to ?? from;
+          if (!sameCell(previousTarget, p)) {
+            actor.motion = { from, to: p, start: this.scene.time.now };
+          }
+        }
         const casting = hasAbility(f, 'monk') && (f.ability?.cast ?? 0) > 0;
         if (casting && !actor.castObserved) {
           actor.castUntil = this.scene.time.now + recruitEffectPresentation.heal.castMilliseconds;
@@ -828,7 +964,7 @@ export class IslandView {
           if (f.chill) {
             actor.sprite.setTint(0xc4efff);
           }
-          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          if (!reducedMotion) {
             actor.sprite.anims.resume();
           }
         }
@@ -836,9 +972,9 @@ export class IslandView {
           .clear()
           .setDepth(600 + p.y / 10)
           .fillStyle(0x354b42)
-          .fillRoundedRect(p.x - 16, barY, 32, 4, 2)
+          .fillRoundedRect(-16, barY, 32, 4, 2)
           .fillStyle(faction ? factions[faction].color : 0xe4a17f)
-          .fillRect(p.x - 15, barY + 1, 30 * Math.max(0, f.health / f.maxHealth), 2);
+          .fillRect(-15, barY + 1, 30 * Math.max(0, f.health / f.maxHealth), 2);
         if (f.ability) {
           if (f.ability.shield > 0) {
             const shield = recruitEffectPresentation.shield;
@@ -846,7 +982,7 @@ export class IslandView {
               1,
               f.ability.shield / (f.maxHealth * recruitEffects.warrior.fraction),
             );
-            const left = p.x - shield.width / 2;
+            const left = -shield.width / 2;
             const top = barY - 9;
             actor.bar
               .fillStyle(shield.background)
@@ -859,30 +995,23 @@ export class IslandView {
           if (hasAbility(f, 'king')) {
             actor.bar
               .lineStyle(1, 0xf4d276, 0.25)
-              .strokeEllipse(
-                p.x,
-                p.y,
-                recruitEffects.king.range * 128,
-                recruitEffects.king.range * 64,
-              );
+              .strokeEllipse(0, 0, recruitEffects.king.range * 128, recruitEffects.king.range * 64);
           }
           if (royalGuard(s, f)) {
-            actor.bar.lineStyle(2, 0xf4d276, 0.8).strokeEllipse(p.x, p.y, 30, 14);
+            actor.bar.lineStyle(2, 0xf4d276, 0.8).strokeEllipse(0, 0, 30, 14);
           }
           if (recruitSpeedMultiplier(f) > 1) {
             actor.bar
               .lineStyle(2, f.kind === 'berserker' ? 0xf18265 : 0xf4d276, 0.9)
-              .lineBetween(p.x - 22, p.y - 7, p.x - 12, p.y - 7)
-              .lineBetween(p.x - 25, p.y - 2, p.x - 15, p.y - 2);
+              .lineBetween(-22, -7, -12, -7)
+              .lineBetween(-25, -2, -15, -2);
           }
         }
         if (f.chill || (f.freeze ?? 0) > 0) {
           actor.bar
             .lineStyle((f.freeze ?? 0) > 0 ? 3 : 1, magicColors.frost, 0.9)
-            .strokeEllipse(p.x, p.y + 1, 28, 12);
-          actor.bar
-            .lineBetween(p.x + 20, p.y - 25, p.x + 20, p.y - 15)
-            .lineBetween(p.x + 16, p.y - 20, p.x + 24, p.y - 20);
+            .strokeEllipse(0, 1, 28, 12);
+          actor.bar.lineBetween(20, -25, 20, -15).lineBetween(16, -20, 24, -20);
         }
         if (f.burn) {
           if (!actor.burn) {
@@ -904,14 +1033,12 @@ export class IslandView {
               .setOrigin(0.5);
             actor.burn = { badge: this.add.container(0, 0, [backing, flame, count]), count };
           }
-          actor.burn.badge
-            .setPosition(p.x, barY - 18)
-            .setDepth(700 + p.y / 10)
-            .setVisible(true);
+          actor.burn.badge.setDepth(700 + p.y / 10).setVisible(true);
           actor.burn.count.setText(String(f.burn.stacks));
         } else {
           actor.burn?.badge.setVisible(false);
         }
+        this.placeActor(actor, actor.sprite.x, actor.sprite.y);
       }
     }
     for (const [id, actor] of this.actors) {
@@ -936,25 +1063,19 @@ export class IslandView {
         y = point.y - height;
       let sprite = this.projectiles.get(projectile.id);
       if (!sprite) {
-        sprite = this.add
-          .image(x, y, projectile.art)
-          .setDisplaySize(
-            projectile.magic
-              ? projectile.magic.overcharge
-                ? 32
-                : 24
-              : projectile.art === 'rock'
-                ? 22
-                : 42,
-            projectile.magic
-              ? projectile.magic.overcharge
-                ? 32
-                : 24
-              : projectile.art === 'rock'
-                ? 22
-                : 42,
-          )
-          .setDepth(1000);
+        const size = projectile.magic
+          ? projectile.magic.overcharge
+            ? 32
+            : 24
+          : projectile.art === 'rock'
+            ? 22
+            : 42;
+        sprite = this.add.image(x, y, projectile.art).setDepth(1000);
+        if (projectile.art === holyBoltArt) {
+          sprite.setDisplaySize(48, 24);
+        } else {
+          sprite.setDisplaySize(size, size);
+        }
         this.projectiles.set(projectile.id, sprite);
       }
       this.tweens.killTweensOf(sprite);
@@ -987,7 +1108,6 @@ export class IslandView {
       }
       const p = this.project(event);
       const from = this.project(event.from ?? event);
-      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const style = recruitEffectPresentation;
       const color = event.kind === 'heal' ? style.heal.color : style.intercept.color;
       const flash = this.trackEffect(this.add.graphics().setDepth(1003).lineStyle(3, color, 0.9));
@@ -1005,7 +1125,7 @@ export class IslandView {
           actor.healMark?.destroy();
           const key = monkHealEffectArt(faction ?? this.faction);
           const effect = this.add
-            .sprite(p.x, p.y - 9, key, reduced ? 5 : 0)
+            .sprite(p.x, p.y - 9, key, reducedMotion ? 5 : 0)
             .setDisplaySize(style.heal.size, style.heal.size)
             .setDepth(601 + p.y / 10);
           actor.heal = effect;
@@ -1034,7 +1154,7 @@ export class IslandView {
             }
             effect.destroy();
           };
-          if (reduced) {
+          if (reducedMotion) {
             this.tweens.add({
               targets: effect,
               alpha: 0,
@@ -1055,8 +1175,8 @@ export class IslandView {
           .lineBetween(p.x - 9, impactY - 9, p.x + 9, impactY + 9)
           .lineBetween(p.x + 9, impactY - 9, p.x - 9, impactY + 9)
           .strokeCircle(p.x, impactY, 12);
-        flash.setVisible(reduced);
-        if (!reduced) {
+        flash.setVisible(reducedMotion);
+        if (!reducedMotion) {
           const trail = this.trackEffect(
             this.add
               .graphics()
@@ -1092,7 +1212,8 @@ export class IslandView {
       this.tweens.add({
         targets: flash,
         alpha: 0,
-        delay: event.kind === 'intercept' && !reduced ? style.intercept.flightMilliseconds : 0,
+        delay:
+          event.kind === 'intercept' && !reducedMotion ? style.intercept.flightMilliseconds : 0,
         duration:
           event.kind === 'heal' ? style.heal.milliseconds : style.intercept.flashMilliseconds,
         onComplete: () => flash.destroy(),
@@ -1103,7 +1224,10 @@ export class IslandView {
       this.lastImpacts = s.impacts;
       for (const impact of s.impacts) {
         const point = this.project(impact);
-        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (impact.holy) {
+          this.drawHolyImpact(point, impact.splash, reducedMotion);
+          continue;
+        }
         if (impact.from) {
           const start = this.project(impact.from),
             dx = point.x - start.x,
@@ -1120,7 +1244,7 @@ export class IslandView {
           this.tweens.add({
             targets: arc,
             alpha: 0,
-            duration: reduced ? 80 : 240,
+            duration: reducedMotion ? 80 : 240,
             onComplete: () => arc.destroy(),
           });
         }
@@ -1137,7 +1261,7 @@ export class IslandView {
         );
         this.tweens.add({
           targets: flash,
-          scale: reduced ? 1 : impact.splash ? 2.3 : impact.capstone ? 2 : 1.5,
+          scale: reducedMotion ? 1 : impact.splash ? 2.3 : impact.capstone ? 2 : 1.5,
           alpha: 0,
           duration: 200,
           onComplete: () => flash.destroy(),

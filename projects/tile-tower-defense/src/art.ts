@@ -1,5 +1,6 @@
 import { landmarkArt, uiIcons } from '../shared/config/presentation';
 import { assetUrl } from './assets';
+import { holyBoltArt } from '../shared/config/towers';
 import { unitSheets } from '../shared/config/unit-art';
 import {
   factions,
@@ -33,6 +34,7 @@ export const images = [
   'mage-fire',
   'mage-lightning',
   'monastery',
+  holyBoltArt,
   'magic/arcane-bolt',
   'magic/frost-bolt',
   'magic/fire-bolt',

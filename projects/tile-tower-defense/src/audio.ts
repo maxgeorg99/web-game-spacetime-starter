@@ -1,3 +1,4 @@
+import { holyBoltArt } from '../shared/config/towers';
 import { matchOutcome, type MatchOutcome } from '../shared/game/outcome';
 import { t } from './i18n';
 import { assetUrl } from './assets';
@@ -220,7 +221,11 @@ export class GameAudio {
       for (const projectile of state.projectiles) {
         if (!previous.projectiles.has(projectile.id)) {
           this.play(
-            projectile.art === 'rock' ? 'stone' : 'launch',
+            projectile.art === holyBoltArt
+              ? 'holy'
+              : projectile.art === 'rock'
+                ? 'stone'
+                : 'launch',
             this.scene.soundGain(seat.slot, projectile),
             true,
           );

@@ -12,7 +12,7 @@ import { biomeDef, campaignBiome } from '../shared/config/biomes';
 import type { CampaignId } from '../shared/config/campaigns';
 import { damageMatrix, type AttackType, type DefenseType } from '../shared/config/damage';
 import { unitHighlights, unitTraitIcons } from '../shared/config/unit-presentation';
-import { mageAspect, mageMastered, magePoints, branchPoints } from '../shared/game/magic';
+import { mageAspect, mageMastered, branchPoints } from '../shared/game/magic';
 import { schools, magicColors } from '../shared/config/magic';
 import { discoveries, rarityColors } from '../shared/config/drafting';
 import { assetUrl } from './assets';
@@ -34,7 +34,7 @@ import { factionArt, type Faction } from '../shared/config/factions';
 import { balance, uiIcons } from '../shared/config';
 import type { SkillNode, TowerDef, UnitDef } from '../shared/config';
 import type { State, Tower } from '../shared/game/model';
-import { effectiveStats, upgradeFailure } from '../shared/game/rules';
+import { effectiveStats, skillPoints, upgradeFailure } from '../shared/game/rules';
 import { portrait, sheets } from './art';
 
 export function icon(name: keyof typeof uiIcons) {
@@ -199,6 +199,15 @@ export function towerPanel(state: State, tower: Tower, locked: boolean, faction:
     tree.nodes.filter((node) => node.branch === index),
   );
   const skillRows = Math.max(...branchNodes.map((nodes) => nodes.length));
+  const skillBudget = tree.pointLimit
+    ? th('mage.points', { count: skillPoints(tower), limit: tree.pointLimit })
+    : '';
+  const mageDetails =
+    tower.kind === 'sentinel'
+      ? `<span>${th(`mage.aspect.${mageAspect(tower)}`)}${mageMastered(tower) ? ` · ${th('mage.mastered')}` : ''}</span>
+         <details class="stat-help"><summary>${th('ui.details')}</summary><p>${th('mage.hybrids')}</p></details>`
+      : '';
+
   const branches = branchNodes
     .map(
       (nodes, index) => `
@@ -216,7 +225,7 @@ export function towerPanel(state: State, tower: Tower, locked: boolean, faction:
       ${stat('range', number(stats.range))}
       ${stat('cooldown', `${number(stats.cooldown)}s`)}
     </div>
-    ${tower.kind === 'sentinel' ? `<div class="mage-summary"><b>${th('mage.points', { count: magePoints(tower), limit: tree.pointLimit! })}</b><span>${th(`mage.aspect.${mageAspect(tower)}`)}${mageMastered(tower) ? ` · ${th('mage.mastered')}` : ''}</span><details class="stat-help"><summary>${th('ui.details')}</summary><p>${th('mage.hybrids')}</p></details></div>` : ''}
+    ${skillBudget ? `<div class="mage-summary"><b>${skillBudget}</b>${mageDetails}</div>` : ''}
     <p id="selected-tower-statistics" data-tower="${tower.id}" class="statistics-note">${th('stats.towerSummary', { damage: Math.round(tower.statistics?.damage ?? 0), kills: tower.statistics?.kills ?? 0, shots: tower.statistics?.shots ?? 0 })}</p>
     <div class="skill-tree" style="--skill-rows:${skillRows}">${branches}</div>
     <button class="sell" data-sell="yes" ${disabled(locked)}>
@@ -242,7 +251,7 @@ function catalogTower(tower: Localized<TowerDef>) {
   return `
     <article class="catalog-tower">${portrait(tower.avatar)}<h3>${escapeHtml(tower.name)}</h3>
       <p>${escapeHtml(tower.description)}</p><p>${combatTypes(tower)}</p>
-      ${tree.pointLimit ? `<p>${th('mage.hybrids')}</p>` : ''}
+      ${tower.id === 'sentinel' ? `<p>${th('mage.hybrids')}</p>` : ''}
       <p>${th('catalog.towerStats', { gold: tower.cost, damage: tower.damage, range: tower.range, seconds: tower.cooldown })}</p>
       ${tree.branches
         .map((branch, index) => {
