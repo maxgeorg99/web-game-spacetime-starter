@@ -1,0 +1,166 @@
+{
+  "version": "0.71.0",
+  "highlights": [
+    "Build the Holy Tower to deal bonus divine damage to mystical enemies. The Build menu now shows all four towers in a two-by-two grid."
+  ],
+  "changes": [
+    {
+      "section": "Towers",
+      "label": "Holy Tower",
+      "avatar": "monastery",
+      "kind": "Added",
+      "stats": [
+        {
+          "label": "Cost (gold)",
+          "after": 150
+        },
+        {
+          "label": "Damage",
+          "after": 25
+        },
+        {
+          "label": "Range (tiles)",
+          "after": 2.34375
+        },
+        {
+          "label": "Attack interval (s)",
+          "after": 1.5
+        },
+        {
+          "label": "Splash radius (tiles)",
+          "after": 0
+        },
+        {
+          "label": "Attack type",
+          "after": "Divine"
+        },
+        {
+          "label": "Projectile speed",
+          "after": 4.6875
+        }
+      ]
+    },
+    {
+      "section": "Tower upgrades",
+      "label": "Skill tree",
+      "tower": {
+        "id": "holy",
+        "label": "Holy Tower",
+        "avatar": "monastery"
+      },
+      "kind": "Added",
+      "stats": []
+    },
+    {
+      "section": "Tower upgrades",
+      "label": "Radiance",
+      "icon": "icons/skill-31",
+      "tower": {
+        "id": "holy",
+        "label": "Holy Tower",
+        "avatar": "monastery"
+      },
+      "kind": "Added",
+      "stats": [
+        {
+          "label": "Branch",
+          "after": "Radiance"
+        },
+        {
+          "label": "Tier",
+          "after": 1
+        },
+        {
+          "label": "Max rank",
+          "after": 3
+        },
+        {
+          "label": "Cost (gold)",
+          "after": 35
+        },
+        {
+          "label": "Stat",
+          "after": "Damage"
+        },
+        {
+          "label": "Damage bonus per rank",
+          "after": "+20%"
+        }
+      ]
+    },
+    {
+      "section": "Tower upgrades",
+      "label": "Reach",
+      "icon": "icons/skill-75",
+      "tower": {
+        "id": "holy",
+        "label": "Holy Tower",
+        "avatar": "monastery"
+      },
+      "kind": "Added",
+      "stats": [
+        {
+          "label": "Branch",
+          "after": "Reach"
+        },
+        {
+          "label": "Tier",
+          "after": 1
+        },
+        {
+          "label": "Max rank",
+          "after": 3
+        },
+        {
+          "label": "Cost (gold)",
+          "after": 30
+        },
+        {
+          "label": "Stat",
+          "after": "Range"
+        },
+        {
+          "label": "Bonus per rank (%)",
+          "after": 12
+        }
+      ]
+    },
+    {
+      "section": "Tower upgrades",
+      "label": "Zeal",
+      "icon": "icons/skill-48",
+      "tower": {
+        "id": "holy",
+        "label": "Holy Tower",
+        "avatar": "monastery"
+      },
+      "kind": "Added",
+      "stats": [
+        {
+          "label": "Branch",
+          "after": "Zeal"
+        },
+        {
+          "label": "Tier",
+          "after": 1
+        },
+        {
+          "label": "Max rank",
+          "after": 3
+        },
+        {
+          "label": "Cost (gold)",
+          "after": 35
+        },
+        {
+          "label": "Stat",
+          "after": "Attack speed"
+        },
+        {
+          "label": "Bonus per rank (%)",
+          "after": 15
+        }
+      ]
+    }
+  ]
+}

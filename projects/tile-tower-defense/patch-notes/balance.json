@@ -1,5 +1,5 @@
 {
-  "version": "0.70.0",
+  "version": "0.71.0",
   "balance": {
     "Towers": {
       "watchtower": {
@@ -39,6 +39,19 @@
           "Splash radius (tiles)": 0,
           "Attack type": "Magic",
           "Projectile speed": 6
+        }
+      },
+      "holy": {
+        "label": "Holy Tower",
+        "avatar": "monastery",
+        "stats": {
+          "Cost (gold)": 150,
+          "Damage": 25,
+          "Range (tiles)": 2.34375,
+          "Attack interval (s)": 1.5,
+          "Splash radius (tiles)": 0,
+          "Attack type": "Divine",
+          "Projectile speed": 4.6875
         }
       }
     },
@@ -1378,6 +1391,66 @@
           "Branch points required": 9,
           "Prerequisite": "Conduction rank 3",
           "Capstone": "Yes"
+        }
+      },
+      "holy": {
+        "label": "Skill tree",
+        "tower": {
+          "id": "holy",
+          "label": "Holy Tower",
+          "avatar": "monastery"
+        },
+        "stats": {}
+      },
+      "holy/radiance": {
+        "label": "Radiance",
+        "icon": "icons/skill-31",
+        "tower": {
+          "id": "holy",
+          "label": "Holy Tower",
+          "avatar": "monastery"
+        },
+        "stats": {
+          "Branch": "Radiance",
+          "Tier": 1,
+          "Max rank": 3,
+          "Cost (gold)": 35,
+          "Stat": "Damage",
+          "Damage bonus per rank": "+20%"
+        }
+      },
+      "holy/reach": {
+        "label": "Reach",
+        "icon": "icons/skill-75",
+        "tower": {
+          "id": "holy",
+          "label": "Holy Tower",
+          "avatar": "monastery"
+        },
+        "stats": {
+          "Branch": "Reach",
+          "Tier": 1,
+          "Max rank": 3,
+          "Cost (gold)": 30,
+          "Stat": "Range",
+          "Bonus per rank (%)": 12
+        }
+      },
+      "holy/zeal": {
+        "label": "Zeal",
+        "icon": "icons/skill-48",
+        "tower": {
+          "id": "holy",
+          "label": "Holy Tower",
+          "avatar": "monastery"
+        },
+        "stats": {
+          "Branch": "Zeal",
+          "Tier": 1,
+          "Max rank": 3,
+          "Cost (gold)": 35,
+          "Stat": "Attack speed",
+          "Bonus per rank (%)": 15
         }
       }
     },

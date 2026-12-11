@@ -605,7 +605,12 @@ dialog {
   align-items: center;
   gap: 3px;
 }
+#build-tray {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 #build-tray .action-card {
+  width: 100%;
   min-width: 0;
 }
 #build-tray .card-cost {

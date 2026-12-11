@@ -36,5 +36,17 @@ export const towers = [
     cooldown: 1.1,
     splash: 0,
   },
+  {
+    id: 'holy',
+    attackType: 'divine',
+    projectile: { art: 'arrow', speed: 300 / 64 },
+    art: 'monastery',
+    avatar: 'monastery',
+    cost: 150,
+    damage: 25,
+    range: 150 / 64,
+    cooldown: 1.5,
+    splash: 0,
+  },
 ] as const satisfies readonly TowerDef[];
 export type TowerId = (typeof towers)[number]['id'];

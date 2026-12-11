@@ -1459,3 +1459,9 @@ On desktop, the resource strip and wave preview share the same width and inset.
 The Match guide opens to a section menu for towers, enemies, recruits, land and
 waves. The Enemies entry uses the Ogre portrait. Captains can return to the
 menu from any section and open Learn to play there.
+
+## Holy Tower and build menu
+
+- [x] Add the Bevy monastery as a divine-damage tower with faction art and damage, range, and attack speed upgrades.
+- [x] Present all four towers in a 2×2 build menu.
+- Manual handoff: build and upgrade a Holy Tower, check its shots against mystical enemies, and try the build grid on desktop and mobile.
