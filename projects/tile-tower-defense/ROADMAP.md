@@ -1478,3 +1478,10 @@ The battlefield reuses fighter path positions within each snapshot and hides
 terrain outside the camera view. Fighter positions and their overlays interpolate
 between snapshots. Existing deployed worlds require the updated world module
 for Holy Tower upgrades and attacks.
+
+### Match speed control and biome cards
+
+The speed vote uses the same height and button treatment as the match controls.
+The WarcraftCN tooltip shows the existing vote help on hover or keyboard focus.
+Sky and Volcano cards drop the repeating line texture. The world roster uses
+larger names, health values, and portraits.

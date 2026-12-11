@@ -227,9 +227,13 @@ dialog {
   overflow-wrap: anywhere;
 }
 .wave-hud > #start[data-speed-control] {
-  flex: none;
+  flex: 0 1 auto;
   inline-size: 13.25rem;
-  min-block-size: 4rem;
+  block-size: 50px;
+  min-inline-size: 0;
+  padding-block: 4px;
+  font-size: 14px;
+  line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
 .wave-hud:has(#start[data-add-opponent]) > #add-com {
@@ -887,7 +891,7 @@ dialog::backdrop {
   bottom: 24px;
   display: grid;
   gap: 6px;
-  width: 185px;
+  width: 216px;
 }
 .world-navigation button,
 .captain-card {
@@ -955,7 +959,7 @@ dialog::backdrop {
     left: 12px;
     bottom: auto;
     top: 240px;
-    width: 145px;
+    width: 184px;
   }
   .world-controls {
     right: 12px;
@@ -2494,11 +2498,26 @@ details[open] > .disclosure-summary::after {
 #world-roster {
   display: grid;
   gap: 6px;
-  max-height: min(36vh, 320px);
+  max-height: min(42vh, 368px);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: #758b71 #c6d3d650;
+}
+#world-roster .captain-card b {
+  font-size: 14px;
+  line-height: 1.2;
+}
+#world-roster .captain-card small {
+  font-size: 12px;
+  line-height: 1.2;
+}
+#world-roster .captain-card .compact-stat {
+  font-size: 20px;
+}
+#world-roster .captain-card .stat-icon {
+  width: 20px;
+  height: 20px;
 }
 #world-roster:focus-visible {
   outline: 2px solid #708775;

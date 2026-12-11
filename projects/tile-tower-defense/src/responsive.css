@@ -411,8 +411,10 @@
   padding: 7px 12px 9px;
 }
 .compact-layout #start[data-speed-control] {
-  inline-size: clamp(9rem, 38vw, 11rem);
-  min-block-size: 3rem;
+  inline-size: clamp(8rem, 38vw, 11rem);
+  height: 44px;
+  padding: 4px 7px;
+  font-size: 12px;
 }
 .compact-layout .settings > summary {
   display: grid;
@@ -500,6 +502,11 @@
 .compact-layout .settings #world-roster {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   max-height: min(40dvh, 280px);
+}
+@media (max-width: 380px) {
+  .compact-layout .settings #world-roster {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .compact-layout .settings .world-navigation .roster-scroll {
   justify-content: center;
