@@ -25,6 +25,7 @@ export const factionBuildings = [
   'mage-frost',
   'mage-fire',
   'mage-lightning',
+  'monastery',
 ];
 // Warfare catapult strips: 256px square frames, no margin or spacing.
 export const factionTowerSheets = {

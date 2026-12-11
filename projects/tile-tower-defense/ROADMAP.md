@@ -1417,3 +1417,9 @@ when the timer expires and that building, upgrading and selling work during
 combat. Repeat on a compact layout. The project checks passed, and the server
 integration suite passed against an isolated local SpacetimeDB instance.
 Existing deployed worlds require the updated world module.
+
+## Holy Tower and build menu
+
+- [x] Add the Bevy monastery as a divine-damage tower with faction art and damage, range, and attack speed upgrades.
+- [x] Present all four towers in a 2×2 build menu.
+- Manual handoff: build and upgrade a Holy Tower, check its shots against mystical enemies, and try the build grid on desktop and mobile.

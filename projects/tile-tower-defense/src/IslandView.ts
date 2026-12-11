@@ -230,7 +230,7 @@ export class IslandView {
   }
   private polygon(g: Phaser.GameObjects.Graphics, points: number[][], color: number, alpha = 1) {
     g.fillStyle(color, alpha).fillPoints(
-      points.map(([x, y]) => new Phaser.Geom.Point(x, y)),
+      points.map(([x, y]) => new Phaser.Math.Vector2(x, y)),
       true,
     );
   }
@@ -316,10 +316,10 @@ export class IslandView {
       );
       g.lineStyle(1, ground.edge, 0.7).strokePoints(
         [
-          { x: x - 45, y },
-          { x, y: y - 23 },
-          { x: x + 45, y },
-          { x, y: y + 23 },
+          new Phaser.Math.Vector2(x - 45, y),
+          new Phaser.Math.Vector2(x, y - 23),
+          new Phaser.Math.Vector2(x + 45, y),
+          new Phaser.Math.Vector2(x, y + 23),
         ],
         true,
       );
@@ -418,6 +418,9 @@ export class IslandView {
         }
         if (building?.kind === 'watchtower' || building?.kind === 'sentinel') {
           sprite.setOrigin(0.5, watchtowerGroundY);
+        }
+        if (building?.kind === 'holy') {
+          sprite.setOrigin(0.5, 310 / 320);
         }
         if (building?.kind === 'catapult') {
           sprite.setOrigin(0.5, 0.78);
@@ -542,10 +545,10 @@ export class IslandView {
         const p = this.project(cell);
         g.lineStyle(1, 0xf7ebc0, 0.8).strokePoints(
           [
-            { x: p.x - 44, y: p.y },
-            { x: p.x, y: p.y - 22 },
-            { x: p.x + 44, y: p.y },
-            { x: p.x, y: p.y + 22 },
+            new Phaser.Math.Vector2(p.x - 44, p.y),
+            new Phaser.Math.Vector2(p.x, p.y - 22),
+            new Phaser.Math.Vector2(p.x + 44, p.y),
+            new Phaser.Math.Vector2(p.x, p.y + 22),
           ],
           true,
         );
@@ -663,10 +666,10 @@ export class IslandView {
         const p = this.project(cell);
         g.lineStyle(3, color, 0.9).strokePoints(
           [
-            { x: p.x - 44, y: p.y },
-            { x: p.x, y: p.y - 22 },
-            { x: p.x + 44, y: p.y },
-            { x: p.x, y: p.y + 22 },
+            new Phaser.Math.Vector2(p.x - 44, p.y),
+            new Phaser.Math.Vector2(p.x, p.y - 22),
+            new Phaser.Math.Vector2(p.x + 44, p.y),
+            new Phaser.Math.Vector2(p.x, p.y + 22),
           ],
           true,
         );
@@ -1106,12 +1109,14 @@ export class IslandView {
             dx = point.x - start.x,
             dy = point.y - start.y;
           const arc = this.trackEffect(this.add.graphics().setDepth(1002));
-          arc.lineStyle(impact.capstone ? 4 : 2, magicColors.lightning, 0.95).strokePoints([
-            { x: start.x, y: start.y - 12 },
-            { x: start.x + dx * 0.35 - 4, y: start.y + dy * 0.35 - 16 },
-            { x: start.x + dx * 0.65 + 4, y: start.y + dy * 0.65 - 8 },
-            { x: point.x, y: point.y - 12 },
-          ]);
+          arc
+            .lineStyle(impact.capstone ? 4 : 2, magicColors.lightning, 0.95)
+            .strokePoints([
+              new Phaser.Math.Vector2(start.x, start.y - 12),
+              new Phaser.Math.Vector2(start.x + dx * 0.35 - 4, start.y + dy * 0.35 - 16),
+              new Phaser.Math.Vector2(start.x + dx * 0.65 + 4, start.y + dy * 0.65 - 8),
+              new Phaser.Math.Vector2(point.x, point.y - 12),
+            ]);
           this.tweens.add({
             targets: arc,
             alpha: 0,

@@ -32,6 +32,7 @@ export const images = [
   'mage-frost',
   'mage-fire',
   'mage-lightning',
+  'monastery',
   'magic/arcane-bolt',
   'magic/frost-bolt',
   'magic/fire-bolt',
