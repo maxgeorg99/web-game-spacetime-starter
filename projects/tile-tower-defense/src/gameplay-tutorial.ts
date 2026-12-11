@@ -52,10 +52,10 @@ export class GameplayTutorial {
     document.getElementById('tutorial-close')!.onclick = () => {
       this.dismissing = true;
       void this.rollUp();
-      const fieldGuide = document.getElementById('catalog-open')!;
-      const settings = fieldGuide.closest('details.settings');
+      const matchGuide = document.getElementById('catalog-open')!;
+      const settings = matchGuide.closest('details.settings');
       const opener = this.store.ready
-        ? (settings?.querySelector('summary') ?? fieldGuide)
+        ? (settings?.querySelector('summary') ?? matchGuide)
         : this.harborOpen;
       opener.focus();
     };

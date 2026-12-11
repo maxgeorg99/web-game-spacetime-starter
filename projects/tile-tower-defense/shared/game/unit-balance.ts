@@ -1,6 +1,6 @@
 import { unitDef } from '../config';
 import { combatBalance } from '../config/combat-balance';
-import { campaignWaves, type CampaignId } from '../config/campaigns';
+import { campaignWaves } from '../config/campaigns';
 import type { WorldSeat, WorldState } from './world';
 
 export interface RecruitStats {
@@ -19,7 +19,7 @@ export function scaledRecruitStats(kind: string, wave: number): RecruitStats {
   const unit = unitDef(kind);
   const n = Math.max(0, Math.floor(wave) - 1);
   const tuning = combatBalance.recruits;
-  const openingHealth = n < tuning.openingWaves ? tuning.openingHealthMultiplier : 1;
+  const openingHealth = tuning.openingHealthMultipliers[n] ?? 1;
   return {
     health: Math.ceil(
       unit.health *
@@ -36,11 +36,9 @@ export function scaledRecruitStats(kind: string, wave: number): RecruitStats {
     ),
   };
 }
-export function neutralHealthScale(waveIndex?: number, campaign: CampaignId = 'sky-v1'): number {
+export function neutralHealthScale(waveIndex?: number): number {
   const opening =
-    campaign === 'sky-v1' && waveIndex !== undefined
-      ? combatBalance.skyOpeningHealthMultipliers[waveIndex]
-      : undefined;
+    waveIndex === undefined ? undefined : combatBalance.neutralOpeningHealthMultipliers[waveIndex];
   return opening ?? combatBalance.neutralHealthMultiplier;
 }
 
@@ -48,7 +46,6 @@ export function neutralWaveHealth(
   kind: string,
   waveMultiplier: number,
   waveIndex?: number,
-  campaign?: CampaignId,
 ): number {
-  return Math.ceil(unitDef(kind).health * waveMultiplier * neutralHealthScale(waveIndex, campaign));
+  return Math.ceil(unitDef(kind).health * waveMultiplier * neutralHealthScale(waveIndex));
 }

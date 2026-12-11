@@ -55,4 +55,10 @@ export const unitSpritePresentation: Record<string, UnitSpritePresentation> = {
   goblin: { frameSize: 192, topY: 51 / 192, groundY: 136 / 192, scale: 0.458333 },
   raider: { frameSize: 192, topY: 61 / 192, groundY: 123 / 192, scale: 0.458333 },
   brute: { frameSize: 320, topY: 116 / 320, groundY: 208 / 320, scale: 0.275 },
+  bee: { frameSize: 128, topY: 42 / 128, groundY: 99 / 128, scale: 0.8 },
+  bat: { frameSize: 128, topY: 43 / 128, groundY: 99 / 128, scale: 0.8 },
+  imp: { frameSize: 128, topY: 42 / 128, groundY: 99 / 128, scale: 0.8 },
+  boom_fish: { frameSize: 128, topY: 42 / 128, groundY: 99 / 128, scale: 0.8 },
+  slingshot_gnome: { frameSize: 128, topY: 40 / 128, groundY: 99 / 128, scale: 0.8 },
+  torch_goblin: { frameSize: 128, topY: 37 / 128, groundY: 99 / 128, scale: 0.8 },
 };

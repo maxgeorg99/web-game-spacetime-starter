@@ -74,7 +74,7 @@ export const tiles = [
 ] as const satisfies readonly TileDef[];
 export type TileId = (typeof tiles)[number]['id'];
 export const balance = {
-  startGold: 180,
+  startGold: 210,
   startMeat: 16,
   keepHealth: 20,
   waveGold: 45,

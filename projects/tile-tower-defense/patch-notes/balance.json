@@ -1,5 +1,5 @@
 {
-  "version": "0.69.0",
+  "version": "0.70.0",
   "balance": {
     "Towers": {
       "watchtower": {
@@ -724,6 +724,108 @@
           "Defense type": "Armor"
         }
       },
+      "bee": {
+        "label": "Bee",
+        "avatar": "avatars/bee",
+        "stats": {
+          "Health": 25,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 1.406,
+          "Recruitable": "No",
+          "Cost (meat)": 0,
+          "Bounty (gold)": 8,
+          "Keep damage": 1,
+          "Attack type": "Magic",
+          "Defense type": "Agility"
+        }
+      },
+      "bat": {
+        "label": "Bat",
+        "avatar": "avatars/bat",
+        "stats": {
+          "Health": 200,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.469,
+          "Recruitable": "No",
+          "Cost (meat)": 0,
+          "Bounty (gold)": 22,
+          "Keep damage": 3,
+          "Attack type": "Blunt",
+          "Defense type": "Mystical"
+        }
+      },
+      "imp": {
+        "label": "Imp",
+        "avatar": "avatars/imp",
+        "stats": {
+          "Health": 50,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.781,
+          "Recruitable": "No",
+          "Cost (meat)": 0,
+          "Bounty (gold)": 16,
+          "Keep damage": 2,
+          "Attack type": "Magic",
+          "Defense type": "Mystical"
+        }
+      },
+      "boom_fish": {
+        "label": "Boom Fish",
+        "avatar": "avatars/boom_fish",
+        "stats": {
+          "Health": 40,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 1.016,
+          "Recruitable": "No",
+          "Cost (meat)": 0,
+          "Bounty (gold)": 9,
+          "Keep damage": 1,
+          "Attack type": "Blunt",
+          "Defense type": "Agility"
+        }
+      },
+      "slingshot_gnome": {
+        "label": "Slingshot Gnome",
+        "avatar": "avatars/slingshot_gnome",
+        "stats": {
+          "Health": 25,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 1.328,
+          "Recruitable": "No",
+          "Cost (meat)": 0,
+          "Bounty (gold)": 7,
+          "Keep damage": 1,
+          "Attack type": "Blunt",
+          "Defense type": "Agility"
+        }
+      },
+      "torch_goblin": {
+        "label": "Torch Goblin",
+        "avatar": "avatars/torch_goblin",
+        "stats": {
+          "Health": 45,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.781,
+          "Recruitable": "No",
+          "Cost (meat)": 0,
+          "Bounty (gold)": 9,
+          "Keep damage": 1,
+          "Attack type": "Pierce",
+          "Defense type": "Armor"
+        }
+      },
       "squire": {
         "label": "Squire",
         "avatar": "avatars/squire",
@@ -1302,7 +1404,7 @@
         "label": "Sky · Wave 3",
         "stats": {
           "Wave": 3,
-          "Spawn interval (s)": 0.65,
+          "Spawn interval (s)": 0.85,
           "Wave health multiplier": 1.3,
           "Enemies": "16 × Cave spider, 4 × Sand serpent"
         }
@@ -1331,7 +1433,7 @@
           "Wave": 6,
           "Spawn interval (s)": 0.75,
           "Wave health multiplier": 1.7,
-          "Enemies": "12 × Snake, 10 × Spider, 8 × Gnoll"
+          "Enemies": "12 × Snake, 6 × Spider, 4 × Bee, 4 × Gnoll, 4 × Torch Goblin"
         }
       },
       "sky-v1/rising-tide": {
@@ -1340,7 +1442,7 @@
           "Wave": 7,
           "Spawn interval (s)": 0.55,
           "Wave health multiplier": 1.8,
-          "Enemies": "16 × Paddle Fish, 16 × Harpoon Fish"
+          "Enemies": "12 × Paddle Fish, 4 × Boom Fish, 16 × Harpoon Fish"
         }
       },
       "sky-v1/bone-banner": {
@@ -1358,7 +1460,7 @@
           "Wave": 9,
           "Spawn interval (s)": 0.45,
           "Wave health multiplier": 2,
-          "Enemies": "12 × Gnome, 12 × Thief, 12 × Satyr Archer"
+          "Enemies": "8 × Gnome, 4 × Slingshot Gnome, 12 × Thief, 12 × Satyr Archer"
         }
       },
       "sky-v1/scaled-column": {
@@ -1421,7 +1523,7 @@
           "Wave": 16,
           "Spawn interval (s)": 0.8,
           "Wave health multiplier": 2.5,
-          "Enemies": "10 × Gargoyle, 12 × Headless Horseman"
+          "Enemies": "6 × Gargoyle, 4 × Bat, 12 × Headless Horseman"
         }
       },
       "sky-v1/hellgate": {
@@ -1439,7 +1541,7 @@
           "Wave": 18,
           "Spawn interval (s)": 0.75,
           "Wave health multiplier": 2.7,
-          "Enemies": "12 × Gryphon, 14 × Dragon, 10 × Pyromancer"
+          "Enemies": "12 × Gryphon, 14 × Dragon, 6 × Pyromancer, 4 × Imp"
         }
       },
       "sky-v1/gathering-storm": {
@@ -1482,7 +1584,7 @@
         "label": "Volcano · Wave 3",
         "stats": {
           "Wave": 3,
-          "Spawn interval (s)": 0.65,
+          "Spawn interval (s)": 0.85,
           "Wave health multiplier": 1.3,
           "Enemies": "16 × Spider, 4 × Skull"
         }
@@ -1511,7 +1613,7 @@
           "Wave": 6,
           "Spawn interval (s)": 0.75,
           "Wave health multiplier": 1.7,
-          "Enemies": "12 × Snake, 10 × Spider, 8 × Gnoll"
+          "Enemies": "12 × Snake, 10 × Spider, 4 × Gnoll, 4 × Torch Goblin"
         }
       },
       "volcano-v1/volcano-spark-storm": {
@@ -1619,7 +1721,7 @@
           "Wave": 18,
           "Spawn interval (s)": 0.75,
           "Wave health multiplier": 2.7,
-          "Enemies": "10 × Gargoyle, 14 × Dragon, 10 × Pyromancer"
+          "Enemies": "10 × Gargoyle, 14 × Dragon, 6 × Pyromancer, 4 × Imp"
         }
       },
       "volcano-v1/volcano-eruption": {
@@ -1662,7 +1764,7 @@
         "label": "Ocean · Wave 3",
         "stats": {
           "Wave": 3,
-          "Spawn interval (s)": 0.65,
+          "Spawn interval (s)": 0.85,
           "Wave health multiplier": 1.3,
           "Enemies": "16 × Paddle Fish, 4 × Harpoon Fish"
         }
@@ -1691,7 +1793,7 @@
           "Wave": 6,
           "Spawn interval (s)": 0.65,
           "Wave health multiplier": 1.7,
-          "Enemies": "14 × Snake, 12 × Paddle Fish, 8 × Lizard"
+          "Enemies": "14 × Snake, 8 × Paddle Fish, 4 × Boom Fish, 8 × Lizard"
         }
       },
       "ocean-v1/ocean-harpoon-current": {
@@ -1842,7 +1944,7 @@
         "label": "Highlands · Wave 3",
         "stats": {
           "Wave": 3,
-          "Spawn interval (s)": 0.7,
+          "Spawn interval (s)": 0.85,
           "Wave health multiplier": 1.25,
           "Enemies": "12 × Gnoll, 6 × Gnome"
         }
@@ -1880,7 +1982,7 @@
           "Wave": 7,
           "Spawn interval (s)": 0.8,
           "Wave health multiplier": 1.8,
-          "Enemies": "16 × Dwarf, 10 × Gnome"
+          "Enemies": "16 × Dwarf, 6 × Gnome, 4 × Slingshot Gnome"
         }
       },
       "highlands-v1/highlands-bear-country": {
@@ -2005,39 +2107,29 @@
       "neutral": {
         "label": "Neutral enemies",
         "stats": {
-          "Base health multiplier": 1.25
-        }
-      },
-      "sky": {
-        "label": "Sky enemy health",
-        "stats": {
-          "Wave 1 health multiplier": 1,
-          "Wave 2 health multiplier": 1,
-          "Wave 3 health multiplier": 1,
+          "Base health multiplier": 1.25,
+          "Wave 1 health multiplier": 0.75,
+          "Wave 2 health multiplier": 0.82,
+          "Wave 3 health multiplier": 0.9,
           "Wave 4 health multiplier": 1,
           "Wave 5 health multiplier": 1.08,
-          "Wave 6 health multiplier": 1.17,
-          "Wave 7 health multiplier": 1.25,
-          "Wave 8 health multiplier": 1.25,
-          "Wave 9 health multiplier": 1.25,
-          "Wave 10 health multiplier": 1.25,
-          "Wave 11 health multiplier": 1.25,
-          "Wave 12 health multiplier": 1.25,
-          "Wave 13 health multiplier": 1.25,
-          "Wave 14 health multiplier": 1.25,
-          "Wave 15 health multiplier": 1.25,
-          "Wave 16 health multiplier": 1.25,
-          "Wave 17 health multiplier": 1.25,
-          "Wave 18 health multiplier": 1.25,
-          "Wave 19 health multiplier": 1.25,
-          "Wave 20 health multiplier": 1.25
+          "Wave 6 health multiplier": 1.17
+        }
+      },
+      "opening": {
+        "label": "Match opening",
+        "stats": {
+          "Starting gold": 210,
+          "First shared draft (s)": 25
         }
       },
       "raids": {
         "label": "Airship raids",
         "stats": {
-          "Opening-wave health multiplier": 0.8,
-          "Waves affected by opening modifier": 3,
+          "Wave 1 health multiplier": 0.5,
+          "Wave 2 health multiplier": 0.55,
+          "Wave 3 health multiplier": 0.65,
+          "Wave 4 health multiplier": 0.82,
           "Base health multiplier": 1.25,
           "Health growth per wave": 0.25,
           "Quadratic health growth": 0.025,

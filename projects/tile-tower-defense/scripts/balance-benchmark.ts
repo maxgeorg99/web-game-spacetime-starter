@@ -2,13 +2,14 @@ import { parseArgs } from 'node:util';
 import { biomeIds } from '../shared/config/biomes';
 import { modes, simulateMatch, type MatchResult } from './lib/balance-match';
 
-const version = 1;
+const version = 2;
 
 function summarize(matches: MatchResult[], lastWave: number) {
   const groups = new Map<string, MatchResult['players']>();
   for (const match of matches) {
     for (const player of match.players) {
-      if (player.host) {
+      // Report only the player with the delayed opening in that scenario.
+      if (player.host !== (match.mode === 'delayed-opening')) {
         continue;
       }
       const key = `${match.biome}/${match.mode}/${player.captain}`;
@@ -23,6 +24,11 @@ function summarize(matches: MatchResult[], lastWave: number) {
       const rate = (count: number) => (100 * count) / players.length;
       const mean = (get: (player: (typeof players)[number]) => number) =>
         players.reduce((sum, player) => sum + get(player), 0) / players.length;
+      const started3 = players.filter((player) => player.waves.some(({ wave }) => wave === 3));
+      const cleared3 = players.filter((player) => player.final.stats.waves >= 3);
+      const lostBefore3 = players.filter(
+        ({ eliminatedOn }) => eliminatedOn !== null && eliminatedOn < 3,
+      );
       const started4 = players.filter((player) => player.waves.some(({ wave }) => wave === 4));
       const cleared4 = players.filter((player) => player.final.stats.waves >= 4);
       const lostBy4 = players.filter(
@@ -31,6 +37,14 @@ function summarize(matches: MatchResult[], lastWave: number) {
       return {
         cohort,
         samples: players.length,
+        started3: rate(started3.length),
+        cleared3: rate(cleared3.length),
+        lostBefore3: rate(lostBefore3.length),
+        meanKeepDamageThrough3: mean(
+          (p) =>
+            p.waves.find(({ wave }) => wave === 3)?.end?.stats.keepDamage ??
+            p.final.stats.keepDamage,
+        ),
         started4: rate(started4.length),
         cleared4: rate(cleared4.length),
         lostBy4: rate(lostBy4.length),
@@ -51,6 +65,17 @@ function integer(value: string, name: string, min: number, max: number) {
   return number;
 }
 
+function percentage(value: string | undefined, name: string) {
+  if (value === undefined) {
+    return;
+  }
+  const number = Number(value);
+  if (!value.trim() || !(number >= 0 && number <= 100)) {
+    throw Error(`${name} must be between 0 and 100.`);
+  }
+  return number;
+}
+
 function main() {
   const { values } = parseArgs({
     options: {
@@ -60,6 +85,7 @@ function main() {
       waves: { type: 'string', default: '20' },
       json: { type: 'boolean' },
       baseline: { type: 'string' },
+      'min-wave3-clear': { type: 'string' },
       'max-wave4-drop': { type: 'string' },
       help: { type: 'boolean' },
     },
@@ -73,6 +99,7 @@ function main() {
   --waves N             Stop after N cleared world waves (default 20, minimum 4)
   --json                Write raw match checkpoints and summaries as JSON
   --baseline FILE       Compare against JSON from the same settings
+  --min-wave3-clear N   Fail if any cohort's wave-3 clear rate is below N percent
   --max-wave4-drop N    Fail if any cohort's wave-4 clear rate drops by more
                         than N percentage points (requires --baseline)`);
     return;
@@ -85,16 +112,13 @@ function main() {
     throw Error(`Unknown biome ${values.biome}. Use all or ${biomeIds.join(', ')}.`);
   }
   const settings = { firstSeed, count, waves, biomes, modes };
-  const threshold = values['max-wave4-drop'];
-  if (threshold !== undefined && !values.baseline) {
+  const minClear = percentage(values['min-wave3-clear'], '--min-wave3-clear');
+  const maxDrop = percentage(values['max-wave4-drop'], '--max-wave4-drop');
+  if (maxDrop !== undefined && !values.baseline) {
     throw Error('--max-wave4-drop requires --baseline.');
   }
-  const maxDrop = threshold === undefined ? undefined : Number(threshold);
-  if (maxDrop !== undefined && (!threshold?.trim() || !(maxDrop >= 0 && maxDrop <= 100))) {
-    throw Error('--max-wave4-drop must be between 0 and 100 percentage points.');
-  }
 
-  return run(settings, values.json ?? false, values.baseline, maxDrop);
+  return run(settings, values.json ?? false, values.baseline, minClear, maxDrop);
 }
 
 type Settings = {
@@ -105,7 +129,13 @@ type Settings = {
   modes: typeof modes;
 };
 
-async function run(settings: Settings, json: boolean, baselinePath?: string, maxDrop?: number) {
+async function run(
+  settings: Settings,
+  json: boolean,
+  baselinePath?: string,
+  minClear?: number,
+  maxDrop?: number,
+) {
   const { firstSeed, count, waves, biomes } = settings;
   const baseline: { version: number; settings: Settings; matches: MatchResult[] } | undefined =
     baselinePath ? await Bun.file(baselinePath).json() : undefined;
@@ -151,6 +181,9 @@ async function run(settings: Settings, json: boolean, baselinePath?: string, max
         }
         return {
           cohort: row.cohort,
+          wave3ClearPp: row.cleared3 - before.cleared3,
+          earlyLossPp: row.lostBefore3 - before.lostBefore3,
+          earlyKeepDamage: row.meanKeepDamageThrough3 - before.meanKeepDamageThrough3,
           wave4ClearPp: row.cleared4 - before.cleared4,
           wave4LossPp: row.lostBy4 - before.lostBy4,
           limitClearPp: row.clearedLimit - before.clearedLimit,
@@ -168,6 +201,10 @@ async function run(settings: Settings, json: boolean, baselinePath?: string, max
     console.table(
       summary.map((row) => ({
         cohort: row.cohort,
+        'Start W3 %': fixed(row.started3),
+        'Clear W3 %': fixed(row.cleared3),
+        'Lost before W3 %': fixed(row.lostBefore3),
+        'HP lost through W3': fixed(row.meanKeepDamageThrough3),
         'Start W4 %': fixed(row.started4),
         'Clear W4 %': fixed(row.cleared4),
         'Lost by W4 %': fixed(row.lostBy4),
@@ -182,6 +219,9 @@ async function run(settings: Settings, json: boolean, baselinePath?: string, max
       console.table(
         delta.map((row) => ({
           ...row,
+          wave3ClearPp: fixed(row.wave3ClearPp),
+          earlyLossPp: fixed(row.earlyLossPp),
+          earlyKeepDamage: fixed(row.earlyKeepDamage),
           wave4ClearPp: fixed(row.wave4ClearPp),
           wave4LossPp: fixed(row.wave4LossPp),
           limitClearPp: fixed(row.limitClearPp),
@@ -196,6 +236,15 @@ async function run(settings: Settings, json: boolean, baselinePath?: string, max
     throw Error(
       'A match reached the tick safety limit. Inspect the JSON before comparing results.',
     );
+  }
+  if (minClear !== undefined) {
+    const belowTarget = summary.filter(({ cleared3 }) => cleared3 < minClear);
+    if (belowTarget.length) {
+      console.error(
+        `Wave-3 clear rate below ${minClear}% in ${belowTarget.map(({ cohort }) => cohort).join(', ')}.`,
+      );
+      process.exitCode = 1;
+    }
   }
   if (maxDrop !== undefined) {
     const degraded = delta.filter(({ wave4ClearPp }) => wave4ClearPp < -maxDrop - 1e-9);

@@ -1,15 +1,15 @@
 # Tiled Tower Defense — Tile Tower Defense
 
-Phaser + TypeScript + SpacetimeDB. Independent persistent worlds, each with four floating islands, tower upgrades, tile drafting and eight recruitable soldiers sent by airship. Thirty-two additional Bevy unit definitions remain enemies.
+Phaser + TypeScript + SpacetimeDB. Independent persistent worlds, each with four floating islands, tower upgrades, tile drafting and eight recruitable soldiers sent by airship.
 
 ## Play
 
 Open http://127.0.0.1:5175, choose a captain name, then join/resume a world or create one. Multiplayer is the only browser mode. The menu shows provisioning and connection status with retry controls.
 
-- Choose **Learn to play** in the harbor for a guided first match. In a world, open **? Field guide** and choose **Learn to play** to resume the walkthrough.
+- Choose **Learn to play** in the harbor for a guided first match. In a world, open **? Match guide** and choose **Learn to play** to resume the walkthrough.
 - Build towers on empty meadow and select them to purchase skill ranks.
 - Recruit one of eight soldiers, choose an opponent and send an airship.
-- Defend a 20-wave campaign covering all 32 enemy types; the preview stays beneath resources. Draft land after victories. Shared worlds repeat the campaign after wave 20.
+- Defend a 20-wave campaign. The preview stays beneath resources. Draft land after victories. Shared worlds repeat the campaign after wave 20.
 - Drag or use arrow keys to pan, scroll to zoom, and use island/Home/World view shortcuts.
 - On desktop, use the settings menu to return to Sessions. Your world and island stay saved.
 - Mute or adjust music/effects in settings. Audio starts after interaction and pauses in background tabs.
@@ -70,7 +70,7 @@ Agents format files and ask before running automated verification. The IDC integ
 
 ## Balance benchmark
 
-Run `bun run balance:bench` for seeded COM matches with and without raids. See [Balance benchmark](docs/BALANCE.md) for baseline comparisons and a wave-4 regression gate.
+Run `bun run balance:bench` for seeded defense, free-for-all and delayed-opening matches. See [Balance benchmark](docs/BALANCE.md) for wave-3 survival targets and baseline comparisons.
 
 ## Push gate
 

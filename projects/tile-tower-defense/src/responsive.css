@@ -85,10 +85,6 @@
     max-height: 100px;
     overflow: auto;
   }
-  .wave-caption {
-    flex-wrap: wrap;
-    gap: 4px;
-  }
   #wave-units {
     gap: 6px;
   }
@@ -143,12 +139,6 @@
   }
   .dock-collapsed .bottom-hud > :not(#dock-toggle) {
     display: none;
-  }
-  .play-hint {
-    margin-bottom: 6px;
-  }
-  .play-hint p {
-    font-size: 12px;
   }
   .action-dock {
     padding: 8px 10px 12px;
@@ -287,9 +277,6 @@
     max-height: calc(100dvh - 70px - var(--edge-top));
     overflow: auto;
   }
-  .play-hint {
-    display: none;
-  }
   .selection-panel {
     left: auto;
     width: 320px;
@@ -307,9 +294,6 @@
     position: sticky;
     top: 0;
     z-index: 2;
-  }
-  .play-hint {
-    display: none;
   }
   #wave-preview {
     max-height: 60px;
@@ -394,9 +378,9 @@
   min-height: 44px;
 }
 .compact-layout .resource-hud {
+  width: auto;
   height: 44px;
   padding: 4px 10px;
-  flex-shrink: 0;
 }
 .compact-layout #resources small,
 .compact-layout .wave-number {
@@ -561,7 +545,7 @@
 .compact-layout.dock-collapsed .bottom-hud > :not(#dock-toggle) {
   display: none;
 }
-.compact-layout .play-hint {
+.compact-layout #army-count {
   display: none;
 }
 .compact-layout .selection-panel {
@@ -587,14 +571,6 @@
     top: auto;
     max-height: 60dvh;
   }
-}
-.compact-layout.dock-collapsed.placement-active .bottom-hud > .play-hint {
-  display: block;
-  max-width: 280px;
-  margin: 0;
-  padding: 6px 10px;
-  background: #faf8ece6;
-  border-radius: 8px;
 }
 .compact-layout .hud:has(.settings[open]) ~ .selection-panel {
   visibility: hidden;
