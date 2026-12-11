@@ -23,16 +23,11 @@ To add a unit, add its data, copy the required licensed art, and register measur
 provides the authoritative helpers used by recruitment comparisons and wave previews.
 For one-based lifetime departure wave `w`, let `n = w - 1`: recruit HP is
 `ceil(baseHP × 1.25 × (1 + 0.25n + 0.025n²) × openingScale)`.
-`openingScale` is 0.8 for departures on waves 1–3 and 1 afterward. Speed is
+`openingScale` is 0.50, 0.55, 0.65 and 0.82 for departures on waves 1–4, then 1. Speed is
 `baseSpeed × 1.15 × (1 + min(0.75, 0.025n))`, rounded to three decimals.
 Campaign cycles continue the wave count. HP and speed are frozen in new shared-round
 flight manifests at departure and copied to fighters at landing. Legacy flights
 without these fields retain base stats. Prices, bounty and keep damage are unchanged.
-Neutral spawn HP uses the authored wave multiplier and an additional scale.
-Sky uses 1.0 for waves 1–4, 1.08 for wave 5, 1.17 for wave 6, and 1.25 from
-wave 7 onward. Other campaigns use 1.25 throughout. On a campaign rollover,
-neutral scaling follows the repeated wave's index while recruits use lifetime
-departure waves.
 
 Unit comparisons and guide cards show HP, movement speed and keep damage; obsolete
 unit attack-damage/attack-interval rows are removed. Tower attack stats remain visible.
@@ -55,6 +50,19 @@ larger interception arrow/trail/flash and longer Monk feedback. Shield fill is t
 remaining authoritative shield divided by its starting value. The heal cross follows
 the recipient, and a link identifies the source. Visual durations use presentation
 milliseconds so combat speed-up does not shorten them; no gameplay timers change.
+
+### Opening balance
+
+New islands start with 210 gold, enough to buy a Mage Tower and a Catapult.
+Neutral spawn HP is the unit's base HP multiplied by the authored wave multiplier
+and the shared opening multiplier, then rounded up. Across all four biomes, the
+opening multipliers are 0.75, 0.82, 0.90, 1.00, 1.08 and 1.17 for waves 1–6. Wave 7
+returns to the standard 1.25 multiplier. Wave 3 spawns an enemy every 0.85 seconds.
+On a campaign rollover, neutral scaling follows the repeated wave's index while
+recruits use lifetime departure waves. Existing island balances and spawned
+fighters retain their saved values.
+
+See the [balance benchmark](BALANCE.md) for a repeatable comparison across biomes.
 
 ## Towers and skill trees
 
@@ -81,7 +89,7 @@ Terrain defines whether building is allowed and gold/meat income. Income is paid
 
 ## Preview and validation
 
-The **? Field guide** shows every tower, unit portrait, upgrade icon, prerequisite and wave. Select a built tower to inspect actual modified stats. `validateCatalog` runs at browser startup and server initialization; tests also verify referenced art files exist. Definitions contain plain JSON-compatible data so future database seeding can import these exact files.
+The **? Match guide** opens a menu for towers, enemies, recruits, land and waves. Each section shows its own stats and artwork. Select a built tower to inspect its current stats. `validateCatalog` runs at browser startup and server initialization. Tests verify referenced art files exist. Definitions contain plain JSON-compatible data so future database seeding can import these exact files.
 
 ## Shared world and expeditions
 
@@ -129,9 +137,21 @@ Groves gain 4 gold per orthogonally adjacent grove (both benefit); pastures gain
 
 ## Twenty-wave campaign
 
-The campaign has 20 authored waves. The original five opening compositions remain stable; later waves introduce all 32 non-recruitable Bevy enemies. Player soldiers stay in the Recruit roster, and three legacy enemies retain their opening-wave appearances. Groups spawn in their listed order using the wave's interval and health multiplier. Descriptions describe formation, health, speed and keep damage, not special abilities.
+The campaign has 20 authored waves. The original five opening compositions remain stable. Later Sky waves introduce all 32 non-recruitable Bevy enemies and the six enemies with temporary art. Three legacy enemies appear in the opening waves. Groups spawn in their listed order using the wave's interval and health multiplier.
 
 Shared worlds cycle after wave 20. The field guide lists every wave and all eight terrain discoveries with illustration, rarity, effect and unlock depth. Longer-run difficulty requires manual balancing; roster coverage is protected by an added regression case, not a claim that the campaign has been playtested.
+
+### Temporary enemy art
+
+Bee and Torch Goblin debut in Sky wave 6, Boom Fish in wave 7, Slingshot
+Gnome in wave 9, Bat in wave 16, and Imp in wave 18. Selected Ocean, Highlands
+and Volcano waves also use the new enemies. Each replaces four enemies with
+matching combat stats, which keeps the wave's count and combat budget stable.
+
+Movement placeholders are transparent, single-frame 128 × 128 PNGs in
+`public/art/units/`. The matching 96 × 96 portraits are in `public/art/avatars/`.
+When replacing the art, keep the unit IDs in `units.ts`, update the frame sizes
+and counts in `unit-art.ts`, and measure the scale and anchors in `unit-sprites.ts`.
 
 ## Windmill and dedicated discovery sprites
 
@@ -158,9 +178,10 @@ sell towers while waiting, while drafting, and during combat.
 
 ### Shared rounds in new sessions
 
-`worldBalance.draftSeconds` sets the ten-second shared draft window. The host
-starts with 2–16 players within the selected 4/8/16-seat capacity. Each wave
-starts when the draft timer expires, including the first wave. Missing draft
+`worldBalance.openingDraftSeconds` gives captains 25 seconds to place their first
+discovery and build. `worldBalance.draftSeconds` sets the ten-second window for
+later waves. The host starts with 2–16 players within the selected 4/8/16-seat
+capacity. Each wave starts when the draft timer expires. Missing draft
 input selects the first saved offer and first valid expansion cell. Captains
 can switch between Land, Build and Recruit during the draft. Tower construction,
 upgrades and selling are available during drafting and combat.
@@ -197,7 +218,7 @@ This uses scheduler ticks, not browser clocks or catch-up after server downtime.
 
 ## Player-directed frontier growth
 
-New shared-match islands store `path` and `expansions` in their JSON snapshot. Missing `path` retains the original road for old saves. The starting island and road are unchanged. During a draft, choose a discovery card, preview an outlined direction at the entrance and tap again to confirm. Each choice prepends three cells to the enemy route, reveals a three-cell-wide strip of land, and places the selected discovery beside the new road. Remaining new cells are buildable meadow. The ten-second timeout chooses the first valid option deterministically.
+New shared-match islands store `path` and `expansions` in their JSON snapshot. Missing `path` retains the original road for old saves. The starting island and road are unchanged. During a draft, choose a discovery card, preview an outlined direction at the entrance and tap again to confirm. Each choice prepends three cells to the enemy route, reveals a three-cell-wide strip of land, and places the selected discovery beside the new road. Remaining new cells are buildable meadow. The draft timeout chooses the first valid option deterministically.
 
 `shared/config/expansion.ts` owns segment length, coordinate radius (12) and land cap (625). Valid routes do not cross existing roads, towers or non-meadow terrain, and new road cells cannot touch an older road edge except at the intended entrance connection (preventing closed loops); at least two road cells must enter undiscovered land. Growth stops if no valid direction remains, while waves continue. This first pass extends one entrance; it does not add branching or multiple spawns. Preview, placement, auto-choice and combat share authoritative rules in `shared/game/paths.ts`. Path changes preserve existing fighters' positions and projectile targets. Discovery tier unlocks count expansion choices, not the number of meadow cells revealed. The camera fits revealed land and draft options, and island origins are spaced to accommodate growth.
 

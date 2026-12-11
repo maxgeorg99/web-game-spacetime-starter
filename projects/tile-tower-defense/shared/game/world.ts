@@ -351,7 +351,7 @@ export function worldCommand(
     if (next.seats.filter((s) => s.owner).length < 2) {
       throw Error('Wait for at least two players.');
     }
-    beginDraft(next);
+    beginDraft(next, worldBalance.openingDraftSeconds);
     seat.sequence++;
     return next;
   }
@@ -601,8 +601,8 @@ export function stepWorld(world: WorldState): boolean {
   }
   return changed;
 }
-function beginDraft(world: WorldState) {
-  world.round = { phase: 'draft', remaining: worldBalance.draftSeconds };
+function beginDraft(world: WorldState, seconds: number = worldBalance.draftSeconds) {
+  world.round = { phase: 'draft', remaining: seconds };
   for (const seat of world.seats) {
     if (!seat.owner || seat.state.phase === 'lost') {
       continue;

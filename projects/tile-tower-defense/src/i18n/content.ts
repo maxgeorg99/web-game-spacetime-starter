@@ -35,6 +35,10 @@ export function wavesFor(campaign?: CampaignId) {
 export const waves = wavesFor();
 export const bevyUnits = sourceUnits.map((value) => named('units', value));
 export const recruitableUnits = bevyUnits.filter((value) => value.recruitable);
+export const campaignEnemies = [
+  ...bevyUnits.filter((value) => !value.recruitable),
+  ...config.newEnemies.map((value) => named('units', value)),
+];
 export const worldIslands = sourceIslands.map((value) => ({
   ...value,
   name: text(`content.islands.${value.slot}.name`),

@@ -1,5 +1,25 @@
 import type { UnitDef } from './types';
 import { bevyUnits } from './bevy-units';
+
+type NeutralTemplate = Extract<(typeof bevyUnits)[number], { recruitable: false }>;
+// Match the enemies these replace in waves until the new roster is playtested.
+const enemyVariants = [
+  { id: 'bee', template: 'spider' },
+  { id: 'bat', template: 'gargoyle' },
+  { id: 'imp', template: 'pyromancer' },
+  { id: 'boom_fish', template: 'paddle_fish' },
+  { id: 'slingshot_gnome', template: 'gnome' },
+  { id: 'torch_goblin', template: 'gnoll' },
+] as const satisfies readonly { id: string; template: NeutralTemplate['id'] }[];
+
+export const newEnemies = enemyVariants.map(({ id, template }) => ({
+  ...bevyUnits.find((unit): unit is NeutralTemplate => unit.id === template)!,
+  id,
+  avatar: `avatars/${id}`,
+  art: `units/${id}`,
+  meatCost: 0,
+}));
+
 // Legacy IDs remain readable for existing snapshots and the initial neutral waves.
 const legacyUnits = [
   {
@@ -91,5 +111,5 @@ const legacyUnits = [
     leak: 4,
   },
 ] as const satisfies readonly UnitDef[];
-export const units = [...bevyUnits, ...legacyUnits] as const;
+export const units = [...bevyUnits, ...newEnemies, ...legacyUnits] as const;
 export type UnitId = (typeof units)[number]['id'];

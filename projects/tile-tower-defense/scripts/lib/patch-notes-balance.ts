@@ -1,10 +1,12 @@
 import { campaigns } from '../../shared/config/campaigns';
 import { combatBalance } from '../../shared/config/combat-balance';
 import { damageMatrix } from '../../shared/config/damage';
+import { balance } from '../../shared/config/island';
 import { recruitEffects } from '../../shared/config/recruit-effects';
 import { skillTrees } from '../../shared/config/skills';
 import { towers } from '../../shared/config/towers';
 import { units } from '../../shared/config/units';
+import { worldBalance } from '../../shared/config/world';
 import content from '../../src/i18n/locales/en/content.json';
 
 type Stat = string | number;
@@ -36,13 +38,8 @@ const optional = (label: string, value: Stat | undefined) =>
 const entry = (label: string, stats: Record<string, Stat>): Entry => ({ label, stats });
 
 export function captureBalance(): BalanceSnapshot {
-  const tuning = combatBalance as typeof combatBalance & {
-    skyOpeningHealthMultipliers?: readonly number[];
-  };
-  const recruits = tuning.recruits as typeof tuning.recruits & {
-    openingHealthMultiplier?: number;
-    openingWaves?: number;
-  };
+  const tuning = combatBalance;
+  const recruits = tuning.recruits;
   return {
     Towers: Object.fromEntries(
       towers.map(
@@ -172,19 +169,24 @@ export function captureBalance(): BalanceSnapshot {
     'Combat balance': {
       neutral: entry('Neutral enemies', {
         'Base health multiplier': tuning.neutralHealthMultiplier,
-      }),
-      sky: entry(
-        'Sky enemy health',
-        Object.fromEntries(
-          Array.from({ length: campaigns['sky-v1'].length }, (_, i) => [
-            `Wave ${i + 1} health multiplier`,
-            tuning.skyOpeningHealthMultipliers?.[i] ?? tuning.neutralHealthMultiplier,
+        ...Object.fromEntries(
+          tuning.neutralOpeningHealthMultipliers.map((multiplier, index) => [
+            `Wave ${index + 1} health multiplier`,
+            multiplier,
           ]),
         ),
-      ),
+      }),
+      opening: entry('Match opening', {
+        'Starting gold': balance.startGold,
+        'First shared draft (s)': worldBalance.openingDraftSeconds,
+      }),
       raids: entry('Airship raids', {
-        'Opening-wave health multiplier': recruits.openingHealthMultiplier ?? 1,
-        'Waves affected by opening modifier': recruits.openingWaves ?? 0,
+        ...Object.fromEntries(
+          recruits.openingHealthMultipliers.map((multiplier, index) => [
+            `Wave ${index + 1} health multiplier`,
+            multiplier,
+          ]),
+        ),
         'Base health multiplier': recruits.baseHealthMultiplier,
         'Health growth per wave': recruits.healthPerWave,
         'Quadratic health growth': recruits.healthPerWaveSquared,

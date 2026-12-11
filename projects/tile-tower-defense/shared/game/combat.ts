@@ -37,7 +37,7 @@ export function step(
   if (s.phase === 'combat' && s.queue.length && s.spawnIn <= 0) {
     const kind = s.queue.shift()!;
     const wave = campaignWaves(s.campaign)[s.wave];
-    const health = neutralWaveHealth(kind, wave.healthMultiplier, s.wave, s.campaign);
+    const health = neutralWaveHealth(kind, wave.healthMultiplier, s.wave);
     s.enemies.push({ id: s.nextId++, kind, progress: 0, health, maxHealth: health, cooldown: 0 });
     s.spawnIn += wave.interval;
   }

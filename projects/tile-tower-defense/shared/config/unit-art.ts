@@ -160,6 +160,13 @@ export const unitSheets = {
     size: 320,
     frames: 8,
   },
+  // Temporary single-frame movement art. Replace these entries with the measured final strips.
+  'units/bee': { size: 128, frames: 1 },
+  'units/bat': { size: 128, frames: 1 },
+  'units/imp': { size: 128, frames: 1 },
+  'units/boom_fish': { size: 128, frames: 1 },
+  'units/slingshot_gnome': { size: 128, frames: 1 },
+  'units/torch_goblin': { size: 128, frames: 1 },
 };
 
 // Only these units have all four faction variants in the source pack.

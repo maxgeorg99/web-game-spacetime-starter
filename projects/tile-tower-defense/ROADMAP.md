@@ -51,10 +51,11 @@ Ordered follow-up from the multiplayer playtest. Implementation is not verificat
 7. **Wave-20 endgame.** Decide between lethal escalating waves/sudden death and a
    finite result based on remaining HP, damage or economy, with explicit ties.
    Current campaigns loop; this feedback does not yet select a replacement win rule.
-8. **Balance simulations — benchmark implemented.** Paired seeded COM matches
-   compare defense and free-for-all across four biomes, with wave checkpoints and
-   an opt-in wave-4 regression gate. See [Balance benchmark](docs/BALANCE.md).
-   Human strategy and larger lobbies still need playtesting.
+8. **Opening balance — tuning implemented, awaiting playtest.** More starting
+   gold and first-draft time give players room to build. All four campaigns ease
+   neutral enemy health through wave 6 and space out the wave-3 swarm. Seeded
+   matches compare defense, free-for-all and a delayed opening, with wave-3
+   survival and keep damage feeding the next tuning pass. See [Balance benchmark](docs/BALANCE.md).
 9. **First load and menu loading — implemented, awaiting manual verification.**
    Show immediate startup feedback, load Phaser/battlefield assets on Join, show
    actual artwork progress and distinct connection/provisioning states, and offer
@@ -1417,6 +1418,47 @@ when the timer expires and that building, upgrading and selling work during
 combat. Repeat on a compact layout. The project checks passed, and the server
 integration suite passed against an isolated local SpacetimeDB instance.
 Existing deployed worlds require the updated world module.
+
+### 2026-12-10 — opening balance
+
+Fresh islands have 210 starting gold. The first shared draft lasts 25 seconds,
+giving captains time to read the controls, place a discovery and build. Neutral
+HP ramps through wave 6 across all four biomes. Wave 3 spawns its enemies every
+0.85 seconds. Early raids ramp in HP across the first four waves. Later drafts
+use the ten-second timer.
+
+The benchmark now reports wave-3 starts, clears, early losses and keep damage.
+The delayed-opening scenario gives opponents a 22-second head start. Its
+wave-3 clear target and the wave-4 baseline regression gate are available for
+future tuning. Version 1 baselines need to be recaptured. Across 288 matches
+on seeds 1–24, delayed-opening wave-3 clears rose from 40.6% to 97.9% and
+free-for-all clears rose from 76.4% to 97.6%. The 80% target and wave-4
+regression gate passed. The weakest cohort cleared wave 3 in 87.5% of its runs,
+both on seeds 1–24 and on the independent seeds 25–48. The focused gameplay,
+localization and patch-notes suite passed 122 tests.
+In the 20-wave runs on seeds 25–48, 30.2% of delayed-opening hosts cleared
+wave 20.
+
+Bee, Bat, Imp, Boom Fish, Slingshot Gnome and Torch Goblin use temporary
+pixel art. They appear in the Field guide and from wave 6 onward. They take the
+places of existing enemies with the same combat stats.
+
+Manual playtest pending. In a fresh four-seat solo match, take time to read the
+opening guide, then try a mixed two-tower defense. Record keep HP at the start
+and end of wave 3, with notes on the biome, tower positions and incoming raids.
+Repeat with a different biome and tower opening. The Wellington workspace serves
+the fresh **Opening Balance Playtest** lobby at http://127.0.0.1:5181/ on an
+isolated local SpacetimeDB server.
+
+The wave preview caption shows the wave title. The HUD action button displays
+the draft countdown and speed controls. The action dock shows the unit count
+during combat. Gameplay tips live in the optional Learn to play walkthrough.
+
+On desktop, the resource strip and wave preview share the same width and inset.
+
+The Match guide opens to a section menu for towers, enemies, recruits, land and
+waves. The Enemies entry uses the Ogre portrait. Captains can return to the
+menu from any section and open Learn to play there.
 
 ## Holy Tower and build menu
 

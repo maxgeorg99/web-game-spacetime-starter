@@ -261,9 +261,9 @@
           <button
             id="catalog-open"
             class="icon-button"
-            aria-label="Open field guide"
+            aria-label="Open Match guide"
             data-i18n-aria-label="a11y.openGuide"
-            title="Field guide"
+            title="Match guide"
             data-i18n-title="a11y.guide"
           >
             <span class="guide-button-icon" aria-hidden="true">?</span>
@@ -350,7 +350,6 @@
           data-i18n-aria-label="a11y.wavePreview"
         >
           <summary class="wave-caption">
-            <span id="phase"></span>
             <h2 id="wave-title"></h2>
           </summary>
           <div id="wave-units"></div>
@@ -412,10 +411,7 @@
         <button id="dock-toggle" aria-expanded="true" aria-controls="action-dock">
           <span data-i18n="layout.hideActions">Hide actions</span>
         </button>
-        <div class="play-hint">
-          <p id="instruction"></p>
-          <span id="army-count"></span>
-        </div>
+        <span id="army-count" hidden></span>
         <div id="action-dock" class="action-dock paper-panel">
           <div class="dock-tabs">
             <div
@@ -602,21 +598,30 @@
     </dialog>
     <dialog id="catalog" aria-labelledby="catalog-title">
       <div class="catalog-head">
-        <h2 id="catalog-title" data-i18n="catalog.title">Field guide</h2>
-        <div class="catalog-tutorial-actions">
+        <div class="catalog-heading">
+          <button id="catalog-back" type="button" hidden>
+            <span aria-hidden="true">‹</span> <span data-i18n="catalog.back">Back</span>
+          </button>
+          <h2 id="catalog-title" tabindex="-1" data-i18n="catalog.title">Match guide</h2>
+        </div>
+        <button
+          id="catalog-close"
+          type="button"
+          aria-label="Close Match guide"
+          data-i18n-aria-label="a11y.closeGuide"
+        >
+          ×
+        </button>
+      </div>
+      <div id="catalog-body" class="dialog-body">
+        <div id="catalog-menu">
+          <nav id="catalog-sections" data-i18n-aria-label="catalog.sections"></nav>
           <button id="catalog-tutorial-open" type="button" data-i18n="tutorial.open">
             Learn to play
           </button>
-          <button
-            id="catalog-close"
-            aria-label="Close field guide"
-            data-i18n-aria-label="a11y.closeGuide"
-          >
-            ×
-          </button>
         </div>
+        <div id="catalog-content" hidden></div>
       </div>
-      <div id="catalog-content" class="dialog-body"></div>
     </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>

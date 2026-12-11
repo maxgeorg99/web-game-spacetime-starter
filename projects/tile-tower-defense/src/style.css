@@ -91,11 +91,14 @@ h3 {
 #game canvas {
   display: block;
 }
+.game-shell {
+  --hud-inline-inset: 24px;
+  --field-panel-width: min(340px, 40vw);
+}
 .hud {
   position: absolute;
   top: 22px;
-  left: 24px;
-  right: 24px;
+  inset-inline: var(--hud-inline-inset);
   display: flex;
   align-items: start;
   justify-content: space-between;
@@ -108,6 +111,9 @@ h3 {
 .resource-hud {
   display: flex;
   align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--field-panel-width);
   height: 55px;
   padding: 3px 14px;
 }
@@ -265,16 +271,6 @@ dialog {
   top: 60px;
   width: 280px;
   z-index: 6;
-}
-#phase {
-  display: inline-block;
-  font-size: 12px;
-  font-weight: 700;
-  padding: 3px 8px;
-  border-radius: 2px;
-  color: var(--blue-ink);
-  background: #d7e3dc;
-  margin-bottom: 9px;
 }
 .wave-panel p {
   font-size: 12px;
@@ -520,21 +516,13 @@ dialog {
 .bottom-hud > * {
   pointer-events: auto;
 }
-.play-hint {
-  text-align: center;
-  color: #536b64;
-  margin-bottom: 14px;
-  pointer-events: none;
-  text-shadow: 0 1px 1px #ffffffa0;
-}
-.play-hint p {
-  font-size: 12px;
-  font-weight: 700;
-  margin-bottom: 5px;
-}
 #army-count {
+  display: table;
+  margin: 0 auto 10px;
+  padding: 3px 8px;
   font-size: 10px;
   color: #6f8880;
+  pointer-events: none;
 }
 .action-dock {
   padding: 10px 14px 14px;
@@ -739,6 +727,43 @@ dialog::backdrop {
 .catalog-head h2 {
   font-family: Georgia, serif;
 }
+#catalog:has(#catalog-menu:not([hidden])) {
+  width: min(440px, 94vw);
+}
+.catalog-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+#catalog-sections {
+  display: grid;
+  gap: 6px;
+}
+.catalog-section {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 48px;
+  gap: 10px;
+  padding: 4px 12px;
+  text-align: start;
+}
+.catalog-section-art {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+}
+.catalog-section-art :is(.avatar, .portrait) {
+  width: 38px;
+  height: 38px;
+}
+#catalog-tutorial-open {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+}
 .catalog-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -756,8 +781,7 @@ dialog::backdrop {
   margin: 17px 0 8px;
   color: var(--paper-muted);
 }
-.catalog-grid p,
-#catalog-content > p {
+.catalog-grid p {
   font-size: 12px;
   line-height: 1.6;
   margin: 8px 0;
@@ -788,10 +812,11 @@ dialog::backdrop {
   margin-top: 3px;
 }
 @media (max-width: 900px) {
+  .game-shell {
+    --hud-inline-inset: 12px;
+  }
   .hud {
     top: 12px;
-    left: 12px;
-    right: 12px;
   }
   .resource-hud {
     padding-inline: 12px;
@@ -839,8 +864,6 @@ dialog::backdrop {
 }
 .wave-caption {
   display: flex;
-  align-items: center;
-  gap: 8px;
 }
 .wave-caption h2 {
   min-width: 0;
@@ -848,10 +871,6 @@ dialog::backdrop {
   font-weight: 700;
   line-height: 1.25;
   overflow-wrap: anywhere;
-}
-.wave-caption #phase {
-  margin: 0;
-  text-transform: capitalize;
 }
 #wave-units {
   display: flex;
@@ -1078,17 +1097,10 @@ body[data-screen='game'] .harbor-airship {
   align-items: center;
   gap: 4px;
 }
-.catalog-tutorial-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: end;
-  gap: 8px;
-}
 .field-briefing {
   position: absolute;
   top: 92px;
-  left: 24px;
+  inset-inline-start: var(--hud-inline-inset);
   display: grid;
   justify-items: start;
   gap: 8px;
@@ -1097,6 +1109,7 @@ body[data-screen='game'] .harbor-airship {
 }
 .field-briefing > #wave-preview {
   position: static;
+  width: var(--field-panel-width);
   pointer-events: auto;
 }
 #world-tutorial-slot {

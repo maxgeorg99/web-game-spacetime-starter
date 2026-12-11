@@ -1,5 +1,6 @@
 import { test, expect } from 'bun:test';
 import { DbConnection } from '../src/module_bindings';
+import { balance, towerDef, treeDef } from '../shared/config';
 import type { State } from '../shared/game/model';
 import type { WorldState } from '../shared/game/world';
 const uri = process.env.TEST_SPACETIME_URI ?? 'ws://127.0.0.1:3105';
@@ -60,7 +61,7 @@ test('server owns commands, isolates identities, rejects replays, and reconnects
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
     expect(results.filter((r) => r.status === 'rejected')).toHaveLength(1);
     await until(() => rowA().sequence === 1);
-    expect(JSON.parse(rowA().state).gold).toBe(130);
+    expect(JSON.parse(rowA().state).gold).toBe(balance.startGold - towerDef('watchtower').cost);
     expect(JSON.parse(rowA().state).towers).toHaveLength(1);
     expect(JSON.parse(rowB().state).towers).toHaveLength(0);
     expect(rowB().sequence).toBe(0);
@@ -164,7 +165,7 @@ test('COM lobby authorization and autonomous actions replicate to humans and rec
     expect(world.seats).toHaveLength(16);
     expect(world.seats[15].state.towers.length).toBeGreaterThan(0);
     expect(world.seats[2].com).toBeDefined();
-    expect(world.seats[2].state.gold).toBeLessThan(180);
+    expect(world.seats[2].state.gold).toBeLessThan(balance.startGold);
     expect(world.seats[2].state.meat).toBeLessThan(16);
     // Shared-round flights leave when drafting ends, then land.
     await until(() => {
@@ -201,12 +202,16 @@ test('server purchases mage branches, rejects a locked capstone and replicates s
     ]);
     expect(lockedCapstone[0].status).toBe('rejected');
     expect(row().sequence).toBe(1);
-    for (const [index, node] of ['frost-attune', 'fire-attune', 'lightning-attune'].entries()) {
+    const attunements = ['frost-attune', 'fire-attune', 'lightning-attune'];
+    for (const [index, node] of attunements.entries()) {
       await conn.reducers.act({ ...args, sequence: index + 1, action: 'upgrade', tower, node });
       await until(() => row().sequence === index + 2);
     }
     const bought: State = JSON.parse(row().state);
-    expect(bought.gold).toBe(0);
+    const spent = treeDef('sentinel')
+      .nodes.filter((node) => attunements.includes(node.id))
+      .reduce<number>((sum, node) => sum + node.goldCost, towerDef('sentinel').cost);
+    expect(bought.gold).toBe(balance.startGold - spent);
     expect(bought.towers[0].school).toBe('lightning');
     await conn.reducers.act({ ...args, sequence: 4, action: 'start' });
     await until(() => {

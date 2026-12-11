@@ -30,7 +30,7 @@ export const oceanWaves = [
   },
   {
     id: 'ocean-silver-shoal',
-    interval: 0.65,
+    interval: 0.85,
     healthMultiplier: 1.3,
     groups: [
       {
@@ -88,7 +88,11 @@ export const oceanWaves = [
       },
       {
         unit: 'paddle_fish',
-        count: 12,
+        count: 8,
+      },
+      {
+        unit: 'boom_fish',
+        count: 4,
       },
       {
         unit: 'lizard',
