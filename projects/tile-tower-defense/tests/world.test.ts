@@ -520,28 +520,55 @@ test.each(['volcano', 'ocean', 'highlands'] as const)(
   },
 );
 
-test.each(['volcano', 'ocean', 'highlands'] as const)(
-  '%s retains its campaign when wave twenty loops',
+test.each(['sky', 'volcano', 'ocean', 'highlands'] as const)(
+  '%s finishes at wave twenty and awards victory to every health leader',
   (biome) => {
-    let world = joinWorld(joinWorld(freshWorld(), 'alice'), 'bob');
+    let world = joinWorld(joinWorld(joinWorld(freshWorld(), 'alice'), 'bob'), 'carol');
     world = worldCommand(world, 'alice', 0, { type: 'set-biome', kind: biome });
     world = worldCommand(world, 'alice', 1, { type: 'begin' });
     world.round = { phase: 'combat', remaining: 0 };
-    for (const seat of world.seats.filter((s) => s.owner)) {
+    const active = world.seats.filter((seat) => seat.owner);
+    for (const seat of active) {
       seat.state.phase = 'combat';
-      seat.state.wave = 19;
+      seat.state.wave = worldBalance.matchWaves - 1;
+      seat.state.lives = seat.slot === 1 ? 9 : 12;
       seat.state.queue = [];
       seat.state.enemies = [];
     }
+    expect(() =>
+      worldCommand(world, 'alice', 2, { type: 'send', target: 1, kind: 'archer', count: 1 }),
+    ).toThrow('No staging capacity');
     stepWorld(world);
-    for (const seat of world.seats.filter((s) => s.owner)) {
-      expect(seat.cycles).toBe(1);
-      expect(seat.state.wave).toBe(0);
+    for (const seat of active) {
+      expect(seat.cycles).toBe(0);
+      expect(seat.state.wave).toBe(worldBalance.matchWaves);
+      expect(seat.state.statistics?.waves).toBe(1);
       expect(seat.state.campaign).toBe(`${biome}-v1`);
     }
-    expect(world.round?.phase).toBe('draft');
+    expect(world.round?.phase).toBe('finished');
+    expect(matchOutcome(world, 0)).toBe('victory');
+    expect(matchOutcome(world, 1)).toBe('defeat');
+    expect(matchOutcome(world, 2)).toBe('victory');
+    expect(stepWorld(world)).toBe(false);
   },
 );
+
+test('a saved shared match that already looped finishes before starting another wave', () => {
+  let world = joinWorld(joinWorld(freshWorld(), 'alice'), 'bob');
+  world = worldCommand(world, 'alice', 0, { type: 'add-com' });
+  world = worldCommand(world, 'alice', 1, { type: 'begin' });
+  for (const seat of world.seats.filter((seat) => seat.owner)) {
+    seat.cycles = 1;
+    seat.state.wave = 0;
+  }
+  world.seats[0].state.lives = balance.keepHealth - 1;
+  world.seats[1].state.lives = balance.keepHealth - 1;
+  expect(stepWorld(world)).toBe(true);
+  expect(world.round?.phase).toBe('finished');
+  expect(matchOutcome(world, 0)).toBe('defeat');
+  expect(matchOutcome(world, 1)).toBe('defeat');
+  expect(matchOutcome(world, 2)).toBe('victory');
+});
 
 test.each([8, 16])(
   '%s-seat lobbies preserve campaigns, ownership and saved capacity',
