@@ -263,7 +263,7 @@
     background: transparent;
   }
 
-  body[data-screen='game'] :is(.wave-number, #army-count, #notice) {
+  body[data-screen='game'] :is(.wave-number, #notice) {
     background: var(--warcraft-well);
     border-radius: 4px;
     color: var(--warcraft-ink);
@@ -280,13 +280,7 @@
   }
 
   body[data-screen='game']
-    :is(
-      .wave-panel p,
-      .preview-arrow,
-      #army-count,
-      .world-controls > span,
-      .mobile-menu-section h3
-    ) {
+    :is(.wave-panel p, .preview-arrow, .world-controls > span, .mobile-menu-section h3) {
     color: var(--warcraft-muted);
   }
 
@@ -441,11 +435,6 @@
   body[data-screen='game'] :is([data-build], [data-send]):focus-visible {
     outline: 2px solid #fff3d4;
     outline-offset: -4px;
-  }
-
-  body[data-screen='game'] #draft .ribbon-title {
-    padding: 3px 4px;
-    color: var(--warcraft-accent);
   }
 
   body[data-screen='game'] :is(#build-tray, #send-cards) .card-cost {

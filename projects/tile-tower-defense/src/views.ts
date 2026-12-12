@@ -98,8 +98,10 @@ export function buildCards(faction: Faction) {
       (tower) => `
     <button type="button" class="action-card" aria-pressed="false" data-build="${tower.id}">
       ${portrait(factionArt(tower.avatar, faction))}
-      <span class="card-name">${escapeHtml(tower.name)}</span><span class="unit-traits">${combatTypes(tower)}</span>
-      <span class="card-cost">${icon('gold')}${tower.cost}</span>
+      <span class="build-card-body">
+        <span class="card-name">${escapeHtml(tower.name)}</span><span class="unit-traits">${combatTypes(tower)}</span>
+        <span class="card-cost">${icon('gold')}${tower.cost}</span>
+      </span>
     </button>
   `,
     )
@@ -297,16 +299,24 @@ function catalogUnit(unit: Localized<UnitDef>, recruitWave = 1) {
     </article>
   `;
 }
-export const catalogSections = ['towers', 'enemies', 'recruits', 'land', 'waves'] as const;
+export const catalogSections = [
+  'towers',
+  'enemies',
+  'damageTypes',
+  'recruits',
+  'land',
+  'waves',
+] as const;
 type CatalogSection = (typeof catalogSections)[number];
 
 export function catalogMenu() {
   const art = {
     towers: portrait(towerDef('watchtower').avatar),
     enemies: avatar(unitDef('ogre')),
+    damageTypes: icon('blunt'),
     recruits: avatar(unitDef('warrior')),
     land: portrait('tiles/grove'),
-    waves: icon('cooldown'),
+    waves: icon('defense'),
   };
   return catalogSections
     .map(
@@ -324,6 +334,8 @@ export function catalogContent(section: CatalogSection, campaign?: CampaignId, r
       return `<div class="catalog-grid">${towers.map(catalogTower).join('')}</div>`;
     case 'enemies':
       return `<div class="catalog-grid">${campaignEnemies.map((unit) => catalogUnit(unit)).join('')}</div>`;
+    case 'damageTypes':
+      return catalogDamageTypes();
     case 'recruits':
       return `<div class="catalog-grid">${recruitableUnits.map((unit) => catalogUnit(unit, recruitWave)).join('')}</div>`;
     case 'land': {
@@ -343,6 +355,34 @@ export function catalogContent(section: CatalogSection, campaign?: CampaignId, r
     case 'waves':
       return catalogWaves(campaign);
   }
+}
+
+function catalogDamageTypes() {
+  const defenses = Object.keys(damageMatrix.blunt) as DefenseType[];
+  return `
+    <p class="comparison-note">${th('catalog.damageHelp', {
+      attack: t('attack.blunt'),
+      defense: t('defense.armor'),
+      percent: Math.round(damageMatrix.blunt.armor * 100),
+    })}</p>
+    <table class="damage-matchups" aria-label="${th('catalog.damageTypes')}">
+      <thead>
+        <tr>
+          <th scope="col">${th('catalog.attackType')}</th>
+          ${defenses.map((defense) => `<th scope="col">${icon(defense)}${th(`defense.${defense}`)}</th>`).join('')}
+        </tr>
+      </thead>
+      <tbody>
+        ${Object.entries(damageMatrix)
+          .map(
+            ([attack, multipliers]) => `<tr>
+              <th scope="row">${icon(attack as AttackType)}${th(`attack.${attack as AttackType}`)}</th>
+              ${defenses.map((defense) => `<td>${Math.round(multipliers[defense] * 100)}%</td>`).join('')}
+            </tr>`,
+          )
+          .join('')}
+      </tbody>
+    </table>`;
 }
 
 function catalogWaves(campaign?: CampaignId) {

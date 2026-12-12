@@ -309,6 +309,9 @@ export class WorldUI {
     const staged = !!this.store.world?.round;
     const departureWave =
       staged && ownSeat ? recruitDepartureWave(this.store.world!, ownSeat) : undefined;
+    const recruitmentClosed =
+      departureWave !== undefined && departureWave > worldBalance.matchWaves;
+    const previewWave = departureWave && Math.min(departureWave, worldBalance.matchWaves);
     const ships = ownSeat ? stagedShips(ownSeat) : [];
     const room =
       staged && ownSeat && this.target !== null
@@ -489,6 +492,8 @@ export class WorldUI {
       lockReason = t('action.recruitPhase');
     } else if (phase === 'finished') {
       lockReason = t('match.finished');
+    } else if (recruitmentClosed) {
+      lockReason = t('world.recruitmentClosed');
     } else if (this.target === null) {
       lockReason = t('world.noOpponent');
     } else if (staged ? room <= 0 : flightCount >= worldBalance.maxFlightsPerCaptain) {
@@ -513,12 +518,12 @@ export class WorldUI {
         })
         .join('');
     }
-    const comparisonSignature = `${this.store.faction}:${departureWave ?? 'base'}`;
+    const comparisonSignature = `${this.store.faction}:${previewWave ?? 'base'}`;
     if (comparisonSignature !== this.comparisonSignature) {
       this.comparisonSignature = comparisonSignature;
       document.getElementById('unit-comparison')!.innerHTML =
-        (departureWave
-          ? `<p class="comparison-note">${th('world.scaledRecruits', { wave: departureWave })}</p>`
+        (previewWave
+          ? `<p class="comparison-note">${th('world.scaledRecruits', { wave: previewWave })}</p>`
           : '') +
         `<div class="comparison-legend">
           <span>${icon('health')} ${th('stat.health')}</span>
@@ -527,7 +532,7 @@ export class WorldUI {
         </div>` +
         recruitableUnits
           .map((unit) => {
-            const stats = departureWave ? scaledRecruitStats(unit.id, departureWave) : unit;
+            const stats = previewWave ? scaledRecruitStats(unit.id, previewWave) : unit;
             return `<article class="unit-comparison-row">
           <header>${avatar(unit, this.store.faction)}<h3>${escapeHtml(unit.name)}</h3></header>
           <div class="unit-stats">${stat('health', stats.health)}${stat('speed', Number(stats.speed.toFixed(2)))}${stat('leak', unit.leak)}</div>
@@ -543,21 +548,26 @@ export class WorldUI {
         unit.meatCost > this.store.state.meat ? t('action.needMeat', { meat: unit.meatCost }) : '';
       setActionCardAvailability(card, card.getAttribute('aria-label')!, lockReason, costReason);
     }
-    document.getElementById('send-capacity')!.textContent = staged
-      ? [
-          t('world.stagingCapacity', {
-            count: ownSeat?.staging?.length ?? 0,
-            max: worldBalance.maxFlightsPerCaptain * worldBalance.maxFlightUnits,
-          }),
-          ...ships.map((ship) =>
-            t('world.stagedShip', {
-              count: ship.troops.length,
-              max: worldBalance.maxFlightUnits,
-              target: world.seats[ship.target]?.name ?? String(ship.target + 1),
+    document.getElementById('send-capacity')!.textContent = recruitmentClosed
+      ? t('world.recruitmentClosed')
+      : staged
+        ? [
+            t('world.stagingCapacity', {
+              count: ownSeat?.staging?.length ?? 0,
+              max: worldBalance.maxFlightsPerCaptain * worldBalance.maxFlightUnits,
             }),
-          ),
-        ].join(' · ')
-      : t('world.airshipCapacity', { count: flightCount, max: worldBalance.maxFlightsPerCaptain });
+            ...ships.map((ship) =>
+              t('world.stagedShip', {
+                count: ship.troops.length,
+                max: worldBalance.maxFlightUnits,
+                target: world.seats[ship.target]?.name ?? String(ship.target + 1),
+              }),
+            ),
+          ].join(' · ')
+        : t('world.airshipCapacity', {
+            count: flightCount,
+            max: worldBalance.maxFlightsPerCaptain,
+          });
   }
 }
 

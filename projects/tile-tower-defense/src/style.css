@@ -520,18 +520,29 @@ dialog {
 .bottom-hud > * {
   pointer-events: auto;
 }
-#army-count {
-  display: table;
-  margin: 0 auto 10px;
-  padding: 3px 8px;
-  font-size: 10px;
-  color: #6f8880;
-  pointer-events: none;
-}
 .action-dock {
   padding: 10px 14px 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.action-dock > [role='tabpanel'] {
+  grid-area: 2 / 1;
+  align-self: start;
+}
+/* Inactive panels still size the dock so the tabs stay in place. */
+.action-dock > [role='tabpanel'][hidden] {
+  visibility: hidden;
+  pointer-events: none;
+}
+.action-dock > #send-tray[hidden] {
+  display: block !important;
+}
+.action-dock > #build-tray[hidden],
+.action-dock:has(#tab-draft:not([hidden])) > #draft[hidden] {
+  display: grid !important;
 }
 .dock-tabs {
+  grid-area: 1 / 1;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -562,10 +573,15 @@ dialog {
   width: 16px;
   height: 16px;
 }
-.card-tray,
-#draft-cards {
+.card-tray {
   display: flex;
   justify-content: center;
+  gap: 10px;
+}
+#draft-cards {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 10px;
 }
 .action-card {
@@ -609,16 +625,39 @@ dialog {
   align-items: center;
   gap: 3px;
 }
-#build-tray {
+#build-tray,
+#draft {
   display: grid;
+  align-self: stretch;
+}
+#build-tray {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
 }
 #build-tray .action-card {
   width: 100%;
   min-width: 0;
+  min-height: 74px;
+  flex-direction: row;
+  gap: 8px;
+  padding: 8px;
+  text-align: start;
 }
-#build-tray .card-cost {
-  margin-top: auto;
+#build-tray .portrait {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+}
+.build-card-body {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+.build-card-body .unit-traits {
+  justify-content: start;
+}
+.build-card-body .card-name {
+  overflow-wrap: anywhere;
 }
 .action-card.chosen {
   box-shadow: inset 0 0 0 2px var(--blue-ink);
@@ -629,9 +668,6 @@ dialog {
 }
 #send-cards .action-card:focus-visible {
   outline-offset: -3px;
-}
-#draft h2 {
-  margin: 0 auto 8px;
 }
 .tile-preview {
   width: min(96px, 100%);
@@ -793,6 +829,26 @@ dialog::backdrop {
 .catalog-grid code {
   font-size: 10px;
   color: #8e9c80;
+}
+.damage-matchups {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.damage-matchups :is(th, td) {
+  padding: 8px 4px;
+  border: 1px solid var(--paper-rule);
+  overflow-wrap: anywhere;
+}
+.damage-matchups th {
+  background: var(--paper-slot);
+}
+.damage-matchups th .stat-icon {
+  display: block;
+  margin: 0 auto 4px;
 }
 .catalog-skill {
   display: flex;
@@ -1539,6 +1595,7 @@ body {
 /* Discovery cards stay compact enough to leave the coast visible. */
 #draft .draft-card {
   border-top: 3px solid var(--rarity);
+  width: 100%;
   min-width: 0;
   padding: 9px 10px;
   gap: 7px;
@@ -1552,6 +1609,8 @@ body {
   font-size: 11px;
   line-height: 1.4;
   color: #53604d;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 .discovery-label {
   margin-top: auto;
@@ -1987,7 +2046,7 @@ body {
 }
 
 @media (min-width: 701px) and (min-height: 551px) {
-  .bottom-hud:has(#send-tray:not([hidden])) {
+  .bottom-hud {
     width: min(650px, calc(100% - 32px));
   }
 }

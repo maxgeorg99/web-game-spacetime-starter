@@ -3,7 +3,7 @@ import { matchOutcome } from '../shared/game/outcome';
 import { comCaptain } from '../shared/config/com';
 import { factions } from '../shared/config/factions';
 import { waves } from '../shared/config/waves';
-import { worldIslands } from '../shared/config/world';
+import { worldBalance, worldIslands } from '../shared/config/world';
 import { assetUrl } from './assets';
 import { t } from './i18n';
 import type { GameStore } from './store';
@@ -37,7 +37,8 @@ export class ResultScreen {
       if (!outcome) {
         return;
       }
-      const finished = store.world?.round?.phase === 'finished';
+      const round = store.world?.round;
+      const finished = round?.phase === 'finished';
       const key = `${store.destination.database}:${outcome}:${finished}`;
       if (key === this.shown) {
         return;
@@ -47,7 +48,12 @@ export class ResultScreen {
       dialog.dataset.outcome = outcome;
       document.getElementById('result-title')!.textContent = t(`result.${outcome}`);
       document.getElementById('result-message')!.textContent = t(
-        finished ? 'result.finished' : 'result.eliminated',
+        round?.waveLimitReached
+          ? 'result.waveLimit'
+          : finished
+            ? 'result.finished'
+            : 'result.eliminated',
+        { waves: worldBalance.matchWaves },
       );
       document.getElementById('result-stats')!.textContent = t('result.stats', {
         waves: seat.cycles * waves.length + seat.state.wave,
