@@ -1,0 +1,37 @@
+{
+  "version": "0.73.0",
+  "highlights": [
+    "Shared matches end after wave 20. Every captain tied for the most remaining keep health wins.",
+    "Base gold per completed wave is now 25, down from 45. Recruitment closes during the final wave.",
+    "Build, Land, and Send troops share a consistent dock layout. Build and Land cards fill their panels, and each land effect starts on its own line.",
+    "The Match guide explains damage and defense types, with a table showing how much damage each matchup deals."
+  ],
+  "changes": [
+    {
+      "section": "Units",
+      "label": "Ogre",
+      "avatar": "avatars/ogre",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Move speed",
+          "before": 0.391,
+          "after": 0.5
+        }
+      ]
+    },
+    {
+      "section": "Units",
+      "label": "Stone Golem",
+      "avatar": "avatars/stone_golem",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Move speed",
+          "before": 0.312,
+          "after": 0.438
+        }
+      ]
+    }
+  ]
+}
