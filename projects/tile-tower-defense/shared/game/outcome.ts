@@ -18,5 +18,8 @@ export function matchOutcome(
     return;
   }
   const survivors = world.seats.filter((seat) => seat.owner && seat.state.phase !== 'lost');
+  if (world.round.waveLimitReached) {
+    return survivors.some((other) => other.state.lives > seat.state.lives) ? 'defeat' : 'victory';
+  }
   return survivors.length === 1 && survivors[0].slot === slot ? 'victory' : 'draw';
 }

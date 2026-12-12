@@ -48,9 +48,10 @@ Ordered follow-up from the multiplayer playtest. Implementation is not verificat
    upgrade and sell during both drafting and combat. Waves start when the draft
    expires and end once every surviving island clears its enemies and incoming
    raids.
-7. **Wave-20 endgame.** Decide between lethal escalating waves/sudden death and a
-   finite result based on remaining HP, damage or economy, with explicit ties.
-   Current campaigns loop; this feedback does not yet select a replacement win rule.
+7. **Wave-20 endgame — implemented, awaiting playtest.** Shared matches end after
+   wave 20. The surviving captains tied for the most remaining keep health all
+   win. The usual early end still applies when one captain remains or all human
+   captains have been eliminated.
 8. **Opening balance — tuning implemented, awaiting playtest.** More starting
    gold and first-draft time give players room to build. All four campaigns ease
    neutral enemy health through wave 6 and space out the wave-3 swarm. Seeded
@@ -1485,3 +1486,45 @@ The speed vote uses the same height and button treatment as the match controls.
 The WarcraftCN tooltip shows the existing vote help on hover or keyboard focus.
 Sky and Volcano cards drop the repeating line texture. The world roster uses
 larger names, health values, and portraits.
+
+### Wave limit, gold income, and action dock
+
+Shared matches finish after wave 20 and award victory to every surviving captain
+with the highest keep health. Recruitment closes during wave 20 because there
+is no later departure. Base wave income drops from 45 to 25 gold. The action
+dock keeps the same width and height across available tabs, using compact tower
+cards in the existing two-column Build grid.
+
+The paired benchmark ran 144 matches per configuration with 12 seeds across
+four biomes. Free-for-all matches with a wave-20 clear fell from 16 to 13 of 48.
+Defense held at 34 of 48. Delayed openings fell from 14 to 13 of 48, and
+wave-3 clears across all seats in those matches fell from 192 to 180 of 192.
+Every updated match finished by wave 20.
+
+Manual handoff. Check the dock on desktop and a phone, then play through wave
+20 with at least two surviving captains. Verify that surviving captains with
+less health receive defeat and that a tie for first gives each leader a victory.
+The authoritative change requires the updated world module.
+
+### Heavy enemy movement
+
+The two highest-health enemies now cover ground faster. Stone Golems move at
+0.438 tiles per second, up from 0.312. Ogres move at 0.500 tiles per second, up
+from 0.391. The shared simulation and enemy guide use the same values.
+
+In the 144-match paired benchmark against the reduced-gold build, free-for-all
+waves featuring either enemy finished a median 8.1 seconds sooner when both
+runs cleared that wave. Free-for-all matches with a wave-20 clear fell from
+13 to 8 of 48. Wave-4 clears held at 188 of 192 seats. Manual playtesting of
+late-wave pacing and difficulty is pending.
+
+### Dock and damage guide playtest follow-up
+
+The four tower cards each fill one quarter of the Build panel. Build, Land,
+and Send troops retain the shared dock footprint. Land cards divide the panel
+evenly, with each effect on its own line. Removed the Land heading and live
+invader and defender counts.
+
+Match guide now has a Damage types section. It explains how to read tower
+attack and enemy defense icons and shows each matchup as a percentage of base
+damage. The table reads from the shared combat matrix.

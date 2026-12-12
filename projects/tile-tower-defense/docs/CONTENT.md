@@ -85,7 +85,7 @@ Only add effect types with real, tested simulation behavior. An icon or descript
 
 `waves.ts` is ordered. Each wave lists unit groups, count, spawn spacing in seconds and an HP multiplier. Preview numbers and spawn queues derive from this same data. Enemy positions are distance along the fixed road from `island.ts`.
 
-Terrain defines whether building is allowed and gold/meat income. Income is paid once when a wave finishes; newly drafted terrain starts paying on the following wave. Terrain and structures are separate. Road placement, route validation and rotation are M3 features.
+Terrain defines whether building is allowed and gold/meat income. Each completed wave pays 25 base gold plus terrain income. Newly drafted terrain starts paying on the following wave. Terrain and structures are separate. Road placement, route validation and rotation are M3 features.
 
 ## Preview and validation
 
@@ -139,7 +139,7 @@ Groves gain 4 gold per orthogonally adjacent grove (both benefit); pastures gain
 
 The campaign has 20 authored waves. The original five opening compositions remain stable. Later Sky waves introduce all 32 non-recruitable Bevy enemies and the six enemies with temporary art. Three legacy enemies appear in the opening waves. Groups spawn in their listed order using the wave's interval and health multiplier.
 
-Shared worlds cycle after wave 20. The field guide lists every wave and all eight terrain discoveries with illustration, rarity, effect and unlock depth. Longer-run difficulty requires manual balancing; roster coverage is protected by an added regression case, not a claim that the campaign has been playtested.
+The field guide lists every wave and all eight terrain discoveries with illustration, rarity, effect and unlock depth. Longer-run difficulty requires manual balancing.
 
 ### Temporary enemy art
 
@@ -266,7 +266,7 @@ All 40 unit families have configured death sequences in `shared/config/death-art
 
 ## Biomes and campaigns
 
-The original environment is **Sky Islands**. In a shared-world lobby, the host uses the Biome button beside Add COM to select Sky Islands, Volcano, Deep Ocean or Highlands. Everyone sees the replicated choice; guests may inspect the picker but cannot change it. Start match locks the biome. Existing saves without biome/campaign fields retain Sky Islands, and shared matches still loop their chosen 20-wave campaign until the existing match-ending conditions apply.
+The original environment is **Sky Islands**. In a shared-world lobby, the host uses the Biome button beside Add COM to select Sky Islands, Volcano, Deep Ocean or Highlands. Everyone sees the replicated choice; guests may inspect the picker but cannot change it. Start match locks the biome. Existing saves without biome/campaign fields retain Sky Islands. A shared match ends once the surviving islands clear wave 20 and its raids. Every surviving captain who ties for the highest remaining keep health wins. A match also ends early when one captain remains or the last human falls. Active shared saves that already looped finish with their saved keep health on the next step.
 
 `shared/config/biomes.ts` owns the stable biome IDs, campaign mapping, terrain palette and atmosphere colors. `shared/config/campaigns.ts` resolves `sky-v1`, `volcano-v1`, `ocean-v1` and `highlands-v1`; the original waves stay in `waves.ts`, while Volcano has twenty explicit compositions in `campaigns/volcano.ts`. Every island receives the selected campaign, including COMs and late lobby joins. Queue creation, spawn timing/health, completion, COM progression, previews and the guide resolve that campaign. Unknown saved campaign IDs are rejected; do not remove released campaign versions while saves still use them.
 

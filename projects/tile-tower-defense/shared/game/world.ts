@@ -2,6 +2,7 @@ import { recruitAbility } from './recruit-effects';
 import { recruitDepartureWave, scaledRecruitStats, type RecruitStats } from './unit-balance';
 import { combatSpeed } from './speed';
 import { biomeDef, type BiomeId } from '../config/biomes';
+import { campaignWaves } from '../config/campaigns';
 import { statistics } from './statistics';
 import { comCaptains, comCaptain, type ComCaptainId } from '../config/com';
 import { migrateMages } from './magic';
@@ -65,6 +66,7 @@ export interface WorldState {
     /** 'prepare' is accepted for saved matches and advances directly to combat. */
     phase: 'lobby' | 'draft' | 'prepare' | 'combat' | 'finished';
     remaining: number;
+    waveLimitReached?: true;
     /** Unaccelerated scheduler time, reset with each combat phase. */
     combatElapsed?: number;
     speedVotes?: number[];
@@ -98,6 +100,9 @@ export function stagedShips(seat: WorldSeat): { target: number; troops: StagedTr
   return ships;
 }
 export function stagingCapacity(world: WorldState, seat: WorldSeat, target: number): number {
+  if (world.round && recruitDepartureWave(world, seat) > worldBalance.matchWaves) {
+    return 0;
+  }
   const ships = stagedShips(seat);
   const space =
     ships
@@ -456,10 +461,38 @@ function continueCampaign(seat: WorldSeat) {
   seat.state.phase = expansionCells(seat.state).length ? 'draft' : 'prepare';
   seat.state.offers = seat.state.phase === 'draft' ? draftOffers(seat.state) : [];
 }
+function finishMatch(world: WorldState, waveLimitReached = false) {
+  world.round = {
+    phase: 'finished',
+    remaining: 0,
+    waveLimitReached: waveLimitReached || undefined,
+  };
+  world.flights = [];
+  for (const seat of world.seats) {
+    seat.staging = [];
+  }
+}
+
+function reachedWaveLimit(seat: WorldSeat): boolean {
+  const completed = seat.cycles * campaignWaves(seat.state.campaign).length + seat.state.wave;
+  return completed >= worldBalance.matchWaves;
+}
+
 /** Advance every occupied island, including unattended defenses, with one authoritative clock. */
 export function stepWorld(world: WorldState): boolean {
   if (world.round?.phase === 'lobby' || world.round?.phase === 'finished') {
     return false;
+  }
+  // Saves from the looping campaign may already be past the final wave.
+  if (
+    world.round &&
+    world.seats.some(
+      (seat) =>
+        seat.owner && seat.state.phase !== 'lost' && seat.cycles > 0 && reachedWaveLimit(seat),
+    )
+  ) {
+    finishMatch(world, true);
+    return true;
   }
   let changed = false;
   for (const seat of world.seats) {
@@ -552,11 +585,7 @@ export function stepWorld(world: WorldState): boolean {
   if (world.round) {
     const active = world.seats.filter((s) => s.owner && s.state.phase !== 'lost');
     if (active.length <= 1 || !active.some((seat) => !seat.com)) {
-      world.round = { phase: 'finished', remaining: 0 };
-      world.flights = [];
-      for (const seat of world.seats) {
-        seat.staging = [];
-      }
+      finishMatch(world);
       return true;
     }
     if (world.round.phase === 'combat') {
@@ -569,8 +598,14 @@ export function stepWorld(world: WorldState): boolean {
           // Older snapshots may already have completed this island's wave.
           if (seat.state.phase === 'combat') {
             finishWave(seat.state);
-            continueCampaign(seat);
           }
+        }
+        if (active.some(reachedWaveLimit)) {
+          finishMatch(world, true);
+          return true;
+        }
+        for (const seat of active) {
+          continueCampaign(seat);
         }
         beginDraft(world);
       }

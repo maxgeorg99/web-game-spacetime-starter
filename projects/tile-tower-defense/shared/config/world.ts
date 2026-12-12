@@ -39,6 +39,7 @@ export const worldIslands = [
   }),
 ];
 export const worldBalance = {
+  matchWaves: 20,
   openingDraftSeconds: 25,
   draftSeconds: 10,
   speedUpDelaySeconds: 30,

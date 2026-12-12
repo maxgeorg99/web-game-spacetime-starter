@@ -77,7 +77,7 @@ export const balance = {
   startGold: 210,
   startMeat: 16,
   keepHealth: 20,
-  waveGold: 45,
+  waveGold: 25,
   waveMeat: 7,
   tickSeconds: 0.1,
   maxRecruits: 12,

@@ -313,20 +313,6 @@ export class UI {
       <span title="${th('hud.gold')}">${icon('gold')}<b>${state.gold}</b></span>
       <span title="${th('hud.meat')}">${icon('meat')}<b>${state.meat}</b></span>
     `;
-    element('army-count').textContent =
-      state.phase === 'combat'
-        ? t('hud.armies', {
-            invaders: t('count.invaders', { count: state.enemies.length }),
-            defenders: t('count.defenders', { count: state.recruits.length }),
-          })
-        : t('count.defenderCapacity', {
-            count: state.recruits.length,
-            capacity: balance.maxRecruits,
-          });
-
-    element('army-count').hidden =
-      defeated || (state.enemies.length === 0 && state.recruits.length === 0);
-
     // Combat positions change at 10 Hz, but controls only redraw when their inputs change.
     const signature = JSON.stringify([
       speed && [
@@ -340,7 +326,6 @@ export class UI {
       state.wave,
       state.gold,
       state.meat,
-      state.recruits.length,
       state.towers.map((tower) => [tower.id, tower.ranks]),
       state.tiles,
       this.selected,
