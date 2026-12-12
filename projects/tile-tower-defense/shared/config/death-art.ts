@@ -290,6 +290,10 @@ export const deathSheets: Record<string, { size: number; frames: number }> = {
     size: 320,
     frames: 6,
   },
+  'death/boom_fish': {
+    size: 192,
+    frames: 9,
+  },
 };
 
 /** Map movement textures to death textures, including saved legacy unit IDs. */
@@ -301,6 +305,7 @@ export const deathArt: Record<string, string> = {
   'units/skull': 'death/skull',
   'units/paddle_fish': 'death/paddle_fish',
   'units/harpoon_fish': 'death/harpoon_fish',
+  'units/boom_fish': 'death/boom_fish',
   'units/goblin_lancer': 'death/goblin_lancer',
   'units/shaman': 'death/shaman',
   'units/thief': 'death/thief',
