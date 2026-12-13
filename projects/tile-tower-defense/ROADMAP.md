@@ -1440,9 +1440,10 @@ localization and patch-notes suite passed 122 tests.
 In the 20-wave runs on seeds 25–48, 30.2% of delayed-opening hosts cleared
 wave 20.
 
-Bee, Bat, Imp, Boom Fish, Slingshot Gnome and Torch Goblin use temporary
-pixel art. They appear in the Field guide and from wave 6 onward. They take the
-places of existing enemies with the same combat stats.
+Bee, Bat, Imp, Boom Fish and Torch Goblin now use dedicated movement,
+portrait and death art. Slingshot Gnome still needs replacement art. All six
+appear in the Field guide and from wave 6 onward, replacing existing enemies
+with the same combat stats.
 
 Manual playtest pending. In a fresh four-seat solo match, take time to read the
 opening guide, then try a mixed two-tower defense. Record keep HP at the start
@@ -1528,3 +1529,20 @@ invader and defender counts.
 Match guide now has a Damage types section. It explains how to read tower
 attack and enemy defense icons and shows each matchup as a percentage of base
 damage. The table reads from the shared combat matrix.
+
+## Enemy animation handoff
+
+The five animated enemies use measured 192px strips. Torch Goblin and Imp
+have per-frame shadow corrections. The Boom Fish death filename now matches
+the loader key. Chromium playback with simulated kills covered both facings,
+fade cleanup and reduced motion. All 156 tests, typechecks, targeted lint and
+the production build passed. Vite flagged the game runtime chunk size.
+
+Torch Goblin and Imp shed embers, Bat kicks up dust and Bee scatters pollen
+on contact. Each has its own fade timing. Chromium confirmed cleanup and
+reduced-motion behavior with simulated kills.
+
+Torch Goblin now has a seven-frame fall. The client uses the first two
+poses and animates the body, free hand and dropped torch from the third pose
+in `src/torch-goblin-fall.ts`. If replacing the source art, remeasure these
+crops. The original floating fourth pose is unused.

@@ -290,6 +290,10 @@ export const deathSheets: Record<string, { size: number; frames: number }> = {
     size: 320,
     frames: 6,
   },
+  'death/bee': { size: 192, frames: 9 },
+  'death/bat': { size: 192, frames: 5 },
+  'death/imp': { size: 192, frames: 8 },
+  'death/torch_goblin': { size: 192, frames: 4 },
   'death/boom_fish': {
     size: 192,
     frames: 9,
@@ -305,6 +309,10 @@ export const deathArt: Record<string, string> = {
   'units/skull': 'death/skull',
   'units/paddle_fish': 'death/paddle_fish',
   'units/harpoon_fish': 'death/harpoon_fish',
+  'units/bee': 'death/bee',
+  'units/bat': 'death/bat',
+  'units/imp': 'death/imp',
+  'units/torch_goblin': 'death/torch_goblin',
   'units/boom_fish': 'death/boom_fish',
   'units/goblin_lancer': 'death/goblin_lancer',
   'units/shaman': 'death/shaman',
@@ -390,6 +398,36 @@ export const deathArt: Record<string, string> = {
   raider: 'death/snake',
   siege: 'death/turtle',
 };
+
+// Shadow displacement from the movement strip, in source pixels per frame.
+export const deathOffsets: Partial<Record<string, readonly [number, number][]>> = {
+  'death/imp': [
+    [-14, 0],
+    [-13, 0],
+    [-16, 0],
+    [-21, 0],
+    [-21, 0],
+    [-21, 0],
+    [-21, 0],
+    [-21, 0],
+  ],
+};
+
+// Zero-based contact frame and effect center relative to the path, in world pixels.
+export interface DeathImpact {
+  frame: number;
+  x: number;
+  y: number;
+  kind: 'embers' | 'blast' | 'dust' | 'pollen';
+  hold: number;
+  fade: number;
+}
+export const deathImpacts: Partial<Record<string, DeathImpact>> = {
+  'death/torch_goblin': { frame: 3, x: -32, y: -5, kind: 'embers', hold: 180, fade: 270 },
+  'death/bat': { frame: 3, x: 0, y: -2, kind: 'dust', hold: 140, fade: 300 },
+  'death/bee': { frame: 7, x: 0, y: -3, kind: 'pollen', hold: 35, fade: 180 },
+  'death/imp': { frame: 7, x: 24, y: -10, kind: 'blast', hold: 0, fade: 155 },
+} as const;
 
 export const deathPresentation = {
   framesPerSecond: 12,

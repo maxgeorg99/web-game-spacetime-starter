@@ -1,4 +1,4 @@
-/** Measured movement strips, 2026-11-24. Top is the union across frames; ground is
+/** Measured movement strips. Top is the union across frames; ground is
  * the first frame's opaque footprint. Uniform scale preserves source proportions.
  * Large enemy sizes are presentation choices, never collision or combat rules.
  */
@@ -55,10 +55,10 @@ export const unitSpritePresentation: Record<string, UnitSpritePresentation> = {
   goblin: { frameSize: 192, topY: 51 / 192, groundY: 136 / 192, scale: 0.458333 },
   raider: { frameSize: 192, topY: 61 / 192, groundY: 123 / 192, scale: 0.458333 },
   brute: { frameSize: 320, topY: 116 / 320, groundY: 208 / 320, scale: 0.275 },
-  bee: { frameSize: 128, topY: 42 / 128, groundY: 99 / 128, scale: 0.8 },
-  bat: { frameSize: 128, topY: 43 / 128, groundY: 99 / 128, scale: 0.8 },
-  imp: { frameSize: 128, topY: 42 / 128, groundY: 99 / 128, scale: 0.8 },
-  boom_fish: { frameSize: 128, topY: 42 / 128, groundY: 99 / 128, scale: 0.8 },
+  bee: { frameSize: 192, topY: 46 / 192, groundY: 153 / 192, scale: 0.458333 },
+  bat: { frameSize: 192, topY: 47 / 192, groundY: 143 / 192, scale: 0.458333 },
+  imp: { frameSize: 192, topY: 54 / 192, groundY: 152 / 192, scale: 0.458333 },
+  boom_fish: { frameSize: 192, topY: 63 / 192, groundY: 135 / 192, scale: 0.458333 },
   slingshot_gnome: { frameSize: 128, topY: 40 / 128, groundY: 99 / 128, scale: 0.8 },
-  torch_goblin: { frameSize: 128, topY: 37 / 128, groundY: 99 / 128, scale: 0.8 },
+  torch_goblin: { frameSize: 192, topY: 65 / 192, groundY: 133 / 192, scale: 0.458333 },
 };
