@@ -141,17 +141,17 @@ The campaign has 20 authored waves. The original five opening compositions remai
 
 The field guide lists every wave and all eight terrain discoveries with illustration, rarity, effect and unlock depth. Longer-run difficulty requires manual balancing.
 
-### Temporary enemy art
+### Additional enemy art
 
 Bee and Torch Goblin debut in Sky wave 6, Boom Fish in wave 7, Slingshot
 Gnome in wave 9, Bat in wave 16, and Imp in wave 18. Selected Ocean, Highlands
 and Volcano waves also use the new enemies. Each replaces four enemies with
 matching combat stats, which keeps the wave's count and combat budget stable.
 
-Movement placeholders are transparent, single-frame 128 × 128 PNGs in
-`public/art/units/`. The matching 96 × 96 portraits are in `public/art/avatars/`.
-When replacing the art, keep the unit IDs in `units.ts`, update the frame sizes
-and counts in `unit-art.ts`, and measure the scale and anchors in `unit-sprites.ts`.
+Bee, Bat, Imp, Torch Goblin and Boom Fish use 192 × 192 movement and death
+frames. Slingshot Gnome still uses a single 128 × 128 movement placeholder
+and a 96 × 96 portrait, with no death strip. Keep the stable unit IDs when
+replacing art and update `unit-art.ts`, `unit-sprites.ts` and `death-art.ts`.
 
 ## Windmill and dedicated discovery sprites
 
@@ -262,7 +262,7 @@ Rollout order: regenerate coordinator module bindings, generate both clients, pu
 
 ## Unit death presentation
 
-All 40 unit families have configured death sequences in `shared/config/death-art.ts`, including all four colors of the eight soldiers. Lizard reuses its attack strip as explicitly approved. Authoritative combat records bounded recent kills in optional saved `State.deaths`; the client plays death art only for removed visible actors with a matching record. Keep arrivals and defender retirement are excluded. No schema/binding change; existing world modules require republishing to emit records. See [Death animations](DEATH-ANIMATIONS.md) for measured sheets, timing and rollout. Verification remains pending approval.
+The original 40 unit families and five additional enemies have configured death sequences in `shared/config/death-art.ts`, including all four colors of the eight soldiers. Lizard reuses its attack strip as explicitly approved. Authoritative combat records bounded recent kills in optional saved `State.deaths`; the client plays death art only for removed visible actors with a matching record. Keep arrivals and defender retirement are excluded. No schema/binding change; existing world modules require republishing to emit records. See [Death animations](DEATH-ANIMATIONS.md) for measured sheets, timing and rollout. Verification remains pending approval.
 
 ## Biomes and campaigns
 

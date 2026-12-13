@@ -1,3 +1,4 @@
+import { torchGoblinFall } from './torch-goblin-fall';
 import { recruitEffectSheets } from '../shared/config/recruit-effect-art';
 import { unitSpritePresentation } from '../shared/config/unit-sprites';
 import { recruitmentCells, recruitmentStacks, isRecruitmentCell } from '../shared/game/recruitment';
@@ -134,7 +135,10 @@ export class IslandScene extends Phaser.Scene {
     for (const [key, sheet] of Object.entries(deathSheets)) {
       this.anims.create({
         key,
-        frames: this.anims.generateFrameNumbers(key, { start: 0, end: sheet.frames - 1 }),
+        frames:
+          key === 'death/torch_goblin'
+            ? torchGoblinFall(this)
+            : this.anims.generateFrameNumbers(key, { start: 0, end: sheet.frames - 1 }),
         frameRate: deathPresentation.framesPerSecond,
         repeat: 0,
       });

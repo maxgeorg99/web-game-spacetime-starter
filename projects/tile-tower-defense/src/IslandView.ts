@@ -4,7 +4,13 @@ import { recruitEffects } from '../shared/config/recruit-effects';
 import { recruitmentCells } from '../shared/game/recruitment';
 import { unitSpritePresentation } from '../shared/config/unit-sprites';
 import { biomeDef, campaignBiome } from '../shared/config/biomes';
-import { deathArt, deathPresentation } from '../shared/config/death-art';
+import {
+  deathArt,
+  deathOffsets,
+  deathPresentation,
+  deathImpacts,
+  type DeathImpact,
+} from '../shared/config/death-art';
 import { pathFor, pathExtensions, extensionAt } from '../shared/game/paths';
 import { mageAspect, mageMastered } from '../shared/game/magic';
 import { magicColors } from '../shared/config/magic';
@@ -135,6 +141,54 @@ export class IslandView {
     body.destroy();
     this.bodies.delete(body);
   }
+  private drawDeathImpact(point: Point, flipped: boolean, impact: DeathImpact) {
+    const direction = flipped ? -1 : 1;
+    const sparks = this.trackEffect(
+      this.add
+        .graphics()
+        .setPosition(point.x + direction * impact.x, point.y + impact.y)
+        .setDepth(500 + point.y / 10),
+    );
+    const blast = impact.kind === 'blast';
+    const fire = blast || impact.kind === 'embers';
+    const dust = impact.kind === 'dust';
+    const color = fire ? 0xff932d : dust ? 0xd5b282 : 0xffcf43;
+    const highlight = fire ? 0xffed78 : dust ? 0xffedc1 : 0xfffaaf;
+    // Snap to six poses so the flecks move in steps like the sprite frames.
+    let lastStep = -1;
+    const draw = (step: number) => {
+      if (step === lastStep) {
+        return;
+      }
+      lastStep = step;
+      sparks.clear();
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 3; i++) {
+          const age = step + (i === 1 ? 1 : 0);
+          if (age >= 6) {
+            continue;
+          }
+          const x = side * (fire ? (blast ? 15 : 4) + i * 4 + age * 2 : 10 + i * 3 + age * 2);
+          const y = fire
+            ? (blast ? -14 + i * 6 : 0) - age * (4 - i) - (side === 1 ? 3 : 0)
+            : Math.round(age * (age - 5) * (dust ? 0.6 : 1.2)) - i * 2;
+          const size = age < 3 ? (dust ? 4 : 3) : 2;
+          sparks.fillStyle(color).fillRect(x, y, size, size);
+          if (age < 4) {
+            sparks.fillStyle(highlight).fillRect(x, y - 1, size - 1, 2);
+          }
+        }
+      }
+    };
+    draw(0);
+    this.tweens.add({
+      targets: sparks,
+      alpha: 0,
+      duration: fire ? 340 : 240,
+      onUpdate: (tween: Phaser.Tweens.Tween) => draw(Math.floor(tween.progress * 6)),
+      onComplete: () => sparks.destroy(),
+    });
+  }
   private animateDeath(sprite: Phaser.GameObjects.Sprite, point: Point) {
     const key = deathArt[sprite.texture.key];
     if (!key || matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -153,13 +207,33 @@ export class IslandView {
     sprite.anims.stop();
     sprite.clearTint().setTexture(key, 0).setDisplaySize(width, height);
     sprite.setPosition(position.x, position.y).setDepth(499 + position.y / 10);
+    const offsets = deathOffsets[key];
+    if (offsets) {
+      const alignShadow = () => {
+        const [dx, dy] = offsets[Number(sprite.frame.name)];
+        sprite.setPosition(
+          position.x - dx * sprite.scaleX * (sprite.flipX ? -1 : 1),
+          position.y - dy * sprite.scaleY,
+        );
+      };
+      alignShadow();
+      sprite.on(Phaser.Animations.Events.ANIMATION_UPDATE, alignShadow);
+    }
+    const impact = deathImpacts[key];
+    if (impact) {
+      sprite.on(Phaser.Animations.Events.ANIMATION_UPDATE, () => {
+        if (Number(sprite.frame.name) === impact.frame) {
+          this.drawDeathImpact(position, sprite.flipX, impact);
+        }
+      });
+    }
     this.bodies.add(sprite);
     sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
       this.tweens.add({
         targets: sprite,
         alpha: 0,
-        delay: deathPresentation.holdMilliseconds,
-        duration: deathPresentation.fadeMilliseconds,
+        delay: impact?.hold ?? deathPresentation.holdMilliseconds,
+        duration: impact?.fade ?? deathPresentation.fadeMilliseconds,
         onComplete: () => this.removeBody(sprite),
       });
     });

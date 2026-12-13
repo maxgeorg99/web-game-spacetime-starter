@@ -14,7 +14,10 @@ import { recentDeathLimit } from '../shared/config/lifecycle';
 import { draftOffers } from '../shared/game/drafting';
 import { discoveries } from '../shared/config/drafting';
 import { placementEffect } from '../shared/game/rules';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { deathArt, deathImpacts, deathOffsets, deathSheets } from '../shared/config/death-art';
+import { unitSheets } from '../shared/config/unit-art';
+import { unitSpritePresentation } from '../shared/config/unit-sprites';
 import { launch, advanceProjectiles } from '../shared/game/projectiles';
 import { restoreState } from '../shared/game/save';
 import { describe, expect, test } from 'bun:test';
@@ -459,6 +462,33 @@ describe('windmill discovery', () => {
     expect(effectiveStats(tower, state).cooldown).toBeCloseTo(base.cooldown / 1.15);
     expect(effectiveStats(tower, state).damage).toBe(base.damage);
   });
+});
+
+describe('enemy sprite strips', () => {
+  for (const id of ['torch_goblin', 'bee', 'bat', 'imp', 'boom_fish'] as const) {
+    test(`${id} uses complete movement and death strips`, () => {
+      const movement = `units/${id}` as const;
+      const death = deathArt[movement];
+      expect(death).toBe(`death/${id}`);
+      for (const [key, sheet] of [
+        [movement, unitSheets[movement]],
+        [death, deathSheets[death]],
+      ] as const) {
+        const png = readFileSync(new URL(`../public/art/${key}.png`, import.meta.url));
+        expect(sheet.frames).toBeGreaterThan(1);
+        expect(sheet.size).toBe(unitSpritePresentation[id].frameSize);
+        // PNG IHDR stores width and height at bytes 16 and 20.
+        expect(png.readUInt32BE(16)).toBe(sheet.size * sheet.frames);
+        expect(png.readUInt32BE(20)).toBe(sheet.size);
+      }
+      if (id !== 'boom_fish') {
+        expect(deathImpacts[death]?.frame).toBeLessThan(deathSheets[death].frames);
+      }
+      if (deathOffsets[death]) {
+        expect(deathOffsets[death]).toHaveLength(deathSheets[death].frames);
+      }
+    });
+  }
 });
 
 describe('confirmed death presentation records', () => {
