@@ -165,8 +165,7 @@ export const unitSheets = {
   'units/imp': { size: 192, frames: 6 },
   'units/torch_goblin': { size: 192, frames: 6 },
   'units/boom_fish': { size: 192, frames: 6 },
-  // Slingshot Gnome still uses temporary single-frame art.
-  'units/slingshot_gnome': { size: 128, frames: 1 },
+  'units/slingshot_gnome': { size: 192, frames: 6 },
 };
 
 // Only these units have all four faction variants in the source pack.

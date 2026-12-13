@@ -148,9 +148,8 @@ Gnome in wave 9, Bat in wave 16, and Imp in wave 18. Selected Ocean, Highlands
 and Volcano waves also use the new enemies. Each replaces four enemies with
 matching combat stats, which keeps the wave's count and combat budget stable.
 
-Bee, Bat, Imp, Torch Goblin and Boom Fish use 192 × 192 movement and death
-frames. Slingshot Gnome still uses a single 128 × 128 movement placeholder
-and a 96 × 96 portrait, with no death strip. Keep the stable unit IDs when
+All six use 192 × 192 movement and death frames. Slingshot Gnome has six
+movement frames and ten death frames. Keep the stable unit IDs when
 replacing art and update `unit-art.ts`, `unit-sprites.ts` and `death-art.ts`.
 
 ## Windmill and dedicated discovery sprites
@@ -262,7 +261,7 @@ Rollout order: regenerate coordinator module bindings, generate both clients, pu
 
 ## Unit death presentation
 
-The original 40 unit families and five additional enemies have configured death sequences in `shared/config/death-art.ts`, including all four colors of the eight soldiers. Lizard reuses its attack strip as explicitly approved. Authoritative combat records bounded recent kills in optional saved `State.deaths`; the client plays death art only for removed visible actors with a matching record. Keep arrivals and defender retirement are excluded. No schema/binding change; existing world modules require republishing to emit records. See [Death animations](DEATH-ANIMATIONS.md) for measured sheets, timing and rollout. Verification remains pending approval.
+The original 40 unit families and six additional enemies have configured death sequences in `shared/config/death-art.ts`, including all four colors of the eight soldiers. Lizard reuses its attack strip as explicitly approved. Authoritative combat records bounded recent kills in optional saved `State.deaths`; the client plays death art only for removed visible actors with a matching record. Keep arrivals and defender retirement are excluded. No schema/binding change; existing world modules require republishing to emit records. See [Death animations](DEATH-ANIMATIONS.md) for measured sheets, timing and rollout. Verification remains pending approval.
 
 ## Biomes and campaigns
 

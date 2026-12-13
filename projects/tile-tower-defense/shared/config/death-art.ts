@@ -290,6 +290,7 @@ export const deathSheets: Record<string, { size: number; frames: number }> = {
     size: 320,
     frames: 6,
   },
+  'death/slingshot_gnome': { size: 192, frames: 10 },
   'death/bee': { size: 192, frames: 9 },
   'death/bat': { size: 192, frames: 5 },
   'death/imp': { size: 192, frames: 8 },
@@ -309,6 +310,7 @@ export const deathArt: Record<string, string> = {
   'units/skull': 'death/skull',
   'units/paddle_fish': 'death/paddle_fish',
   'units/harpoon_fish': 'death/harpoon_fish',
+  'units/slingshot_gnome': 'death/slingshot_gnome',
   'units/bee': 'death/bee',
   'units/bat': 'death/bat',
   'units/imp': 'death/imp',
@@ -424,6 +426,7 @@ export interface DeathImpact {
 }
 export const deathImpacts: Partial<Record<string, DeathImpact>> = {
   'death/torch_goblin': { frame: 3, x: -32, y: -5, kind: 'embers', hold: 180, fade: 270 },
+  'death/slingshot_gnome': { frame: 6, x: -4, y: -3, kind: 'dust', hold: 140, fade: 300 },
   'death/bat': { frame: 3, x: 0, y: -2, kind: 'dust', hold: 140, fade: 300 },
   'death/bee': { frame: 7, x: 0, y: -3, kind: 'pollen', hold: 35, fade: 180 },
   'death/imp': { frame: 7, x: 24, y: -10, kind: 'blast', hold: 0, fade: 155 },

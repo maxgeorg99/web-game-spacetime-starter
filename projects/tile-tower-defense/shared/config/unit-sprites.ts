@@ -59,6 +59,6 @@ export const unitSpritePresentation: Record<string, UnitSpritePresentation> = {
   bat: { frameSize: 192, topY: 47 / 192, groundY: 143 / 192, scale: 0.458333 },
   imp: { frameSize: 192, topY: 54 / 192, groundY: 152 / 192, scale: 0.458333 },
   boom_fish: { frameSize: 192, topY: 63 / 192, groundY: 135 / 192, scale: 0.458333 },
-  slingshot_gnome: { frameSize: 128, topY: 40 / 128, groundY: 99 / 128, scale: 0.8 },
+  slingshot_gnome: { frameSize: 192, topY: 70 / 192, groundY: 137 / 192, scale: 0.458333 },
   torch_goblin: { frameSize: 192, topY: 65 / 192, groundY: 133 / 192, scale: 0.458333 },
 };

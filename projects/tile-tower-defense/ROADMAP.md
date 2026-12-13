@@ -1440,8 +1440,8 @@ localization and patch-notes suite passed 122 tests.
 In the 20-wave runs on seeds 25–48, 30.2% of delayed-opening hosts cleared
 wave 20.
 
-Bee, Bat, Imp, Boom Fish and Torch Goblin now use dedicated movement,
-portrait and death art. Slingshot Gnome still needs replacement art. All six
+Bee, Bat, Imp, Boom Fish, Torch Goblin and Slingshot Gnome use dedicated
+movement, portrait and death art. All six
 appear in the Field guide and from wave 6 onward, replacing existing enemies
 with the same combat stats.
 
@@ -1546,3 +1546,7 @@ Torch Goblin now has a seven-frame fall. The client uses the first two
 poses and animates the body, free hand and dropped torch from the third pose
 in `src/torch-goblin-fall.ts`. If replacing the source art, remeasure these
 crops. The original floating fourth pose is unused.
+
+Slingshot Gnome uses the six-frame movement strip and a ten-frame death
+strip with a separate slingshot bounce and dust on landing. Chromium playback
+with simulated kills covered both directions, cleanup and reduced motion.

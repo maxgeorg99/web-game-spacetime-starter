@@ -465,7 +465,7 @@ describe('windmill discovery', () => {
 });
 
 describe('enemy sprite strips', () => {
-  for (const id of ['torch_goblin', 'bee', 'bat', 'imp', 'boom_fish'] as const) {
+  for (const id of ['torch_goblin', 'bee', 'bat', 'imp', 'boom_fish', 'slingshot_gnome'] as const) {
     test(`${id} uses complete movement and death strips`, () => {
       const movement = `units/${id}` as const;
       const death = deathArt[movement];
