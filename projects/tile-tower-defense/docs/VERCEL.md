@@ -38,7 +38,23 @@ The initial cutover requires production publishing approval. Local automated ver
 
 No git push or commit is performed by these setup scripts. Avoid enabling a second Vercel Git auto-deploy pipeline; GitHub Actions owns release ordering.
 
-New worlds receive the module bundled in the latest Vercel deployment. Existing worlds retain their current module and data; a future explicit fleet migration is needed to update their game rules. Deployments do not delete worlds or implement the planned 30-day cleanup.
+New worlds receive the module bundled in the latest Vercel deployment. Existing worlds retain their current module and data; a future explicit fleet migration is needed to update their game rules. See [hosted world lifetime](SESSIONS.md#hosted-world-lifetime) for the 24-hour idle policy.
+
+## Scheduled cleanup
+
+Keep a separate random `CRON_SECRET` in Vercel production. The daily
+`GET /api/cleanup` job uses bearer authentication and runs on the
+`15 3 * * *` UTC schedule. It accepts no caller-supplied database names.
+Only finished sessions past the two-minute grace period whose database name
+matches the coordinator identity prefix and session ID are eligible. Cleanup
+removes the directory entry after DELETE succeeds or the database returns 404.
+A 503 leaves failed rows available for the next sweep or client retry.
+
+Production deployment `dpl_Gnm3AKydhnZDSCSi1BrPQKG3vLk4` enabled this job on
+2026-12-18. An authenticated invocation returned zero removals on the empty
+directory. No coordinator migration was required. Final deployment
+`dpl_792erDYh8Jw47QRMqV2nLfBxchX6` corrected idle reporting retry timing.
+The Vercel project confirmed the schedule on this deployment.
 
 ## Deployment record — 2026-10-29
 

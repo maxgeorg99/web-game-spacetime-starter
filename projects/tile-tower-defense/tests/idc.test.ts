@@ -1,5 +1,7 @@
 import { freshStatistics } from '../shared/game/statistics';
 import { DbConnection as CoordinatorConnection } from '../src/coordinator_bindings';
+import { DbConnection as WorldConnection } from '../src/module_bindings';
+import { idleWorldMicros } from '../shared/config/lifecycle';
 import { expect, test } from 'bun:test';
 import {
   configureWorldReporting,
@@ -120,7 +122,11 @@ integration(
     const senderB = identityArgument(await databaseIdentity(host, worldB));
     expect((await call(coordinator, 'register_world_reporter', [idA, senderB])).ok).toBe(false);
     // Deliver before registration to exercise a completed error and delayed fresh-message retry.
-    await ok(worldB, 'configure_reporting', [target]);
+    expect(await query(worldB, 'SELECT * FROM clock')).toHaveLength(0);
+    expect(
+      (await call(worldB, 'configure_hosted_reporting', [target], `Bearer ${stranger.token}`)).ok,
+    ).toBe(false);
+    await ok(worldB, 'configure_hosted_reporting', [target]);
     await until(async () =>
       String((await query(worldB, 'SELECT last_error FROM reporting'))[0]?.[0]).includes(
         'Registered world only',
@@ -141,6 +147,36 @@ integration(
     await until(
       async () => (await query(worldB, 'SELECT last_error FROM reporting'))[0]?.[0] === '',
     );
+    // Two tabs may share an identity. Only the final disconnect starts a new idle period.
+    const deadline = async () => Number((await query(worldB, 'SELECT deadline FROM expiry'))[0][0]);
+    const enter = async () => {
+      const client = await new Promise<WorldConnection>((resolve, reject) =>
+        WorldConnection.builder()
+          .withUri(host)
+          .withDatabaseName(worldB)
+          .withToken(token)
+          .onConnect((conn) => resolve(conn))
+          .onConnectError((_, error) => reject(error))
+          .build(),
+      );
+      await client.reducers.worldEnter({ name: 'Visitor' });
+      return client;
+    };
+    expect(await deadline()).toBeGreaterThan(0);
+    const firstTab = await enter();
+    const secondTab = await enter();
+    firstTab.disconnect();
+    await until(async () => (await query(worldB, 'SELECT * FROM visitor')).length === 1);
+    expect(await deadline()).toBe(0);
+    const before = Date.now() * 1000;
+    secondTab.disconnect();
+    await until(async () => (await deadline()) > 0);
+    const expires = await deadline();
+    expect(expires - before).toBeGreaterThanOrEqual(Number(idleWorldMicros));
+    expect(expires - Date.now() * 1000).toBeLessThanOrEqual(Number(idleWorldMicros) + 1000);
+    const resumed = await enter();
+    expect(await deadline()).toBe(0);
+    resumed.disconnect();
     // A publisher-registered test sender exercises terminal reports without waiting for combat.
     const terminal = `idc-terminal-${suffix}`;
     await ok(coordinator, 'register_world', ['Terminal', terminal, host.replace('http:', 'ws:')]);
@@ -252,6 +288,7 @@ integration(
       180_000,
     );
     expect((await query(worldA, 'SELECT delivered FROM report_delivery'))[0]?.[0]).toBe(true);
+    await until(async () => (await query(worldA, 'SELECT * FROM clock')).length === 0);
     expect(await history(token)).toBe(2);
     const actual = (await query(coordinator, 'SELECT report FROM run_report'))
       .map((row) => JSON.parse(String(row[0])))

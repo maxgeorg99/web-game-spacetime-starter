@@ -29,11 +29,28 @@ Each captain uses one coordinator identity/token stored in the browser. New worl
 
 Captain names are validated in both modules (2–24 characters); session names are 2–40. Name changes apply to a world when entering it again. Names are display labels, not authentication or globally unique handles. World islands and target lists show names with faction portraits. A fifth identity can spectate. Resume means the identity has previously visited the world; it can also resume spectating.
 
-## Activity and future cleanup
+## Hosted world lifetime
 
-The coordinator records `createdAt`, `lastActivity` and membership `lastSeen`. Entering a world updates activity; a focused, visible gameplay tab sends a heartbeat once a minute. World simulation ticks do not refresh directory activity. A browser crash therefore stops heartbeats naturally. The future 30-day cleanup job can use these timestamps, after deciding warnings, backups and deletion semantics. **No cleanup or automatic deletion is implemented now.**
+New Maincloud worlds expire after 24 hours with no gameplay connections. The
+first deadline starts at hosted reporting setup. Joining or spectating cancels
+it. Each tab counts separately, including background tabs. Only the last
+disconnect starts a fresh 24 hours. An empty lobby switches from the combat
+clock to a 30-second heartbeat after 30 seconds. A match already underway
+continues while players are away and can finish normally.
 
-Worlds remain disk-backed and can be revisited. Currently, combat/flights continue while the server runs even without connected players. Server downtime pauses simulation. Sleeping/waking worlds and offline progression are separate future decisions.
+The world rejects entry once the deadline passes. On its next tick it sends
+the authenticated terminal slot report and retries on failure. Expiry awards
+no win or loss. Normal finishes still wait for the results archive. The world
+stops its clock when the coordinator accepts retirement. The session then
+leaves the menu and quotas. After a two-minute grace period the client cleanup
+path or the daily Vercel job permanently deletes the world and its directory
+entry. Captain profiles and archived reports survive.
+
+Directory visits, focused-tab heartbeats, SQL checks, claimed seats and COMs
+do not keep a world alive. The local worker retains unfinished local worlds.
+Production uses `configure_hosted_reporting` while local setup uses
+`configure_reporting`. Both require the original publisher. An interrupted
+publish starts no clock until setup or play begins.
 
 ## Development startup
 

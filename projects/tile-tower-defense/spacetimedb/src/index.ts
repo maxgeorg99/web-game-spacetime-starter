@@ -11,7 +11,8 @@ import {
   type WorldAction,
 } from '../../shared/game/world';
 import { restoreState } from '../../shared/game/save';
-import { schema, table, t, SenderError } from 'spacetimedb/server';
+import { schema, table, t, SenderError, type ReducerCtx } from 'spacetimedb/server';
+import { idleTickMicros, idleWorldMicros } from '../../shared/config/lifecycle';
 import { ScheduleAt } from 'spacetimedb';
 import { balance, validateCatalog } from '../../shared/config';
 import { fresh, command } from '../../shared/game/rules';
@@ -32,6 +33,11 @@ const island = table(
 const clock = table(
   { name: 'clock' },
   { scheduledId: t.u64().primaryKey().autoInc(), scheduledAt: t.scheduleAt() },
+);
+const visitor = table({ name: 'visitor' }, { connection: t.connectionId().primaryKey() });
+const expiry = table(
+  { name: 'expiry' },
+  { id: t.u32().primaryKey(), deadline: t.u64(), finished: t.bool() },
 );
 const world = table(
   { name: 'world', public: true },
@@ -69,6 +75,8 @@ const reportDelivery = table(
 );
 const reportOutbox = coordinator.outbox.receiveRunReports({ name: 'report_outbox' });
 const db = schema({
+  visitor,
+  expiry,
   reportDelivery,
   reportOutbox,
   island,
@@ -79,19 +87,63 @@ const db = schema({
   slotOutbox,
 });
 export default db;
+type Context = ReducerCtx<typeof db.schemaType>;
+const tickMicros = BigInt(balance.tickSeconds * 1_000_000);
+
+function setClock(ctx: Context, interval?: bigint) {
+  for (const timer of ctx.db.clock.iter()) {
+    if (timer.scheduledAt.tag === 'Interval' && timer.scheduledAt.value.micros === interval) {
+      return;
+    }
+    ctx.db.clock.scheduledId.delete(timer.scheduledId);
+  }
+  if (interval) {
+    ctx.db.clock.insert({ scheduledId: 0n, scheduledAt: ScheduleAt.interval(interval) });
+  }
+}
+
+// Only successful gameplay entries count. SQL probes and reporting never extend a save.
+function enterWorld(ctx: Context) {
+  const policy = ctx.db.expiry.id.find(1);
+  if (!policy) {
+    if (!ctx.db.reporting.id.find(1)) {
+      setClock(ctx, tickMicros);
+    }
+    return;
+  }
+  if (policy.finished) {
+    return; // Results remain readable without waking the clock.
+  }
+  if (policy.deadline !== 0n && ctx.timestamp.microsSinceUnixEpoch >= policy.deadline) {
+    throw new SenderError('This world has expired.');
+  }
+  if (ctx.connectionId && !ctx.db.visitor.connection.find(ctx.connectionId)) {
+    ctx.db.visitor.insert({ connection: ctx.connectionId });
+    ctx.db.expiry.id.update({ ...policy, deadline: 0n });
+    setClock(ctx, tickMicros);
+  }
+}
+export const disconnected = db.clientDisconnected((ctx) => {
+  if (!ctx.connectionId || !ctx.db.visitor.connection.delete(ctx.connectionId)) {
+    return;
+  }
+  const policy = ctx.db.expiry.id.find(1);
+  if (policy && !policy.finished && ctx.db.visitor.count() === 0n) {
+    ctx.db.expiry.id.update({
+      ...policy,
+      deadline: ctx.timestamp.microsSinceUnixEpoch + idleWorldMicros,
+    });
+  }
+});
+// Start the clock only on configuration or play so an interrupted publish stays dormant.
 export const init = db.init((ctx) => {
   validateCatalog();
   ctx.db.reportingAdministrator.insert({ id: 1, owner: ctx.sender });
-  ctx.db.clock.insert({
-    scheduledId: 0n,
-    scheduledAt: ScheduleAt.interval(BigInt(balance.tickSeconds * 1_000_000)),
-  });
 });
 
 // Only the publisher recorded by init can configure the reporting target.
-export const configure_reporting = db.reducer(
-  { target: coordinator.identity() },
-  (ctx, { target }) => {
+const configureReporting = (hosted: boolean) =>
+  db.reducer({ target: coordinator.identity() }, (ctx, { target }) => {
     if (!ctx.db.reportingAdministrator.id.find(1)?.owner.isEqual(ctx.sender)) {
       throw new SenderError('Reporting publisher only.');
     }
@@ -110,8 +162,17 @@ export const configure_reporting = db.reducer(
       pending: false,
       lastError: '',
     });
-  },
-);
+    if (hosted) {
+      ctx.db.expiry.insert({
+        id: 1,
+        deadline: ctx.timestamp.microsSinceUnixEpoch + idleWorldMicros,
+        finished: false,
+      });
+    }
+    setClock(ctx, tickMicros);
+  });
+export const configure_reporting = configureReporting(false);
+export const configure_hosted_reporting = configureReporting(true);
 
 export const on_slot_report = db.reducer(
   { onResult: slotOutbox },
@@ -119,6 +180,12 @@ export const on_slot_report = db.reducer(
   (ctx, { row, result }) => {
     const config = ctx.db.reporting.id.find(1);
     if (!config || !config.target.isEqual(row.target)) {
+      return;
+    }
+    if (row.capacity === 0 && !('err' in result)) {
+      // The coordinator accepted retirement. No more simulation or reporting while awaiting DELETE.
+      setClock(ctx);
+      ctx.db.reporting.id.update({ ...config, pending: false });
       return;
     }
     ctx.db.reporting.id.update({
@@ -147,6 +214,9 @@ export const on_run_report = db.reducer(
   },
 );
 export const join = db.reducer((ctx) => {
+  if (!ctx.db.reporting.id.find(1)) {
+    setClock(ctx, tickMicros);
+  }
   if (ctx.db.island.owner.find(ctx.sender)) {
     return;
   }
@@ -221,8 +291,27 @@ export const tick = db.reducer({ onSchedule: clock }, { timer: clock.rowType }, 
   if (!ctx.sender.isEqual(ctx.identity)) {
     throw new SenderError('Only the scheduler advances combat.');
   }
+  const policy = ctx.db.expiry.id.find(1);
+  const now = ctx.timestamp.microsSinceUnixEpoch;
+  const config = ctx.db.reporting.id.find(1);
   const shared = ctx.db.world.id.find(1);
   const worldState: WorldState | undefined = shared ? JSON.parse(shared.state) : undefined;
+  const empty = policy && policy.deadline !== 0n && worldState?.round?.phase !== 'finished';
+  const idleLobby =
+    empty &&
+    (!shared || worldState?.round?.phase === 'lobby') &&
+    now >= policy.deadline - idleWorldMicros + idleTickMicros;
+  if (empty) {
+    if (now >= policy.deadline && config) {
+      // Lock entry before sending the terminal message. Never invent results for an abandoned game.
+      setClock(ctx, idleTickMicros);
+      if (!config.pending && (!config.lastError || now >= config.nextReportAt)) {
+        ctx.db.slotOutbox.insert({ msgId: 0n, target: config.target, claimed: 0, capacity: 0 });
+        ctx.db.reporting.id.update({ ...config, pending: true });
+      }
+      return;
+    }
+  }
   if (shared && worldState && advanceWorld(worldState)) {
     ctx.db.world.id.update({
       ...shared,
@@ -233,8 +322,10 @@ export const tick = db.reducer({ onSchedule: clock }, { timer: clock.rowType }, 
   }
   const finished = worldState?.round?.phase === 'finished';
   const claimed = finished ? 0 : (worldState?.seats.filter((seat) => seat.owner).length ?? 0);
-  const config = ctx.db.reporting.id.find(1);
   if (finished && config && worldState) {
+    if (policy && !policy.finished) {
+      ctx.db.expiry.id.update({ ...policy, finished: true });
+    }
     const delivery = ctx.db.reportDelivery.id.find(1);
     if (
       !delivery ||
@@ -269,9 +360,13 @@ export const tick = db.reducer({ onSchedule: clock }, { timer: clock.rowType }, 
     config &&
     (!finished || ctx.db.reportDelivery.id.find(1)?.delivered) &&
     !config.pending &&
-    (ctx.timestamp.microsSinceUnixEpoch >= config.nextReportAt ||
-      (!config.lastError && config.lastClaimed !== claimed))
+    (now >= config.nextReportAt ||
+      (!config.lastError && (idleLobby || config.lastClaimed !== claimed)))
   ) {
+    // Switch on a report boundary so slowing the clock cannot postpone a pending retry.
+    if (idleLobby) {
+      setClock(ctx, idleTickMicros);
+    }
     ctx.db.slotOutbox.insert({
       msgId: 0n,
       target: config.target,
@@ -304,6 +399,7 @@ export const tick = db.reducer({ onSchedule: clock }, { timer: clock.rowType }, 
 
 // The world is created lazily so publishing over an existing solo database needs no destructive reset.
 export const world_join = db.reducer((ctx) => {
+  enterWorld(ctx);
   const row = ctx.db.world.id.find(1);
   const current: WorldState = row
     ? JSON.parse(row.state)
@@ -367,6 +463,7 @@ export const world_act = db.reducer(
 );
 
 export const world_enter = db.reducer({ name: t.string() }, (ctx, args) => {
+  enterWorld(ctx);
   const jwt = ctx.senderAuth.jwt;
   const profile = jwt
     ? verifiedAccountProfile(jwt.issuer, jwt.audience, jwt.fullPayload)

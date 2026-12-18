@@ -150,7 +150,7 @@ export class SessionMenu {
       }
     };
     game.subscribe(() => this.render());
-    // Activity is independent from simulation ticks. No deletion policy is implemented yet.
+    // Directory activity is separate from the world's server-side disconnect timer.
     window.setInterval(() => {
       if (
         this.connected &&

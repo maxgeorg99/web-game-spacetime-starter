@@ -112,7 +112,9 @@ while (!stopped) {
         await cli([
           'call',
           session.database,
-          'configure_reporting',
+          connectionUri === 'https://maincloud.spacetimedb.com'
+            ? 'configure_hosted_reporting'
+            : 'configure_reporting',
           JSON.stringify(identityArgument(target)),
           '--server',
           server,

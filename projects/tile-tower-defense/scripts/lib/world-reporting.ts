@@ -39,6 +39,12 @@ export async function configureWorldReporting(
     }
   }
   await call(coordinator, 'register_world_reporter', [sessionId, identityArgument(sender)]);
-  await call(database, 'configure_reporting', [identityArgument(target)]);
+  await call(
+    database,
+    host === 'https://maincloud.spacetimedb.com'
+      ? 'configure_hosted_reporting'
+      : 'configure_reporting',
+    [identityArgument(target)],
+  );
   return true;
 }

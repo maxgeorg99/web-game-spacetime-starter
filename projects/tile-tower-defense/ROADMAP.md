@@ -194,7 +194,7 @@ User priority supersedes the original milestone order: implement M4/M5's small p
 - [ ] Choose opponent and unit; server validates ownership, resources, sequence and capacity.
 - [ ] Visible airship travel, staggered entrance spawning, defenses active outside neutral waves.
 - [ ] Independent neutral waves and economies; completed five-wave runs loop in world mode.
-- [ ] Reconnect preserves ownership; full worlds permit spectators; no idle expiry.
+- [ ] Reconnect preserves ownership; full worlds permit spectators. Hosted worlds expire after 24 hours empty.
 - [x] Update manual play instructions and handoff.
 - [ ] Verify the multiplayer slice: manual playtest first; automated checks only after user approval.
 
@@ -1550,3 +1550,27 @@ crops. The original floating fourth pose is unused.
 Slingshot Gnome uses the six-frame movement strip and a ten-frame death
 strip with a separate slingshot bounce and dust on landing. Chromium playback
 with simulated kills covered both directions, cleanup and reduced motion.
+
+## Maincloud idle timeout — 2026-12-18
+
+Removed Max&Chris (#43) and MyWorld (#45) with authorization after checking
+last activity and confirming no gameplay connections. Confirmed both database
+identities were gone and the hosted session directory was empty. Preserved
+the coordinator, captain profiles and archived results.
+
+New hosted worlds expire 24 hours after the last gameplay connection leaves.
+Idle lobbies reduce their clock from ten ticks per second to one every 30
+seconds. Expired worlds reject new entries and retire without match results.
+Completed matches still archive first. Both stop ticking on coordinator
+acknowledgement. Player-triggered cleanup and an authenticated daily Vercel
+job remove retired databases after the two-minute grace period. See
+[hosted world lifetime](docs/SESSIONS.md#hosted-world-lifetime).
+
+Handoff: deployment `dpl_792erDYh8Jw47QRMqV2nLfBxchX6` is live. Vercel
+confirmed the daily schedule on this deployment. The hosted directory remained
+empty. No coordinator change, fleet migration or itch.io upload was required.
+Three TypeScript targets, two lifecycle tests, three isolated server tests and
+the IDC integration passed. The two-tab regression caught a delayed retry.
+The lobby now slows on a report boundary. A disposable local module with an
+accelerated timeout verified expiry, rejection of late entry, no fabricated
+reports and clock removal. The real 24-hour interval has not elapsed in production.

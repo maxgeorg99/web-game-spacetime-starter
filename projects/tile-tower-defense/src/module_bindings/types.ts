@@ -16,6 +16,13 @@ export const Clock = __t.object("Clock", {
 });
 export type Clock = __Infer<typeof Clock>;
 
+export const Expiry = __t.object("Expiry", {
+  id: __t.u32(),
+  deadline: __t.u64(),
+  finished: __t.bool(),
+});
+export type Expiry = __Infer<typeof Expiry>;
+
 export const Island = __t.object("Island", {
   owner: __t.identity(),
   state: __t.string(),
@@ -62,6 +69,11 @@ export const SlotOutbox = __t.object("SlotOutbox", {
   capacity: __t.u32(),
 });
 export type SlotOutbox = __Infer<typeof SlotOutbox>;
+
+export const Visitor = __t.object("Visitor", {
+  connection: __t.connectionId(),
+});
+export type Visitor = __Infer<typeof Visitor>;
 
 export const World = __t.object("World", {
   id: __t.u32(),

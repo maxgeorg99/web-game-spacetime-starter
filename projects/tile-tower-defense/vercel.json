@@ -19,7 +19,9 @@
       ]
     }
   ],
+  "crons": [{ "path": "/api/cleanup", "schedule": "15 3 * * *" }],
   "functions": {
+    "api/cleanup.ts": { "maxDuration": 300 },
     "api/provision.ts": {
       "maxDuration": 300,
       "includeFiles": "spacetimedb/dist/bundle.js"

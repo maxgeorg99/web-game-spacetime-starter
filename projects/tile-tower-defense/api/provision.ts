@@ -3,9 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { configureWorldReporting } from '../scripts/lib/world-reporting.js';
-
-const host = 'https://maincloud.spacetimedb.com';
-const coordinator = 'tiled-tower-defense';
+import { cleanupWorlds, host, coordinator } from '../scripts/lib/world-cleanup.js';
 
 /** Only registered, creator-authorized pending sessions can spend publishing credentials. */
 export default async function provision(req: IncomingMessage, res: ServerResponse) {
@@ -57,32 +55,9 @@ export default async function provision(req: IncomingMessage, res: ServerRespons
         reply(403, 'World is not ready for cleanup.');
         return;
       }
-      const directory = await fetch(`${host}/v1/database/${coordinator}/sql`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain' },
-        body: `SELECT database, status FROM session WHERE id = ${id}`,
-        signal: AbortSignal.timeout(15_000),
-      });
-      if (!directory.ok) {
-        throw Error('Directory unavailable');
-      }
-      const rows = (await directory.json()) as { rows: [string, string][] }[];
-      const [database, status] = rows[0]?.rows[0] ?? [];
-      if (status !== 'finished' || !/^tile-td-[a-f0-9]{12}-\d+$/.test(database ?? '')) {
+      if (!(await cleanupWorlds(admin, id))) {
         reply(409, 'World cannot be cleaned up.');
         return;
-      }
-      const deleted = await fetch(`${host}/v1/database/${database}`, {
-        method: 'DELETE',
-        headers: { Authorization: admin },
-        signal: AbortSignal.timeout(15_000),
-      });
-      if (!deleted.ok && deleted.status !== 404) {
-        throw Error('Cleanup interrupted');
-      }
-      const removed = await call('remove_session', [id]);
-      if (!removed.ok) {
-        throw Error('Directory cleanup interrupted');
       }
       reply(200, 'Finished world removed.');
       return;

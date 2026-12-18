@@ -86,7 +86,7 @@ Hooks are local guardrails, not remote enforcement: Git can bypass them, other c
 
 Four permanent island seats per world; further visitors spectate. Fixed road, independent economies and repeating neutral waves. Existing saved defenders remain supported, while the Recruit tab always sends purchases to another island. Monster special abilities and armor matrices are not implemented. Only units with source faction variants change sprite colors; others use their original art and captain-colored health bars. Portrait borders are removed.
 
-Worlds persist independently. One provisioner handles up to 32 registered worlds, four creations per captain identity. Names are display labels. Account recovery, private worlds, deployment rollouts, world sleeping and multi-host allocation remain future work. Activity is recorded for a later 30-day cleanup job; nothing is deleted automatically.
+Worlds persist independently. One provisioner handles up to 32 registered worlds, four creations per captain identity. Names are display labels. Account recovery, private worlds, deployment rollouts, world sleeping and multi-host allocation remain future work. New Maincloud worlds expire after 24 hours without a gameplay connection. See [hosted world lifetime](docs/SESSIONS.md#hosted-world-lifetime).
 
 Art/audio are copied from the Bevy project and shared asset pack; retain upstream licenses/credits when distributing.
 
