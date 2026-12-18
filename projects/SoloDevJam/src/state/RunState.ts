@@ -1,12 +1,16 @@
 import { getStarterDeck } from "../cards/cards";
 import type { Card } from "../cards/Card";
 import { MapNode, generateMap } from "./MapState";
-import {
-  pickCombatEncounter,
-  pickEliteEncounter,
-  pickBossEncounter,
-} from "../data/enemies";
+import { temper } from "../cards/forge";
 import { getHighestUnlockedAscension } from "./AscensionState";
+
+export const FORGE_COST = 2;
+export const REST_HEAL = 5;
+export const ALTAR_HEAL = 12;
+export const WELL_COST = 2;
+export const SPOILS_HEAL = 3;
+export const SKIP_HEAL = 6;
+export type Offering = "temper" | "lighten" | "burn" | "drink" | "rest";
 
 export class RunState {
   nodes: MapNode[];
@@ -19,12 +23,6 @@ export class RunState {
 
   constructor(ascension = 0) {
     this.nodes = generateMap(ascension >= 3);
-    for (const node of this.nodes) {
-      const pick = node.kind === "boss" ? pickBossEncounter
-        : node.kind === "elite" ? pickEliteEncounter
-        : pickCombatEncounter;
-      node.encounterTemplates = pick();
-    }
     this.currentNodeId = null;
     this.deck = getStarterDeck();
     const hpPenalty = ascension >= 2 ? 5 : 0;
@@ -56,6 +54,55 @@ export class RunState {
       node.cleared = true;
       this.currentNodeId = nodeId;
     }
+  }
+
+  heal(amount: number): void {
+    this.playerHp = Math.min(this.playerMaxHp, this.playerHp + amount);
+  }
+
+  visit(node: MapNode, action: Offering, index = -1): boolean {
+    if (!this.availableNodes.includes(node) || node.encounterTemplates.length)
+      return false;
+    const card = this.deck[index];
+    switch (action) {
+      case "temper":
+      case "lighten":
+        if (
+          node.kind !== "forge" ||
+          !card ||
+          card.tempered ||
+          this.playerHp <= FORGE_COST
+        )
+          return false;
+        if (action === "lighten" && card.cost <= 1) return false;
+        this.deck[index] =
+          action === "temper"
+            ? temper(card)
+            : {
+                ...card,
+                cost: card.cost - 1,
+                tempered: true,
+                name: card.name + "−",
+              };
+        this.playerHp -= FORGE_COST;
+        break;
+      case "burn":
+        if (node.kind !== "altar" || !card || this.deck.length <= 5)
+          return false;
+        this.deck.splice(index, 1);
+        this.heal(ALTAR_HEAL);
+        break;
+      case "drink":
+        if (node.kind !== "well" || this.playerMaxHp <= WELL_COST) return false;
+        this.playerMaxHp -= WELL_COST;
+        this.playerHp = this.playerMaxHp;
+        break;
+      case "rest":
+        this.heal(REST_HEAL);
+        break;
+    }
+    this.markNodeCleared(node.id);
+    return true;
   }
 
   get isBossCleared(): boolean {

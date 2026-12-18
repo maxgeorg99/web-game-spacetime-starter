@@ -68,8 +68,8 @@ export class BootScene extends Phaser.Scene {
       for (const anim of sheet.animations) {
         const key = `${sheet.keyPrefix}-${anim.suffix}`;
         this.load.spritesheet(key, `assets/${anim.path}`, {
-          frameWidth: sheet.frameWidth,
-          frameHeight: sheet.frameHeight,
+          frameWidth: anim.frameSize ?? sheet.frameWidth,
+          frameHeight: anim.frameSize ?? sheet.frameHeight,
           endFrame: anim.endFrame,
         });
       }

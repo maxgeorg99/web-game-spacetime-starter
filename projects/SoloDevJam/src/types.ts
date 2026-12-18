@@ -5,6 +5,7 @@ export interface ManifestSpritesheet {
   frameHeight: number;
   animations: Array<{
     suffix: string;
+    frameSize?: number;
     path: string;
     endFrame: number;
     frameRate: number;

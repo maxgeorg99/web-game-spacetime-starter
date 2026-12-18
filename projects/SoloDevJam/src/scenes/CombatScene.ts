@@ -1,7 +1,7 @@
 import Phaser from "phaser";
-import { ManifestEntry } from "../types";
+import { showDialogue } from "../ui/EncounterDialogue";
+import { label, gold, valley } from "../ui/PathArt";
 import { Card } from "../cards/Card";
-import { registerAnimations } from "../cards/AnimationFactory";
 import { canPlayCard, applyCardEffect } from "../cards/effects";
 import { PlayerState } from "../state/PlayerState";
 import { EnemyState } from "../state/EnemyState";
@@ -36,7 +36,7 @@ function buildRosterForNode(
   const scale = scaleForTier(node.tier);
   return node.encounterTemplates.map((tpl) => ({
     tpl,
-    state: new EnemyState(tpl.name, Math.round(tpl.hp * scale), Math.round(tpl.damage * scale)),
+    state: new EnemyState(tpl.name, Math.round(tpl.hp * scale), Math.round(tpl.damage * scale), tpl.tactic),
   }));
 }
 
@@ -46,7 +46,7 @@ function enemyPositions(
   height: number,
 ): { x: number; y: number }[] {
   const cx = width * 0.74;
-  const spread = width * 0.15;
+  const spread = width * 0.13;
   const cy = height * 0.42;
   if (count === 1) return [{ x: cx, y: cy }];
   if (count === 2)
@@ -80,6 +80,8 @@ export class CombatScene extends Phaser.Scene {
   private combo!: Combo;
   private comboHud!: ComboHud;
   private playerTurn = true;
+  private turn = 0;
+  private turnText!: Phaser.GameObjects.Text;
 
   // Targeting state
   private pendingCard: Card | null = null;
@@ -96,15 +98,10 @@ export class CombatScene extends Phaser.Scene {
     this.cancelBtn = null;
 
     const { width, height } = this.scale;
-    this.cameras.main.setBackgroundColor("#000000");
-
-    // Dark crimson top → near-black bottom
-    const bg = this.add.graphics();
-    bg.fillGradientStyle(0x1a0505, 0x1a0505, 0x050202, 0x050202, 1);
-    bg.fillRect(0, 0, width, height);
-
-    const manifest = this.registry.get("assets") as ManifestEntry;
-    registerAnimations(this.anims, manifest.spritesheets);
+    this.turn = 0;
+    valley(this, 0.55);
+    this.add.rectangle(640, 620, width, 200, 0x0b0710, 0.72);
+    this.turnText = label(this, 1218, 38, "", 23, gold, 1);
 
     this.runState = this.registry.get("runState") as RunState;
     const data = this.scene.settings.data as { nodeId: string };
@@ -120,7 +117,8 @@ export class CombatScene extends Phaser.Scene {
       this.runState.playerHp,
       this.runState.playerMaxHp,
     );
-    this.demon = this.add.sprite(width * 0.25, height * 0.5, "char-demon-idle");
+    const playerX = 140;
+    this.demon = this.add.sprite(playerX, 360, "char-demon-idle");
     this.demon.setDisplaySize(384, 384);
     this.demon.play("char-demon-idle");
 
@@ -136,34 +134,20 @@ export class CombatScene extends Phaser.Scene {
       this.enemyVisuals.push(vis);
     }
 
-    // Level / node label
-    const kindLabel =
-      node.kind === "boss"
-        ? "BOSS"
-        : node.kind === "elite"
-          ? "Elite"
-          : `Tier ${node.tier}`;
-    this.add
-      .text(width * 0.74, height * 0.18, kindLabel, {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: "17px",
-        color: "#e0c060",
-        stroke: "#000000",
-        strokeThickness: 3,
-      })
-      .setOrigin(0.5)
-      .setDepth(10);
+    label(this, 45, 38, node.name + "   ·   " + node.kind.toUpperCase(), 23, gold, 0);
+    label(this, playerX, 565, "Overlord", 23, gold);
+    label(this, 1150, 596, "Chain +1 HP\nfor double effect", 19, gold);
 
     // Player HP bar
-    this.playerHpBar = new HpBar(this, width * 0.1, height * 0.9, 200, 24);
+    this.playerHpBar = new HpBar(this, playerX, 606, 190, 26);
     this.playerHpBar.setText(`HP: ${this.player.hp}/${this.player.maxHp}`);
     this.playerHpBar.setPercent(this.player.hpPercent);
     this.playerHpBar.setDepth(10);
 
     // Shield display
     this.shieldIcon = this.add.image(
-      width * 0.1 + 115,
-      height * 0.9,
+      playerX - 14,
+      647,
       "icon-shield",
     );
     this.shieldIcon
@@ -172,7 +156,7 @@ export class CombatScene extends Phaser.Scene {
       .setDepth(10)
       .setVisible(false);
     this.shieldText = this.add
-      .text(width * 0.1 + 130, height * 0.9, "", {
+      .text(playerX + 1, 647, "", {
         fontFamily: "system-ui, sans-serif",
         fontSize: "16px",
         color: "#66ccff",
@@ -233,6 +217,7 @@ export class CombatScene extends Phaser.Scene {
     this.comboHud = new ComboHud(this);
     this.deck = new DeckState(this.runState.deck);
     this.startPlayerTurn();
+    showDialogue(this, node.dialogue, { playerX, enemyX: positions[0].x });
   }
 
   // ─── Enemy visual builder ───────────────────────────────────────────────────
@@ -244,9 +229,9 @@ export class CombatScene extends Phaser.Scene {
     y: number,
   ): EnemyVisual {
     const animKey = tpl.isStatic ? tpl.spriteKey : `enemy-${tpl.spriteKey}`;
-    const displayH = tpl.displaySize;
-    const displayW = tpl.displayW ?? tpl.displaySize;
-    const half = displayH / 2;
+    const displayH = Math.max(195, tpl.displaySize);
+    const displayW = tpl.displayW ?? displayH;
+    const half = Math.min(163, displayH / 2);
 
     const sprite = this.add.sprite(
       x,
@@ -284,7 +269,7 @@ export class CombatScene extends Phaser.Scene {
 
     // Intent text above sprite
     const intentText = this.add
-      .text(x, y - half - 12, "", {
+      .text(x, Math.max(153, y - half - 12), "", {
         fontFamily: "system-ui, sans-serif",
         fontSize: "16px",
         color: "#ff9999",
@@ -330,6 +315,7 @@ export class CombatScene extends Phaser.Scene {
   // ─── Turn management ────────────────────────────────────────────────────────
 
   private startPlayerTurn(): void {
+    this.turnText.setText("Turn " + ++this.turn);
     this.playerTurn = true;
     this.endTurnBtn.setAlpha(1);
     const btnBg = (this.endTurnBtn as any)
@@ -344,11 +330,8 @@ export class CombatScene extends Phaser.Scene {
   }
 
   private computeAndShowIntents(): void {
-    const bossPhase2 =
-      this.isBossFight &&
-      (this.enemyGroup.enemies[0]?.hp ?? 999) < 40;
     const ascDmg = this.runState.ascension >= 1 ? 1 : 0;
-    this.enemyGroup.computeIntents(bossPhase2, ascDmg);
+    this.enemyGroup.computeIntents(this.isBossFight, ascDmg, this.turn);
 
     for (let i = 0; i < this.enemyVisuals.length; i++) {
       const state = this.enemyGroup.enemies[i];
@@ -360,10 +343,8 @@ export class CombatScene extends Phaser.Scene {
       const intent = state.intent;
       if (intent.kind === "attack") {
         vis.intentText.setText(`ATK ${intent.damage}`).setColor("#ff9999");
-      } else if (intent.kind === "defend") {
-        vis.intentText.setText(`DEF ${intent.block}`).setColor("#99ccff");
       } else {
-        vis.intentText.setText("BUFF").setColor("#cc99ff");
+        vis.intentText.setText(`HEAL ALL +${intent.amount}`).setColor("#9affbe");
       }
     }
   }
@@ -405,7 +386,7 @@ export class CombatScene extends Phaser.Scene {
 
     const { width, height } = this.scale;
     this.cancelBtn = this.add
-      .text(width - 80, height - 60, "[ Cancel ]", {
+      .text(width / 2, height - 90, `Choose a target for ${card.name}     [ Cancel ]`, {
         fontFamily: "system-ui, sans-serif",
         fontSize: "18px",
         color: "#aaaaaa",
@@ -465,6 +446,7 @@ export class CombatScene extends Phaser.Scene {
     audio.playSfx(this, "sfx-attack-soft");
 
     if (result.damageDealt > 0) {
+      this.demon.play("char-demon-attack").chain("char-demon-idle");
       for (let i = 0; i < this.enemyVisuals.length; i++) {
         const state = this.enemyGroup.enemies[i];
         if (!state) continue;
@@ -536,6 +518,7 @@ export class CombatScene extends Phaser.Scene {
 
     // Check each target for death
     this.checkEnemyDeaths();
+    this.computeAndShowIntents();
 
     if (this.enemyGroup.allDead()) {
       this.onVictory();
@@ -605,7 +588,7 @@ export class CombatScene extends Phaser.Scene {
   // ─── End turn & enemy turn ───────────────────────────────────────────────────
 
   private endPlayerTurn(): void {
-    if (!this.playerTurn) return;
+    if (!this.playerTurn || this.pendingCard) return;
     this.playerTurn = false;
     this.endTurnBtn.setAlpha(0.4);
     const btnBg = (this.endTurnBtn as any)
@@ -685,6 +668,16 @@ export class CombatScene extends Phaser.Scene {
           advance();
         });
       } else {
+        if (vis.tpl.spriteKey === "bat" || vis.tpl.spriteKey === "imp") {
+          this.tweens.add({
+            targets: vis.sprite,
+            x: vis.x - 110,
+            y: vis.y + 24,
+            duration: vis.tpl.spriteKey === "bat" ? 160 : 300,
+            yoyo: true,
+            ease: "Sine.InOut",
+          });
+        }
         vis.sprite.play(`${vis.animKey}-attack`);
         vis.sprite.once("animationcomplete", () => {
           vis.sprite.play(`${vis.animKey}-idle`);
@@ -697,7 +690,16 @@ export class CombatScene extends Phaser.Scene {
         });
       }
     } else {
-      advance();
+      vis.sprite.play(`${vis.animKey}-attack`);
+      vis.sprite.once("animationcomplete", () => {
+        vis.sprite.play(`${vis.animKey}-idle`);
+        this.enemyGroup.mend(intent.amount);
+        for (const { index: slot } of this.enemyGroup.livingWithIndices) {
+          this.updateEnemyHpBar(slot);
+          this.flashSprite(this.enemyVisuals[slot].sprite, 0x55ff99);
+        }
+        advance();
+      });
     }
   }
 
@@ -715,6 +717,7 @@ export class CombatScene extends Phaser.Scene {
   // ─── Victory / defeat ────────────────────────────────────────────────────────
 
   private onVictory(): void {
+    this.playerTurn = false;
     this.handUI.clear();
     this.runState.playerHp = this.player.hp;
     this.runState.markNodeCleared(this.activeNodeId);
@@ -738,7 +741,7 @@ export class CombatScene extends Phaser.Scene {
 
   private onDefeat(): void {
     this.handUI.clear();
-    this.demon.play("char-demon-death");
+    this.demon.chain().play("char-demon-death");
     const audio = getAudioManager(this);
     audio.playSfx(this, "sting-game-over");
     this.time.delayedCall(1200, () => this.showEndScreen("screen-loss", false));
@@ -761,10 +764,16 @@ export class CombatScene extends Phaser.Scene {
       Phaser.Geom.Rectangle.Contains,
     );
 
-    const label = isVictory ? "Victory!" : "Defeated";
+    const ending = isVictory
+      ? this.runState.playerMaxHp < (this.runState.ascension >= 2 ? 20 : 25)
+        ? "“You got your heart. We want our blood.”  — The widows"
+        : "“There you are. I’d forgotten how loud you beat.”"
+      : "“That’ll cover the toll, Your Majesty.”  — Tithe Imp";
+    label(this, 640, 382, ending, 22, gold).setDepth(60);
+    const outcome = isVictory ? "Victory!" : "Defeated";
     const color = isVictory ? "#ffd700" : "#ff4444";
     this.add
-      .text(width / 2, height * 0.4, label, {
+      .text(width / 2, height * 0.4, outcome, {
         fontFamily: "system-ui, sans-serif",
         fontSize: "68px",
         color,
@@ -775,7 +784,7 @@ export class CombatScene extends Phaser.Scene {
       .setDepth(60);
 
     this.add
-      .text(width / 2, height * 0.58, "[ Click to continue ]", {
+      .text(width / 2, height * 0.65, "[ Click to continue ]", {
         fontFamily: "system-ui, sans-serif",
         fontSize: "22px",
         color: "#aaaaaa",

@@ -7,11 +7,11 @@ describe("RunState", () => {
     expect(r.nodes.length).toBeGreaterThan(0);
   });
 
-  it("has exactly one boss node in tier 5", () => {
+  it("has exactly one boss node in tier 7", () => {
     const r = new RunState();
     const bosses = r.nodes.filter((n) => n.kind === "boss");
     expect(bosses).toHaveLength(1);
-    expect(bosses[0].tier).toBe(5);
+    expect(bosses[0].tier).toBe(7);
   });
 
   it("starts at 25 HP with no currentNode", () => {

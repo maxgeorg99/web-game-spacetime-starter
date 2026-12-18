@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { Card } from "../cards/Card";
+import { CARD_HEIGHT, CARD_WIDTH, cardFace } from "../ui/CardFace";
 
 // ─── colour palette (matches CombatScene / MapScene) ────────────────────────
 const C = {
@@ -39,6 +40,14 @@ interface Rule {
 
 const CORE_RULES: Rule[] = [
   {
+    title: "The Painful Path",
+    body: "Scout any stop. Gold roads show where you can go next. Win a card or leave it to heal more. Elite foes offer stronger cards.",
+  },
+  {
+    title: "Blood bargains",
+    body: "At a forge, strengthen one card or lower its cost. Altars consume a card to heal you. The well takes max HP. Rest instead to keep your deck and heal 5 HP.",
+  },
+  {
     title: "Playing Cards",
     body: "Click a card in your hand to select it. Attack cards let you pick a target — click an enemy highlighted with a yellow ring. Heal and block cards take effect immediately.",
   },
@@ -56,11 +65,11 @@ const CORE_RULES: Rule[] = [
   },
   {
     title: "Draw Cards & Burn",
-    body: "Burn cards apply stacks that deal damage at the end of each enemy turn, Draw cards add new cards to your hand mid-turn",
+    body: "Burn damages foes before they act each turn. Draw adds cards to your hand immediately.",
   },
   {
     title: "Build a Combo",
-    body: "Playing cards with increasing costs in one turn (1 -> 2 -> 3) gives you double the effect!",
+    body: "When a card costs exactly 1 HP more than the previous card this turn, its effect doubles.",
   },
 ];
 
@@ -157,12 +166,8 @@ export class TutorialScene extends Phaser.Scene {
 
     y += 32; // breathing room above footer
 
-    const maskGfx = this.add.graphics();
-    const maskTop = 60;
+    // The opaque fixed header and footer clip scrolled content in WebGL.
     const maskBottom = height - 48;
-    maskGfx.fillStyle(0xffffff, 1);
-    maskGfx.fillRect(0, maskTop, width, maskBottom - maskTop);
-    this.content.setMask(maskGfx.createGeometryMask());
 
     // Compute max scroll so bottom content is reachable
     this.maxScroll = Math.max(0, y - maskBottom + 48);
@@ -260,7 +265,7 @@ export class TutorialScene extends Phaser.Scene {
 
   /** Rule block: title + body text in a subtle bordered box.  Returns new y. */
   private addRuleBlock(x: number, y: number, w: number, rule: Rule): number {
-    const bodyObj = this.add.text(x + 14, y + 26, rule.body, {
+    const bodyObj = this.add.text(x + 14, y + 36, rule.body, {
       fontFamily: "'Palatino Linotype', Palatino, Georgia, serif",
       fontSize: "16px",
       color: "#c4a882",
@@ -269,7 +274,7 @@ export class TutorialScene extends Phaser.Scene {
     });
     const bodyH = bodyObj.height;
 
-    const boxH = bodyH + 40;
+    const boxH = bodyH + 50;
     const bg = this.add.graphics();
     bg.fillStyle(C.bg1, 1);
     bg.fillRoundedRect(x, y, w, boxH, 6);
@@ -296,63 +301,12 @@ export class TutorialScene extends Phaser.Scene {
 
   // ── Annotated card diagram (centered card, arrows to labels) ─────────────────
   private addAnnotatedCard(sceneW: number, y: number, card: Card): number {
-    const CW = 130;
-    const CH = 152;
+    const CW = CARD_WIDTH;
+    const CH = CARD_HEIGHT;
     const CX = sceneW / 2;
     const CY = y + CH / 2 + 8;
 
-    // ── actual game card ────────────────────────────────────────────────────
-    const cardImg = this.add.image(CX, CY, "card-blank");
-    cardImg.setDisplaySize(CW, CH);
-    this.content.add(cardImg);
-
-    const dropX = CX - CW / 2 + 16;
-    const dropY = CY - CH / 2 + 11;
-    const costIcon = this.add.image(dropX, dropY, "health-cost");
-    costIcon.setDisplaySize(18, 26);
-    costIcon.setOrigin(0.5);
-    this.content.add(costIcon);
-
-    const costTxt = this.add
-      .text(dropX, dropY, `${card.cost}`, {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: "15px",
-        color: "#ffffff",
-        stroke: "#000",
-        strokeThickness: 2,
-      })
-      .setOrigin(0.5);
-    this.content.add(costTxt);
-
-    const nameTxt = this.add
-      .text(CX + 2, CY - CH / 2 + 14, card.name, {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: "14px",
-        color: "#ffffff",
-        stroke: "#000",
-        strokeThickness: 2,
-      })
-      .setOrigin(0.4, 0.5);
-    this.content.add(nameTxt);
-
-    const artY = CY - 6;
-    const art = this.add.image(CX, artY, card.art);
-    art.setDisplaySize(50, 50);
-    art.setOrigin(0.5);
-    this.content.add(art);
-
-    const kindLabel =
-      card.kind === "attack" ? "DMG" : card.kind === "heal" ? "HEAL" : "BLOCK";
-    const effectTxt = this.add
-      .text(CX, CY + CH / 2 - 22, `${kindLabel} ${card.value}`, {
-        fontFamily: "system-ui, sans-serif",
-        fontSize: "15px",
-        color: "#e0c060",
-        stroke: "#000",
-        strokeThickness: 2,
-      })
-      .setOrigin(0.5);
-    this.content.add(effectTxt);
+    this.content.add(cardFace(this, CX, CY, card));
 
     // ── arrows from card out to labels ──────────────────────────────────────
     const CARD_LEFT = CX - CW / 2;
@@ -374,10 +328,10 @@ export class TutorialScene extends Phaser.Scene {
     }> = [
       {
         side: "left",
-        cardAnchorX: CARD_LEFT + 12,
-        cardAnchorY: CARD_TOP + 14,
+        cardAnchorX: CARD_LEFT + 5,
+        cardAnchorY: CARD_TOP + 27,
         title: "HP cost",
-        body: "Cards cost HP cost.",
+        body: "HP spent to play.",
         tipColor: C.blood,
       },
       {
@@ -385,21 +339,21 @@ export class TutorialScene extends Phaser.Scene {
         cardAnchorX: CARD_RIGHT - 12,
         cardAnchorY: CARD_TOP + 20,
         title: "Card name",
-        body: "Tells you the card's name may include — strike, shield...",
+        body: "Identifies the spell.",
         tipColor: C.gold,
       },
       {
         side: "left",
         cardAnchorX: CARD_LEFT + 22,
-        cardAnchorY: artY,
+        cardAnchorY: CY + 5,
         title: "Art",
         body: "Visual icon",
         tipColor: C.textDim,
       },
       {
         side: "right",
-        cardAnchorX: CARD_RIGHT - 30,
-        cardAnchorY: CARD_BOTTOM - 18,
+        cardAnchorX: CARD_RIGHT - 10,
+        cardAnchorY: CARD_BOTTOM - 26,
         title: "Effect",
         body: "DMG, BLOCK, HEAL, DRAW or BURN",
         tipColor: C.gold,

@@ -12,16 +12,16 @@ describe("generateMap", () => {
     expect(nodes.filter((n) => n.tier === 1)).toHaveLength(1);
   });
 
-  it("has exactly one boss node in tier 5", () => {
+  it("has exactly one boss node in tier 7", () => {
     const nodes = generateMap();
     const bosses = nodes.filter((n) => n.kind === "boss");
     expect(bosses).toHaveLength(1);
-    expect(bosses[0].tier).toBe(5);
+    expect(bosses[0].tier).toBe(7);
   });
 
-  it("covers tiers 1 through 5", () => {
+  it("covers tiers 1 through 7", () => {
     const nodes = generateMap();
-    for (let t = 1; t <= 5; t++) {
+    for (let t = 1; t <= 7; t++) {
       expect(nodes.some((n) => n.tier === t)).toBe(true);
     }
   });
@@ -29,7 +29,7 @@ describe("generateMap", () => {
   it("has at most 1 elite per tier", () => {
     for (let run = 0; run < 20; run++) {
       const nodes = generateMap();
-      for (let t = 1; t <= 5; t++) {
+      for (let t = 1; t <= 7; t++) {
         const elites = nodes.filter((n) => n.tier === t && n.kind === "elite");
         expect(elites.length).toBeLessThanOrEqual(1);
       }
@@ -49,7 +49,7 @@ describe("generateMap", () => {
     const reachable = new Set<string>();
     nodes.filter((n) => n.tier === 1).forEach((n) => reachable.add(n.id));
 
-    for (let t = 1; t <= 4; t++) {
+    for (let t = 1; t <= 6; t++) {
       const fromTier = nodes.filter((n) => n.tier === t && reachable.has(n.id));
       for (const node of fromTier) {
         for (const id of node.connections) reachable.add(id);

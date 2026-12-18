@@ -1,7 +1,10 @@
 // Every enemy template maps to its own dedicated spritesheet (keyPrefix "enemy-{spriteKey}").
 // displaySize is the rendered px square in combat.
 
+export type Tactic = "volley" | "mend" | "rage" | "charge";
+
 export interface EnemyTemplate {
+  tactic?: Tactic;
   name: string;
   spriteKey: string;
   hp: number;
@@ -17,43 +20,23 @@ function e(
   spriteKey: string,
   hp: number,
   damage: number,
-  displaySize = 100,
+  displaySize: number,
+  tactic?: Tactic,
 ): EnemyTemplate {
-  return { name, spriteKey, hp, damage, displaySize };
+  return { name, spriteKey, hp, damage, displaySize, tactic };
 }
 
-// ─── Light / agile ────────────────────────────────────────────────────────────
-const Skull = e("Skull", "skull", 22, 7);
-const SkullHard = e("Skull", "skull", 28, 10);
-const Gnoll = e("Gnoll", "gnoll", 24, 8);
-const Gnome = e("Gnome", "gnome", 16, 6);
-const Spider = e("Spider", "spider", 18, 8);
-const Snake = e("Snake", "snake", 16, 9);
-const Thief = e("Thief", "thief", 18, 9);
-const Shaman = e("Shaman", "shaman", 20, 10);
-const SkeletonMage = e("Skeleton Mage", "skeletonmage", 22, 11, 100);
-const PaddleFish = e("Paddle Fish", "paddlefish", 18, 7);
-const HarpoonFish = e("Harpoon Fish", "harpoonfish", 20, 9);
-const SatyrArcher = e("Satyr Archer", "satyrarcher", 22, 10, 100);
-const Pyromancer = e("Pyromancer", "pyromancer", 24, 12, 100);
-
-// ─── Heavy / mounted (elite tier — double display size) ───────────────────────
-const Panda = e("Panda", "panda", 42, 11, 260);
-const Lancer = e("Lancer", "lancer", 40, 12, 260);
-const Minotaur = e("Minotaur", "minotaur", 48, 13, 280);
-const Turtle = e("Turtle", "turtle", 55, 8, 280);
-const Werewolf = e("Werewolf", "werewolf", 44, 13, 240);
-const Lizardman = e("Lizardman", "lizardman", 38, 11, 240);
-const Gargoyle = e("Gargoyle", "gargoyle", 42, 13, 240);
-const Gryphon = e("Gryphon", "gryphon", 44, 12, 240);
-const StoneGolem = e("Stone Golem", "stonegolem", 58, 9, 260);
-const Troll = e("Troll", "troll", 52, 13, 300);
-const HHorseman = e("Headless Horseman", "headlesshorseman", 50, 14, 260);
-const Bear = e("Bear", "bear", 45, 12, 260);
-
-// ─── Boss tier ────────────────────────────────────────────────────────────────
-const Dragon = e("Dragon", "dragon", 80, 15, 180);
-const Cerberus = e("Cerberus", "cerberus", 80, 14, 170);
+export const Imp = e("Tithe Imp", "imp", 24, 5, 305, "volley");
+export const Bat = e("Grave Bat", "bat", 20, 7, 240);
+export const Cantor = e("Bone Cantor", "skeletonmage", 22, 6, 235, "mend");
+export const Golem = e("Stone Golem", "stonegolem", 46, 9, 390, "rage");
+export const Gargoyle = e("Gallows Gargoyle", "gargoyle", 53, 8, 320, "charge");
+const Skull = e("Rattling Skull", "skull", 22, 7, 245);
+const Spider = e("Vein Weaver", "spider", 18, 8, 220);
+const Werewolf = e("Marrow Hound", "werewolf", 44, 13, 285);
+const Minotaur = e("Horned Warden", "minotaur", 48, 13, 310);
+const Dragon = e("Dragon", "dragon", 80, 15, 275);
+const Cerberus = e("Cerberus", "cerberus", 80, 14, 275);
 
 const Agna: EnemyTemplate = {
   name: "Agna",
@@ -76,63 +59,34 @@ const FinalBoss: EnemyTemplate = {
   phase2Key: "boss-finalboss-2",
 };
 
+export const TACTICS: Record<Tactic, string> = {
+  volley: "Double damage on even turns",
+  mend: "Heals all foes for 6 on odd turns",
+  rage: "+6 damage below half health",
+  charge: "+10 damage on even turns",
+};
+
 // ─── Encounter pools ──────────────────────────────────────────────────────────
 
 export type Encounter = EnemyTemplate[];
 
 export const COMBAT_ENCOUNTERS: Encounter[] = [
   [Skull],
-  [Gnoll],
-  [Thief],
-  [Snake],
+  [Bat],
   [Spider],
-  [PaddleFish],
-  [HarpoonFish],
-  [Gnome],
-  [Shaman],
-  [SkullHard],
-  // Pairs
-  [Skull, Thief],
-  [Gnoll, Snake],
-  [Spider, Spider],
-  [PaddleFish, HarpoonFish],
-  [Shaman, Skull],
-  [SkeletonMage, Gnoll],
-  [Gnome, Gnome],
-  [SatyrArcher, Thief],
-  // Triples
-  [Gnome, Gnome, Gnome],
-  [Spider, Spider, Skull],
-  [Snake, Snake, Gnoll],
-  [SkeletonMage],
-  [SkeletonMage, Gnoll],
+  [Skull, Bat],
+  [Spider, Skull],
+  [Imp, Bat],
+  [Bat, Bat, Skull],
 ];
 
 export const ELITE_ENCOUNTERS: Encounter[] = [
   [Minotaur],
-  [Troll],
   [Werewolf],
-  [StoneGolem],
-  [Gargoyle],
-  [Turtle],
-  [HHorseman],
-  [Panda],
-  [Bear],
-  [Lancer],
-  [Lizardman],
-  [Gryphon],
-  [Pyromancer],
-  // Pairs
-  [Minotaur, Skull],
-  [Troll, Gnoll],
-  [Werewolf, Shaman],
-  [Gargoyle, SkeletonMage],
-  [Gryphon, SatyrArcher],
-  [HHorseman, Skull],
-  [Lancer, Gnoll],
-  [Bear, Shaman],
-  [Panda, Snake],
-  [Pyromancer, Thief],
+  [Golem, Bat],
+  [Gargoyle, Skull],
+  [Minotaur, Imp],
+  [Werewolf, Cantor],
 ];
 
 export const BOSS_ENCOUNTERS: Encounter[] = [
@@ -142,10 +96,11 @@ export const BOSS_ENCOUNTERS: Encounter[] = [
   [FinalBoss],
 ];
 
-export function pickCombatEncounter(): Encounter {
-  return COMBAT_ENCOUNTERS[
-    Math.floor(Math.random() * COMBAT_ENCOUNTERS.length)
-  ];
+export function pickCombatEncounter(solo = false): Encounter {
+  const pool = solo
+    ? COMBAT_ENCOUNTERS.filter((group) => group.length === 1)
+    : COMBAT_ENCOUNTERS;
+  return pool[Math.floor(Math.random() * pool.length)];
 }
 
 export function pickEliteEncounter(): Encounter {
@@ -159,9 +114,8 @@ export function pickBossEncounter(): Encounter {
 const TIER_SCALE: Record<number, number> = {
   1: 0.7,
   2: 0.85,
-  3: 1.0,
-  4: 1.15,
-  5: 1.0,
+  4: 1.0,
+  5: 1.15,
 };
 
 export function scaleForTier(tier: number): number {

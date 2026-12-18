@@ -8,6 +8,7 @@ export interface Card {
   kind: CardKind;
   value: number;
   art: string;
+  tempered?: boolean;
   targeting: CardTargeting;
 }
 

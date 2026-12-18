@@ -32,13 +32,14 @@ export class EnemyGroup {
     this.activeIndex = this.firstLivingIndex();
   }
 
-  computeIntents(bossPhase2 = false, ascensionBonusDmg = 0): void {
-    for (let i = 0; i < this.enemies.length; i++) {
-      const e = this.enemies[i];
-      if (!e?.isAlive) continue;
-      const override = bossPhase2 ? 14 : undefined;
-      e.computeIntent(override, ascensionBonusDmg);
+  computeIntents(boss = false, ascensionBonusDmg = 0, turn = 1): void {
+    for (const enemy of this.living) {
+      enemy.planTurn(turn, ascensionBonusDmg, boss && enemy.hpPercent < 0.4);
     }
+  }
+
+  mend(amount: number): void {
+    for (const enemy of this.living) enemy.hp = Math.min(enemy.maxHp, enemy.hp + amount);
   }
 
   private firstLivingIndex(): number {
