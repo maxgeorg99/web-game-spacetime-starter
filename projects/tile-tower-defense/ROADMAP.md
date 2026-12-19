@@ -1574,3 +1574,10 @@ the IDC integration passed. The two-tab regression caught a delayed retry.
 The lobby now slows on a report boundary. A disposable local module with an
 accelerated timeout verified expiry, rejection of late entry, no fabricated
 reports and clock removal. The real 24-hour interval has not elapsed in production.
+
+### 2026-12-19 — Local tooling
+
+Pinned Bun 1.5.0 and SpacetimeDB 2.19.0 across local development, CI and
+deployment configuration. Regenerated bindings. Use `bun lint` for native
+type-aware checks and `bun test` for unit discovery. Live-server tests remain
+opt-in. Production services have not been upgraded.

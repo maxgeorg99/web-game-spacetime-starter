@@ -10,7 +10,7 @@ Phaser and shared authoritative gameplay remain unchanged. Network access is req
 - Application ID: `com.maxgeorg.tiletowerdefense` (user approved).
 - Capacitor core, Android and CLI are pinned together in `package.json` and `bun.lock`.
 - Android minimum SDK 24; compile/target SDK 36, from `android/variables.gradle`.
-- Java 21 and Node 24 are selected in the Android CI workflow. Bun is 1.3.12.
+- Java 21 and Node 24 are selected in the Android CI workflow. Bun is 1.5.0.
 - Local version defaults: code `1`, name `0.1.0`. Override with
   `ANDROID_VERSION_CODE` and `ANDROID_VERSION_NAME`.
 - Native Google/Discord sign-in uses AppAuth and Android Keystore. The HTTPS callback

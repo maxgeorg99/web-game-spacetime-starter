@@ -1,5 +1,5 @@
-FROM oven/bun:1.3.12-debian
-ARG SPACETIME_VERSION=2.16.3
+FROM oven/bun:1.5.0-debian
+ARG SPACETIME_VERSION=2.19.0
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates nodejs \
     && rm -rf /var/lib/apt/lists/*
 ENV PATH="/root/.local/bin:${PATH}"

@@ -6,7 +6,7 @@ The frontend stays available on itch.io. Vercel hosts a copy of the frontend plu
 
 The browser first creates a pending session through the coordinator. It sends its own SpacetimeDB bearer token to Vercel. The endpoint calls `authorize_provision` with that token, then uses the private publisher token to acquire a ten-minute durable lease. Only the creator can request provisioning; the existing four-world-per-identity and 32-world directory caps still apply. Anonymous identities are not a strong anti-abuse boundary; keep the global cap for this prototype.
 
-The deployment builds the game module once with SpacetimeDB CLI 2.16.3. The function publishes its JS bundle over HTTP with `host_type=Js`. No CLI or compiler runs in a request. A retry checks whether the named world already exists and never republishes it. Failed or uncertain requests retain the lease; the creator can retry after ten minutes. This is on-demand recovery, not an autonomous background queue.
+The deployment builds the game module once with SpacetimeDB CLI 2.19.0. The function publishes its JS bundle over HTTP with `host_type=Js`. No CLI or compiler runs in a request. A retry checks whether the named world already exists and never republishes it. Failed or uncertain requests retain the lease; the creator can retry after ten minutes. This is on-demand recovery, not an autonomous background queue.
 
 Before completing provisioning, the function registers the world's database identity with the coordinator and configures its typed IDC target. Both operations are idempotent. IDC setup is required for every world; old pre-release worlds were reset for this cutover. A setup failure leaves the lease retryable; it never republishes an existing world.
 
