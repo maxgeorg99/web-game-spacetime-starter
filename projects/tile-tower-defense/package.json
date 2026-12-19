@@ -10,9 +10,9 @@
     "dev": "vite --host 127.0.0.1 --port 5175",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit && tsc -p spacetimedb --noEmit && tsc -p coordinator --noEmit",
-    "test": "bun test tests/lifecycle.test.ts tests/auth.test.ts tests/domain.test.ts tests/world.test.ts tests/i18n.test.ts tests/magic.test.ts tests/paths.test.ts tests/statistics.test.ts tests/githooks.test.ts tests/patch-notes.test.ts",
-    "test:server": "bun test tests/server.test.ts",
-    "test:idc": "bun test tests/idc.test.ts",
+    "test": "bun test",
+    "test:server": "bun test --path-ignore-patterns= ./tests/server.test.ts",
+    "test:idc": "bun test --path-ignore-patterns= ./tests/idc.test.ts",
     "patchnotes:release": "bun run scripts/patch-notes.ts release",
     "patchnotes:check": "bun run scripts/patch-notes.ts check",
     "balance:bench": "bun run scripts/balance-benchmark.ts",
@@ -20,8 +20,8 @@
     "idc:generate": "spacetime generate --bindings module --lang typescript --module-path coordinator --out-dir spacetimedb/src/remote_bindings/coordinator --yes",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "lint": "eslint . --max-warnings 0",
-    "lint:fix": "eslint . --fix --max-warnings 0",
+    "lint": "bun lint --no-script --type-aware --max-warnings=0",
+    "lint:fix": "bun lint --no-script --type-aware --max-warnings=0 --fix",
     "check": "bun run format:check && bun run lint && bun run typecheck && bun run test && vite build",
     "server": "spacetime start --listen-addr 127.0.0.1:3106 --data-dir .local/spacetimedb --non-interactive",
     "server:publish": "spacetime publish tile-tower-defense-world --server http://127.0.0.1:3106 --module-path spacetimedb --yes",
@@ -43,7 +43,7 @@
     "i18next": "^26.5.12",
     "oidc-client-ts": "^3.5.0",
     "phaser": "4.3.0",
-    "spacetimedb": "2.16.3"
+    "spacetimedb": "2.19.0"
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.2",
@@ -55,5 +55,6 @@
     "typescript": "~5.6.2",
     "typescript-eslint": "^8.72.1",
     "vite": "^6.1.0"
-  }
+  },
+  "packageManager": "bun@1.5.0"
 }

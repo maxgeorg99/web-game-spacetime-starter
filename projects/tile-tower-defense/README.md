@@ -16,7 +16,7 @@ Open http://127.0.0.1:5175, choose a captain name, then join/resume a world or c
 
 ## Run locally
 
-Use SpacetimeDB CLI/server **2.16.3**, matching the pinned client and module SDKs. See the [IDC architecture](docs/SESSIONS.md#idc-slot-reporting).
+Use Bun **1.5.0** and SpacetimeDB CLI/server **2.19.0**, matching the pinned client and module SDKs. See the [IDC architecture](docs/SESSIONS.md#idc-slot-reporting).
 
 SpacetimeDB 2.16 keeps tables resident in memory by default. To let a table page cold data to local disk, set `cachePolicy: 'required_on_disk'` in its table definition and republish the module. See the [SpacetimeDB cache policy documentation](https://spacetimedb.com/docs/tables/storage-and-cache-policies/).
 
@@ -59,6 +59,10 @@ running lint, type checks, tests or browser verification. Playtest in the portal
 preview before submitting.
 
 ## Checks
+
+Run `bun lint` for type-aware linting with the existing ESLint rules and
+`bun test` for unit tests. Bun discovers new unit tests under `tests/`.
+The two live-server suites have separate commands.
 
 ```sh
 bun run format
