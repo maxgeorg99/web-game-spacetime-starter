@@ -1611,4 +1611,5 @@ opt-in. Production services have not been upgraded.
 
 - Merged the v0.74 checkpoint and the shared islands branch with the Bun 1.5.0 and SpacetimeDB 2.19.0 changes on main. Automatic test discovery includes the frontier and co-op suites. The live server and coordinator suites remain separate.
 - The release gate passed 186 tests and built the production client. The world and coordinator compiled against 2.19.0. All three freshly generated binding sets matched the checked-in files.
-- Handoff for release review. The merge is local. Pushing these changes to main would trigger the production release workflow because the merge includes the v0.74 patch notes.
+- Four isolated server tests and the coordinator integration passed with the merged dependencies. A two-client browser match verified both islands, allied construction and returning flights.
+- Release handoff. The v0.74 notes cover the co-op mode alongside the new enemies, balance and loading changes. The release workflow publishes the coordinator, Vercel game and itch.io build. Check the run for each destination's status.
