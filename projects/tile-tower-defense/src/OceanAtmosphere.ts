@@ -65,6 +65,21 @@ export class OceanAtmosphere {
         ctx.lineTo(x + 110, 320);
         ctx.fill();
       }
+      // Fine surface ripples and two shoals below the shafts of light.
+      for (let i = 0; i < 130; i++) {
+        ctx.fillStyle = i % 2 ? '#b3eddd80' : '#90e4df55';
+        ctx.fillRect((i * 149) % 640, (i * 53) % 29, 5 + (i % 17), 1);
+      }
+      for (let i = 0; i < 19; i++) {
+        const x = (i < 9 ? 26 : 503) + ((i * 37) % 105),
+          y = (i < 9 ? 131 : 75) + ((i * 13) % 31);
+        ctx.fillStyle = '#09394e';
+        ctx.fillRect(x, y, 10, 3);
+        ctx.fillRect(x + 2, y - 1, 5, 5);
+        ctx.fillRect(x - 3, y - 1, 3, 5);
+        ctx.fillStyle = '#b1e6d3';
+        ctx.fillRect(x + 7, y, 1, 1);
+      }
       texture.refresh();
     }
     this.layers.push(scene.add.image(0, 0, rayKey).setDepth(-980).setAlpha(0.48));

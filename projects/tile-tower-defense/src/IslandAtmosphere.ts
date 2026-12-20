@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { skyIslet } from './sky-art';
 import { OceanAtmosphere } from './OceanAtmosphere';
 import { highlandsTextures } from './highlands-art';
 import { volcanoTextures } from './volcano-art';
@@ -11,6 +12,7 @@ export class IslandAtmosphere {
   private clouds: { image: Phaser.GameObjects.Image; seed: number; layer: number }[] = [];
   private drift = 0;
   private ocean?: OceanAtmosphere;
+  private islets: Phaser.GameObjects.Image[] = [];
   private mountains: Phaser.GameObjects.Image[] = [];
   private fireballs: {
     image: Phaser.GameObjects.Image;
@@ -84,6 +86,9 @@ export class IslandAtmosphere {
       texture.refresh();
       texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
     }
+    if (biome === 'sky') {
+      this.islets = [skyIslet(scene).setAlpha(0.68), skyIslet(scene).setAlpha(0.48).setFlipX(true)];
+    }
     this.sky = scene.add.image(0, 0, skyKey).setDepth(-1000);
     for (
       let i = 0;
@@ -138,6 +143,9 @@ export class IslandAtmosphere {
 
   destroy() {
     this.sky.destroy();
+    for (const island of this.islets) {
+      island.destroy();
+    }
     this.ocean?.destroy();
     for (const image of this.mountains) {
       image.destroy();
@@ -169,6 +177,19 @@ export class IslandAtmosphere {
     // translates and scales differently as the player pans or zooms around the world.
     const centerX = scrollX + width / 2 - 500;
     const centerY = scrollY + height / 2 - 302;
+    this.islets.forEach((image, i) => {
+      const portrait = height > width;
+      const x = width * (i ? 0.835 : 0.14);
+      const y = height * (portrait ? (i ? 0.21 : 0.77) : i ? 0.31 : 0.61);
+      const size = Math.min(260, Math.max(105, width * (i ? 0.13 : 0.18)));
+      const parallax = this.motion.matches ? 0 : 0.04;
+      image
+        .setPosition(
+          left + (x - centerX * parallax) / zoom,
+          top + (y - (centerY * parallax) / 2) / zoom,
+        )
+        .setDisplaySize(size / zoom, (size * 112) / 144 / zoom);
+    });
     for (const [index, image] of this.mountains.entries()) {
       const layer = (this.biome === 'highlands' ? highlandsScenery : volcanoScenery).layers[index];
       const parallax = this.motion.matches ? 0 : layer.parallax;

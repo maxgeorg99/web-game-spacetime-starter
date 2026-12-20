@@ -1,3 +1,4 @@
+import { entranceProtection } from './unit-balance';
 import { hasAbility, royalGuard } from './recruit-effects';
 import { recruitEffects } from '../config/recruit-effects';
 import type { CampaignId } from '../config/campaigns';
@@ -117,6 +118,9 @@ export function dealDamage(
     return;
   }
   amount = Math.max(0, amount);
+  if (ally && state?.path) {
+    amount *= 1 - entranceProtection(target.progress);
+  }
   if (state && royalGuard(state, target)) {
     amount *= 1 - recruitEffects.king.reduction;
   }

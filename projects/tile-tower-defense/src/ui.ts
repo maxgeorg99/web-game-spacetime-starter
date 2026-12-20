@@ -45,6 +45,11 @@ export class UI {
     private scene: IslandScene,
     private tutorial: GameplayTutorial,
   ) {
+    element('resources').innerHTML = `
+      <span title="${th('hud.health')}">${icon('health')}<b></b><small>/${balance.keepHealth}</small></span>
+      <span title="${th('hud.gold')}">${icon('gold')}<b></b></span>
+      <span title="${th('hud.meat')}">${icon('meat')}<b></b></span>
+    `;
     this.worldUI = new WorldUI(store, scene, () => {
       this.mobile.setActions(true);
       this.selectTab('send');
@@ -189,7 +194,12 @@ export class UI {
         const wave = world?.round && seat ? recruitDepartureWave(world, seat) : 1;
         returnFocus = choice;
         title.textContent = t(`catalog.${section}`);
-        content.innerHTML = catalogContent(section, this.store.state.campaign, wave);
+        content.innerHTML = catalogContent(
+          section,
+          this.store.state.campaign,
+          wave,
+          !!(this.store.state.path || world?.round),
+        );
         menu.hidden = true;
         content.hidden = false;
         back.hidden = false;
@@ -308,11 +318,6 @@ export class UI {
     this.draftAvailable = draftAvailable;
     element('connection').textContent = this.store.status;
     element('notice').textContent = this.store.error;
-    element('resources').innerHTML = `
-      <span title="${th('hud.health')}">${icon('health')}<b>${state.lives}</b><small>/${balance.keepHealth}</small></span>
-      <span title="${th('hud.gold')}">${icon('gold')}<b>${state.gold}</b></span>
-      <span title="${th('hud.meat')}">${icon('meat')}<b>${state.meat}</b></span>
-    `;
     // Combat positions change at 10 Hz, but controls only redraw when their inputs change.
     const signature = JSON.stringify([
       speed && [
@@ -324,6 +329,7 @@ export class UI {
       state.campaign,
       state.phase,
       state.wave,
+      state.lives,
       state.gold,
       state.meat,
       state.towers.map((tower) => [tower.id, tower.ranks]),
@@ -345,6 +351,15 @@ export class UI {
       return;
     }
     this.signature = signature;
+    const counts = [state.lives, state.gold, state.meat];
+    element('resources')
+      .querySelectorAll('b')
+      .forEach((value, i) => {
+        const text = String(counts[i]);
+        if (value.textContent !== text) {
+          value.textContent = text;
+        }
+      });
     const locked =
       !this.store.ready || this.store.pending || (this.store.online && this.store.ownSlot === null);
     const towersLocked = locked || inactive || ended;
@@ -356,16 +371,21 @@ export class UI {
       : t('wave.number', { number: waveIndex + 1, total: waves.length });
     element('wave-title').textContent =
       state.phase === 'won' ? t('wave.defended') : defeated ? t('wave.destroyed') : wave.name;
-    element('wave-units').innerHTML = (defeated ? [] : wave.groups)
-      .map((group) => {
-        const unit = unitDef(group.unit);
-        return `
+    const roster = element('wave-units');
+    const rosterKey = `${state.campaign}:${waveIndex}:${defeated}`;
+    if (roster.dataset.wave !== rosterKey) {
+      roster.dataset.wave = rosterKey;
+      roster.innerHTML = (defeated ? [] : wave.groups)
+        .map((group) => {
+          const unit = unitDef(group.unit);
+          return `
         <div class="wave-unit">${avatar(unit)}
           <span><b>${group.count} × ${escapeHtml(unit.name)}</b><small class="wave-stat-row">${stat('health', `${neutralWaveHealth(unit.id, wave.healthMultiplier, waveIndex)} HP`)} ${stat('leak', `${unit.leak} DMG`)} ${combatTypes({ defenseType: unit.defenseType })}</small></span>
         </div>
       `;
-      })
-      .join('');
+        })
+        .join('');
+    }
     const start = button('start');
     const seats = this.store.world?.seats.filter((seat) => seat.owner) ?? [];
     const host = seats[0]?.slot === this.store.ownSlot;
@@ -457,13 +477,17 @@ export class UI {
       control.tabIndex = selected ? 0 : -1;
     }
     const earned = income(state);
-    element('income').innerHTML =
-      `${icon('gold')}+${earned.gold} ${icon('meat')}+${earned.meat} / ${th('ui.wave')}`;
-    element('income').title = t('hud.income', { gold: earned.gold, meat: earned.meat });
-    element('income').setAttribute(
-      'aria-label',
-      t('hud.income', { gold: earned.gold, meat: earned.meat }),
-    );
+    const incomeKey = `${earned.gold}:${earned.meat}`;
+    if (element('income').dataset.amount !== incomeKey) {
+      element('income').dataset.amount = incomeKey;
+      element('income').innerHTML =
+        `${icon('gold')}+${earned.gold} ${icon('meat')}+${earned.meat} / ${th('ui.wave')}`;
+      element('income').title = t('hud.income', { gold: earned.gold, meat: earned.meat });
+      element('income').setAttribute(
+        'aria-label',
+        t('hud.income', { gold: earned.gold, meat: earned.meat }),
+      );
+    }
     this.tutorial.updateControls({
       draftSelected: !!this.draftKind,
       buildSelected: !!this.buildKind,

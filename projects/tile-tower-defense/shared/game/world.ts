@@ -223,7 +223,16 @@ export function worldCommand(
   sequence: number,
   action: WorldAction,
 ): WorldState {
-  const next: WorldState = JSON.parse(JSON.stringify(world));
+  return applyWorldCommand(JSON.parse(JSON.stringify(world)), owner, sequence, action);
+}
+
+/** For the scheduler's private working world. Public orders keep copy-on-write semantics. */
+export function applyWorldCommand(
+  next: WorldState,
+  owner: string,
+  sequence: number,
+  action: WorldAction,
+): WorldState {
   const seat = next.seats.find((seat) => seat.owner === owner);
   if (!seat) {
     throw Error('This world is full. You can watch, but do not own an island.');

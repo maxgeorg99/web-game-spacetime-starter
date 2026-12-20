@@ -79,7 +79,25 @@ export function volcanoTextures(scene: Phaser.Scene) {
         ]);
       }
     } else {
-      // Broad asymmetric cone, with shadow and lit faces rather than one flat triangle.
+      // Light from the vent catches the bottom of the smoke plume.
+      const glow = ctx.createRadialGradient(315, 78, 10, 315, 78, 105);
+      glow.addColorStop(0, '#ffb250bb');
+      glow.addColorStop(1, '#ed5c2400');
+      ctx.fillStyle = glow;
+      ctx.fillRect(192, 0, 244, 170);
+      for (let i = 0; i < 8; i++) {
+        const x = 310 + i * i * 2,
+          y = 57 - i * 6;
+        ctx.fillStyle = i < 2 ? '#b06954ac' : '#4938449a';
+        ctx.beginPath();
+        ctx.ellipse(x, y, 17 + 2 * i, 9 + i, 0, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+      for (let i = 0; i < 43; i++) {
+        ctx.fillStyle = i % 3 ? '#ff924b' : '#ffe6a2';
+        ctx.fillRect(226 + ((i * 53) % 176), 12 + ((i * 31) % 65), 2, 1 + (i % 3));
+      }
+
       polygon(colors.rock, [
         [24, 302],
         [94, 258],

@@ -4,6 +4,7 @@ import { damageMultiplier, type AttackType } from '../config/damage';
 import { holyBoltArt, unitDef } from '../config';
 import type { ProjectileDef } from '../config';
 import { magicBalance } from '../config/magic';
+import { combatBalance } from '../config/combat-balance';
 import type { Fighter, MagicPayload, Point, Projectile, State } from './model';
 import { distance, position } from './rules';
 import { applyMagic } from './magic';
@@ -61,15 +62,22 @@ export function advanceProjectiles(state: State, delta: number) {
         if (unit.health <= 0) {
           continue;
         }
-        if (
-          unit.id === target?.id ||
-          (projectile.splash > 0 &&
-            distance(position(unit.progress, state), projectile.aim) <= projectile.splash)
-        ) {
+        const direct = unit.id === target?.id;
+        if (!direct && !projectile.splash) {
+          continue;
+        }
+        const radius = direct ? 0 : distance(position(unit.progress, state), projectile.aim);
+        if (radius <= projectile.splash) {
+          const { centre, edge } = combatBalance.catapultSplash;
+          const power =
+            !direct && projectile.source?.kind === 'catapult'
+              ? centre - ((centre - edge) * radius) / projectile.splash
+              : 1;
           dealDamage(
             state,
             unit,
             projectile.damage *
+              power *
               damageMultiplier(projectile.attackType, unitDef(unit.kind).defenseType),
             projectile.ally,
             projectile.source,

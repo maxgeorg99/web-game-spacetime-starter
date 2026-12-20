@@ -49,3 +49,14 @@ export function neutralWaveHealth(
 ): number {
   return Math.ceil(unitDef(kind).health * waveMultiplier * neutralHealthScale(waveIndex));
 }
+
+/** The original fixed road has no frontier. Use progress at impact, including burns. */
+export function entranceProtection(progress: number) {
+  const { tiles, reduction } = combatBalance.entranceWard;
+  return reduction * Math.max(0, 1 - Math.max(0, progress) / tiles);
+}
+
+export function waveBounty(base: number, waveIndex: number) {
+  const { fullWaves, laterFraction } = combatBalance.bounty;
+  return waveIndex < fullWaves ? base : Math.ceil(base * laterFraction);
+}

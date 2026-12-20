@@ -11,6 +11,8 @@ import {
   deathImpacts,
   type DeathImpact,
 } from '../shared/config/death-art';
+import { tileImage } from './terrain-art';
+import { entranceProtection } from '../shared/game/unit-balance';
 import { pathFor, pathExtensions, extensionAt } from '../shared/game/paths';
 import { mageAspect, mageMastered } from '../shared/game/magic';
 import { magicColors } from '../shared/config/magic';
@@ -29,14 +31,7 @@ import { factionArt, factions, type Faction } from '../shared/config/factions';
 import { worldIslands } from '../shared/config/world';
 import Phaser from 'phaser';
 import { balance, holyBoltArt, tileDef, towerDef, unitDef } from '../shared/config';
-import {
-  distance,
-  effectiveStats,
-  expansionCells,
-  onRoad,
-  position,
-  sameCell,
-} from '../shared/game/rules';
+import { distance, effectiveStats, expansionCells, position, sameCell } from '../shared/game/rules';
 import type { Point } from '../shared/game/model';
 import type { State } from '../shared/game/model';
 
@@ -63,6 +58,7 @@ export class IslandView {
   private effects = new Set<Phaser.GameObjects.GameObject>();
   private lastNextId = 0;
   private landKey = '';
+  private selectionKey = '';
   private landBounds?: ReturnType<IslandView['bounds']>;
   private reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   private catapults = new Map<number, Phaser.GameObjects.Image>();
@@ -91,6 +87,7 @@ export class IslandView {
     this.castle = undefined;
     this.land.removeAll(true);
     this.landKey = '';
+    this.selectionKey = '';
     this.landBounds = undefined;
     this.knownTiles.clear();
     this.draftKind = undefined;
@@ -287,10 +284,16 @@ export class IslandView {
     return this.scene.tweens;
   }
   setDraft(kind?: string) {
+    if (this.draftKind === kind) {
+      return;
+    }
     this.draftKind = kind as TileId | undefined;
     this.drawSelection();
   }
   setHover(point?: Point) {
+    if (this.hover?.x === point?.x && this.hover?.y === point?.y) {
+      return;
+    }
     this.hover = point;
     this.drawSelection();
   }
@@ -331,8 +334,8 @@ export class IslandView {
     const points = cells.map((p) => this.project(p));
     const left = Math.min(...points.map((p) => p.x)) - 80;
     const right = Math.max(...points.map((p) => p.x)) + 80;
-    const top = Math.min(...points.map((p) => p.y)) - 125;
-    const bottom = Math.max(...points.map((p) => p.y)) + (this.state.path ? 125 : 85);
+    const top = Math.min(...points.map((p) => p.y)) - 100;
+    const bottom = Math.max(...points.map((p) => p.y)) + (this.state.path ? 110 : 85);
     return {
       x: (left + right) / 2,
       y: (top + bottom) / 2,
@@ -347,9 +350,7 @@ export class IslandView {
     this.land.removeAll(true);
     const s = this.state;
     const biome = campaignBiome(s.campaign);
-    const theme = biomeDef(biome);
     const defeated = s.phase === 'lost';
-    const ground = defeated ? ruinedIsland : theme;
     const road = pathFor(s);
     const keep = road[road.length - 1];
     const reserved = recruitmentCells(s);
@@ -358,108 +359,97 @@ export class IslandView {
       ...reserved.map((cell) => ({ ...cell, kind: 'meadow' as const })),
     ].sort((a, b) => a.x + a.y - (b.x + b.y) || a.x - b.x);
     for (const tile of list) {
-      const { x, y } = this.project(tile),
-        g = this.add.graphics(),
-        path = onRoad(tile, s);
+      const point = this.project(tile);
+      const { x, y } = point;
+      const roadIndex = road.findIndex((cell) => sameCell(cell, tile));
+      const path = roadIndex >= 0;
       const recruitment = reserved.some((cell) => sameCell(cell, tile));
       const surface = defeated
         ? path
-          ? ruinedIsland.road
-          : ruinedIsland.ash
+          ? 'ruin'
+          : 'ash'
         : recruitment
-          ? theme.paving
+          ? 'staging'
           : path
-            ? theme.road
-            : theme.terrain[tile.kind];
-      this.polygon(
-        g,
-        [
-          [x - 45, y],
-          [x, y + 23],
-          [x, y + 59],
-          [x - 45, y + 34],
-        ],
-        ground.cliffLeft,
-      );
-      this.polygon(
-        g,
-        [
-          [x, y + 23],
-          [x + 45, y],
-          [x + 45, y + 34],
-          [x, y + 59],
-        ],
-        ground.cliffRight,
-      );
-      this.polygon(
-        g,
-        [
-          [x - 45, y],
-          [x, y - 23],
-          [x + 45, y],
-          [x, y + 23],
-        ],
-        surface,
-      );
-      g.lineStyle(1, ground.edge, 0.7).strokePoints(
-        [
-          new Phaser.Math.Vector2(x - 45, y),
-          new Phaser.Math.Vector2(x, y - 23),
-          new Phaser.Math.Vector2(x + 45, y),
-          new Phaser.Math.Vector2(x, y + 23),
-        ],
-        true,
-      );
+            ? 'road'
+            : tile.kind;
+      this.land.add(tileImage(this.scene, biome, surface, tile, point));
+      const building = s.towers.find((t) => sameCell(t, tile));
+      const core = sameCell(tile, keep);
       if (defeated) {
-        if (sameCell(tile, keep)) {
-          this.drawRuinedKeep(g, x, y);
-        } else if (s.towers.some((tower) => sameCell(tower, tile))) {
-          g.fillStyle(ruinedIsland.cliffLeft).fillEllipse(x, y, 34, 17);
-          g.fillStyle(ruinedIsland.stone).fillRect(x - 7, y - 3, 10, 6);
-          g.fillStyle(ruinedIsland.rubble).fillRect(x + 6, y + 1, 7, 4);
+        if (core || building) {
+          const g = this.add.graphics();
+          if (core) {
+            this.drawRuinedKeep(g, x, y);
+          } else {
+            g.fillStyle(ruinedIsland.cliffLeft).fillEllipse(x, y, 34, 17);
+            g.fillStyle(ruinedIsland.stone).fillRect(x - 7, y - 3, 10, 6);
+            g.fillStyle(ruinedIsland.rubble).fillRect(x + 6, y + 1, 7, 4);
+          }
+          this.land.add(g);
         }
-        this.land.add(g);
         continue;
       }
       if (recruitment) {
-        g.lineStyle(2, 0xe6ce91, 0.9).strokeEllipse(x, y, 48, 22);
-        this.land.add(g);
         continue;
       }
-      if (!path && discoveries[tile.kind].rarity !== 'common') {
-        g.lineStyle(2, rarityColors[discoveries[tile.kind].rarity], 0.9).strokeEllipse(
-          x,
-          y,
-          60,
-          28,
-        );
-      }
-      if (path) {
-        for (const [dx, dy] of [
-          [-14, 0],
-          [9, -4],
-          [3, 9],
-        ]) {
+      if (path && s.path) {
+        const protection = entranceProtection(roadIndex);
+        if (protection > 0) {
+          const g = this.add.graphics();
           this.polygon(
             g,
             [
-              [x + dx - 6, y + dy],
-              [x + dx, y + dy - 3],
-              [x + dx + 6, y + dy],
-              [x + dx, y + dy + 3],
+              [x - 44, y],
+              [x, y - 22],
+              [x + 44, y],
+              [x, y + 22],
             ],
-            theme.paving,
+            0x55cee2,
+            protection * 0.92,
           );
-        }
-      } else if (tile.kind === 'meadow') {
-        g.lineStyle(2, biome === 'volcano' ? 0xe8a067 : biome === 'ocean' ? 0x83b9a6 : 0x809858);
-        for (const dx of [-22, 20]) {
-          g.lineBetween(x + dx, y + 3, x + dx - 3, y - 2);
+          g.lineStyle(2, 0xb6fcff, protection)
+            .lineBetween(x - 42, y, x, y - 21)
+            .lineBetween(x, y - 21, x + 42, y);
+          if (roadIndex === 0) {
+            this.polygon(
+              g,
+              [
+                [x - 11, y - 7],
+                [x, y - 10],
+                [x + 11, y - 7],
+                [x + 9, y + 3],
+                [x, y + 10],
+                [x - 9, y + 3],
+              ],
+              0x245067,
+            );
+            this.polygon(
+              g,
+              [
+                [x - 8, y - 5],
+                [x, y - 7],
+                [x + 8, y - 5],
+                [x + 6, y + 2],
+                [x, y + 7],
+                [x - 6, y + 2],
+              ],
+              0xd3fcff,
+            );
+            this.polygon(
+              g,
+              [
+                [x, y - 7],
+                [x + 8, y - 5],
+                [x + 6, y + 2],
+                [x, y + 7],
+              ],
+              0x68ddea,
+            );
+          }
+          this.land.add(g);
         }
       }
-      this.land.add(g);
-      const building = s.towers.find((t) => sameCell(t, tile));
-      const core = sameCell(tile, keep);
       const def = tileDef(tile.kind);
       const art = core
         ? 'keep'
@@ -470,15 +460,28 @@ export class IslandView {
           : 'art' in def
             ? def.art
             : undefined;
-      if (building?.kind === 'sentinel') {
-        const color = magicColors[mageAspect(building)];
-        g.lineStyle(2, color, 0.85).strokeEllipse(x, y + 3, 42, 20);
-        if (mageMastered(building)) {
-          g.lineStyle(2, color, 0.55).strokeEllipse(x, y + 3, 56, 28);
-          for (const dx of [-24, 24]) {
-            g.fillStyle(color).fillCircle(x + dx, y + 3, 3);
+      if (art) {
+        const g = this.add.graphics();
+        g.fillStyle(0x152331, 0.28).fillEllipse(x, y + 5, core ? 74 : 45, core ? 30 : 19);
+        if (!path && discoveries[tile.kind].rarity !== 'common') {
+          g.lineStyle(2, rarityColors[discoveries[tile.kind].rarity], 0.9).strokeEllipse(
+            x,
+            y,
+            60,
+            28,
+          );
+        }
+        if (building?.kind === 'sentinel') {
+          const color = magicColors[mageAspect(building)];
+          g.lineStyle(2, color, 0.85).strokeEllipse(x, y + 3, 42, 20);
+          if (mageMastered(building)) {
+            g.lineStyle(2, color, 0.55).strokeEllipse(x, y + 3, 56, 28);
+            for (const dx of [-24, 24]) {
+              g.fillStyle(color).fillCircle(x + dx, y + 3, 3);
+            }
           }
         }
+        this.land.add(g);
       }
       if (building && tile.kind === 'watchpost') {
         const platform = landmarkArt['tiles/watchpost'];
@@ -525,14 +528,15 @@ export class IslandView {
       this.add
         .text(
           marker.x,
-          marker.y + (defeated ? 24 : -36),
+          marker.y + (defeated ? 24 : -80),
           t(defeated ? 'wave.destroyed' : 'island.incoming'),
           {
             fontFamily: 'Fira',
             resolution: Math.max(2, window.devicePixelRatio * 2),
-            fontSize: '12px',
-            color: defeated ? '#f5e8d5' : '#704f43',
-            backgroundColor: defeated ? '#453738' : '#e9ddbe',
+            fontSize: '13px',
+            fontStyle: 'bold',
+            color: defeated ? '#f5e8d5' : '#dcfcff',
+            backgroundColor: defeated ? '#453738' : '#164250',
             padding: { x: 6, y: 4 },
           },
         )
@@ -910,7 +914,8 @@ export class IslandView {
       s.path,
       s.towers.map((t) => [t.id, t.x, t.y, t.kind, t.school, t.ranks]),
     ]);
-    if (key !== this.landKey) {
+    const landChanged = key !== this.landKey;
+    if (landChanged) {
       const added =
         this.landKey && !defeated
           ? s.tiles.filter((tile) => !this.knownTiles.has(`${tile.x},${tile.y}`))
@@ -1342,6 +1347,10 @@ export class IslandView {
         });
       }
     }
-    this.drawSelection();
+    const selectionKey = s.phase === 'draft' ? `draft:${s.lives}` : s.phase;
+    if (landChanged || selectionKey !== this.selectionKey) {
+      this.selectionKey = selectionKey;
+      this.drawSelection();
+    }
   }
 }

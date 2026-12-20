@@ -9,6 +9,7 @@
   "session.notReady": "Este mundo aún no está listo.",
   "session.checkingSlots": "Buscando islas disponibles…",
   "session.preparingWorld": "Preparando mundo…",
+  "session.checkLocalWorker": "En espera. Revisa el aprovisionador local.",
   "common.retry": "Reintentar",
   "common.preparing": "Preparando…",
   "session.resume": "Continuar",
@@ -364,7 +365,7 @@
   "tutorial.title.buildCard": "Elige tu primera torre",
   "tutorial.hint.buildCard": "Abre «{{actions}}» si hace falta. En «{{build}}», elige una torre que puedas pagar, como la {{watchtower}}. Puedes construir durante una oleada.",
   "tutorial.title.buildPlace": "Coloca tu torre",
-  "tutorial.hint.buildPlace": "Toca un prado libre junto a una curva para que tu torre cubra un tramo mayor del camino.",
+  "tutorial.hint.buildPlace": "Toca un prado libre junto a una curva. En las casillas azules de la entrada, los enemigos reciben menos daño.",
   "tutorial.title.upgradeSelect": "Mejora tu defensa",
   "tutorial.hint.upgradeSelect": "Toca una de tus torres para consultar sus ramas de mejoras.",
   "tutorial.title.upgradeBuy": "Compra un rango de habilidad",
@@ -380,5 +381,6 @@
   "tutorial.title.complete": "Tutorial completado",
   "tutorial.hint.complete": "Has ampliado tu isla, construido y mejorado una torre, superado una oleada y lanzado un ataque. Gana la última fortaleza en pie.",
   "tutorial.title.ended": "Partida terminada",
-  "tutorial.hint.ended": "Crea otro mundo desde Sesiones para practicar los objetivos que te quedan."
+  "tutorial.hint.ended": "Crea otro mundo desde Sesiones para practicar los objetivos que te quedan.",
+  "catalog.frontier": "Los enemigos reciben un {{percent}} % menos de daño en la entrada. El escudo se desvanece en {{tiles}} casillas azules. La segunda cifra de oro se aplica desde la oleada {{wave}}."
 }

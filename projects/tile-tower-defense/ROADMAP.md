@@ -1574,3 +1574,13 @@ the IDC integration passed. The two-tab regression caught a delayed retry.
 The lobby now slows on a report boundary. A disposable local module with an
 accelerated timeout verified expiry, rejection of late entry, no fabricated
 reports and clock removal. The real 24-hour interval has not elapsed in production.
+
+## Local playtest checkpoint — 2026-12-19, v0.74
+
+- Added Slime, Mimic and Stone Elemental as neutral wave enemies in all four campaigns. Placeholder portraits, movement and deaths are ready for playtesting. Holy Tower has nine distinct skill icons from the shared library.
+- Kept unrestricted building. New road segments cannot curl back into a tight loop. A shield on the first four tiles fades with distance. Neutral bounties fall from wave 5. Retuned splash damage, tower progression, recruits, COM decisions and later waves.
+- Packed and decoded game art before world entry, trimmed animation padding and grouped short sound effects. Music streams separately. Updated terrain, scenery, the desktop dock and the troop selector. The opponent label remains available to screen readers.
+- A local 24-seed run covered 288 four-seat matches. All cohorts cleared waves 3 and 4. Mean waves cleared in free-for-all rose from 10.6 to 13.3. All three captains reached wave 20 in some free-for-all runs. The benchmark stops when the human loses, so individual clear rates depend on the other seats.
+- A separate scripted defense bought towers only within 3.25 tiles of the changing entrance and chose the tightest legal turns. Watchtowers and catapults cleared seven of eight campaigns before tuning and none afterward. Covering the full road with catapults still works. Highlands needs the most human feedback. Upgraded defenses could win there, but no benchmark cohort cleared wave 20 on that map.
+- Chromium at 10 Mbps and 60 ms latency, three cold runs per version, gave median Join-to-game times of 8.97 s before and 5.33 s after. The checked game and guide used 6.11 MB of encoded resources, down from 14.77 MB. Tested biome changes, draft, Holy Tower upgrades, raids, movement and deaths on a local server. Mobile checks used emulated viewports.
+- Handoff for manual testing. Compare a compact route against distributed fire, try Highlands waves 15 and 18, and check the troop picker with a long opponent name. Physical phones and large human lobbies remain unverified. The release files are local. Nothing was pushed or deployed.

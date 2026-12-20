@@ -33,7 +33,7 @@ export const skillTrees: readonly SkillTree[] = [
         branch: 1,
         tier: 1,
         maxRank: 3,
-        goldCost: 20,
+        goldCost: 15,
         stat: 'range',
         perRank: 0.12,
       },
@@ -43,7 +43,7 @@ export const skillTrees: readonly SkillTree[] = [
         branch: 1,
         tier: 2,
         maxRank: 2,
-        goldCost: 40,
+        goldCost: 30,
         requires: { id: 'longbow', rank: 3 },
         stat: 'damage',
         perRank: 0.2,
@@ -54,7 +54,7 @@ export const skillTrees: readonly SkillTree[] = [
         branch: 2,
         tier: 1,
         maxRank: 3,
-        goldCost: 25,
+        goldCost: 20,
         stat: 'damage',
         perRank: 0.2,
       },
@@ -64,7 +64,7 @@ export const skillTrees: readonly SkillTree[] = [
         branch: 2,
         tier: 2,
         maxRank: 2,
-        goldCost: 55,
+        goldCost: 35,
         requires: { id: 'barbed', rank: 3 },
         stat: 'damage',
         perRank: 0.35,
@@ -148,7 +148,7 @@ export const skillTrees: readonly SkillTree[] = [
     nodes: [
       {
         id: 'radiance',
-        icon: 'icons/skill-31',
+        icon: 'icons/holy-radiance',
         branch: 0,
         tier: 1,
         maxRank: 3,
@@ -158,7 +158,7 @@ export const skillTrees: readonly SkillTree[] = [
       },
       {
         id: 'sunfire',
-        icon: 'icons/skill-105',
+        icon: 'icons/holy-sunfire',
         branch: 0,
         tier: 2,
         maxRank: 2,
@@ -169,7 +169,7 @@ export const skillTrees: readonly SkillTree[] = [
       },
       {
         id: 'judgment',
-        icon: 'icons/skill-90',
+        icon: 'icons/holy-judgment',
         branch: 0,
         tier: 3,
         maxRank: 1,
@@ -181,7 +181,7 @@ export const skillTrees: readonly SkillTree[] = [
       },
       {
         id: 'reach',
-        icon: 'icons/skill-75',
+        icon: 'icons/holy-reach',
         branch: 1,
         tier: 1,
         maxRank: 3,
@@ -191,7 +191,7 @@ export const skillTrees: readonly SkillTree[] = [
       },
       {
         id: 'consecration',
-        icon: 'icons/skill-70',
+        icon: 'icons/holy-consecration',
         branch: 1,
         tier: 2,
         maxRank: 2,
@@ -202,7 +202,7 @@ export const skillTrees: readonly SkillTree[] = [
       },
       {
         id: 'hallowed-ground',
-        icon: 'icons/skill-65',
+        icon: 'icons/holy-hallowed-ground',
         branch: 1,
         tier: 3,
         maxRank: 1,
@@ -214,7 +214,7 @@ export const skillTrees: readonly SkillTree[] = [
       },
       {
         id: 'zeal',
-        icon: 'icons/skill-48',
+        icon: 'icons/holy-zeal',
         branch: 2,
         tier: 1,
         maxRank: 3,
@@ -224,7 +224,7 @@ export const skillTrees: readonly SkillTree[] = [
       },
       {
         id: 'devotion',
-        icon: 'icons/skill-110',
+        icon: 'icons/holy-devotion',
         branch: 2,
         tier: 2,
         maxRank: 2,
@@ -235,7 +235,7 @@ export const skillTrees: readonly SkillTree[] = [
       },
       {
         id: 'dawn-chorus',
-        icon: 'icons/skill-115',
+        icon: 'icons/holy-dawn-chorus',
         branch: 2,
         tier: 3,
         maxRank: 1,

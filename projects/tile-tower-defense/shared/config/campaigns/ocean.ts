@@ -82,10 +82,8 @@ export const oceanWaves = [
     interval: 0.65,
     healthMultiplier: 1.7,
     groups: [
-      {
-        unit: 'snake',
-        count: 14,
-      },
+      { unit: 'snake', count: 8 },
+      { unit: 'slime', count: 6 },
       {
         unit: 'paddle_fish',
         count: 8,
@@ -118,12 +116,10 @@ export const oceanWaves = [
   {
     id: 'ocean-reef-banner',
     interval: 0.85,
-    healthMultiplier: 1.9,
+    healthMultiplier: 2.11,
     groups: [
-      {
-        unit: 'lizardman',
-        count: 12,
-      },
+      { unit: 'lizardman', count: 8 },
+      { unit: 'mimic', count: 4 },
       {
         unit: 'turtle',
         count: 6,
@@ -137,7 +133,7 @@ export const oceanWaves = [
   {
     id: 'ocean-riptide',
     interval: 0.4,
-    healthMultiplier: 2,
+    healthMultiplier: 2.42,
     groups: [
       {
         unit: 'snake',
@@ -156,7 +152,7 @@ export const oceanWaves = [
   {
     id: 'ocean-coral-bastion',
     interval: 0.9,
-    healthMultiplier: 2,
+    healthMultiplier: 2.63,
     groups: [
       {
         unit: 'turtle',
@@ -175,16 +171,14 @@ export const oceanWaves = [
   {
     id: 'ocean-sunken-guardians',
     interval: 1,
-    healthMultiplier: 2.1,
+    healthMultiplier: 2.94,
     groups: [
       {
         unit: 'turtle',
         count: 12,
       },
-      {
-        unit: 'stone_golem',
-        count: 3,
-      },
+      { unit: 'stone_golem', count: 1 },
+      { unit: 'stone_elemental', count: 2 },
       {
         unit: 'harpoon_fish',
         count: 10,
@@ -194,7 +188,7 @@ export const oceanWaves = [
   {
     id: 'ocean-abyssal-rites',
     interval: 0.55,
-    healthMultiplier: 2.2,
+    healthMultiplier: 3.25,
     groups: [
       {
         unit: 'shaman',
@@ -213,7 +207,7 @@ export const oceanWaves = [
   {
     id: 'ocean-shell-and-stone',
     interval: 0.95,
-    healthMultiplier: 2.3,
+    healthMultiplier: 3.56,
     groups: [
       {
         unit: 'turtle',
@@ -232,7 +226,7 @@ export const oceanWaves = [
   {
     id: 'ocean-undertow',
     interval: 0.5,
-    healthMultiplier: 2.4,
+    healthMultiplier: 3.87,
     groups: [
       {
         unit: 'snake',
@@ -251,7 +245,7 @@ export const oceanWaves = [
   {
     id: 'ocean-trench-colossi',
     interval: 1.25,
-    healthMultiplier: 2.4,
+    healthMultiplier: 4.08,
     groups: [
       {
         unit: 'stone_golem',
@@ -266,7 +260,7 @@ export const oceanWaves = [
   {
     id: 'ocean-drowned-legion',
     interval: 0.7,
-    healthMultiplier: 2.5,
+    healthMultiplier: 4.39,
     groups: [
       {
         unit: 'lizardman',
@@ -285,7 +279,7 @@ export const oceanWaves = [
   {
     id: 'ocean-blackwater',
     interval: 0.6,
-    healthMultiplier: 2.6,
+    healthMultiplier: 4.7,
     groups: [
       {
         unit: 'harpoon_fish',
@@ -304,7 +298,7 @@ export const oceanWaves = [
   {
     id: 'ocean-deep-pressure',
     interval: 0.85,
-    healthMultiplier: 2.7,
+    healthMultiplier: 5.01,
     groups: [
       {
         unit: 'turtle',
@@ -323,7 +317,7 @@ export const oceanWaves = [
   {
     id: 'ocean-maelstrom',
     interval: 0.45,
-    healthMultiplier: 2.8,
+    healthMultiplier: 5.32,
     groups: [
       {
         unit: 'snake',
@@ -346,7 +340,7 @@ export const oceanWaves = [
   {
     id: 'ocean-ocean-crown',
     interval: 0.75,
-    healthMultiplier: 3,
+    healthMultiplier: 5.73,
     groups: [
       {
         unit: 'harpoon_fish',

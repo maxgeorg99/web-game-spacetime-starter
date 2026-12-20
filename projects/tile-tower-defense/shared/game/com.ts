@@ -1,9 +1,10 @@
-import { isRecruitmentCell } from './recruitment';
+import { recruitmentCells } from './recruitment';
 import { campaignWaves } from '../config/campaigns';
 import { balance, towers, tileDef, treeDef } from '../config';
 import { recruitableUnits } from '../config/bevy-units';
 import { comBalance, comCaptain } from '../config/com';
 import { worldBalance } from '../config/world';
+import { entranceProtection } from './unit-balance';
 import { pathFor } from './paths';
 import {
   distance,
@@ -16,7 +17,7 @@ import {
 } from './rules';
 import {
   stagingCapacity,
-  worldCommand,
+  applyWorldCommand,
   type WorldAction,
   type WorldSeat,
   type WorldState,
@@ -88,6 +89,14 @@ export function chooseComAction(
     if (!allowRaids || seat.com!.raidIn > 0.000001) {
       return;
     }
+    // Give new players time to finish their first defenses before massed raids.
+    const opening = !seat.cycles && !s.wave && phase === 'draft';
+    const remaining = opening
+      ? comBalance.openingRaidLimit - (seat.staging?.length ?? 0)
+      : worldBalance.maxFlightUnits;
+    if (remaining <= 0) {
+      return;
+    }
     const opponents = world.seats.filter(
       (other) => other.owner && other.slot !== seat.slot && other.state.phase !== 'lost',
     );
@@ -105,12 +114,7 @@ export function chooseComAction(
     const choices = opponents.map((opponent) => {
       const capacity = stagingCapacity(world, seat, opponent.slot);
       const batch = Math.max(1, profile.raidPassengers - Math.floor(roll(seed, 99) * 2));
-      const count = Math.min(
-        batch,
-        worldBalance.maxFlightUnits,
-        capacity,
-        Math.floor(s.meat / unit.meatCost),
-      );
+      const count = Math.min(batch, remaining, capacity, Math.floor(s.meat / unit.meatCost));
       const retaliation = world.flights.some(
         (flight) => flight.from === opponent.slot && flight.to === seat.slot,
       )
@@ -134,47 +138,54 @@ export function chooseComAction(
       return action;
     }
   }
-  const desired = Math.min(
-    comBalance.maxTowers,
+  const desired =
     profile.initialTowers +
-      Math.floor(
-        (s.wave + seat.cycles * campaignWaves(s.campaign).length) / profile.wavesPerTower,
-      ) +
-      (threatened ? 1 : 0),
-  );
-  if (s.towers.length < desired) {
+    Math.floor((s.wave + seat.cycles * campaignWaves(s.campaign).length) / profile.wavesPerTower) +
+    (threatened ? 1 : 0);
+  if (
+    s.towers.length < desired ||
+    s.gold >= comBalance.surplusCostFactor * Math.max(...towers.map((t) => t.cost))
+  ) {
     const path = pathFor(s);
-    const coverage = path.map(
-      (p) =>
-        s.towers.filter((tower) => distance(tower, p) <= effectiveStats(tower, s).range).length,
-    );
+    const ranges = s.towers.map((tower) => effectiveStats(tower, s).range);
+    const weights = path.map((p, index) => {
+      const coverage = s.towers.filter((tower, i) => distance(tower, p) <= ranges[i]).length;
+      return (s.path ? 1 - entranceProtection(index) : 1) / (1 + coverage);
+    });
+    const reserved = recruitmentCells(s);
     const cells = s.tiles.filter(
       (tile) =>
         tileDef(tile.kind).buildable &&
-        !isRecruitmentCell(s, tile) &&
+        !reserved.some((point) => sameCell(point, tile)) &&
         !onRoad(tile, s) &&
         !s.towers.some((tower) => sameCell(tile, tower)),
     );
+    // After the signature opener, value crowd control against clustered arrivals.
+    const needsSplash = s.towers.length > 0 && !s.towers.some((t) => t.kind === 'catapult');
     const choices = towers
-      .filter((def) => def.cost <= s.gold)
-      .flatMap((def) =>
-        cells.map((cell) => {
+      .filter(
+        (def) => def.cost <= s.gold || (s.towers.length > 1 && !threatened && s.phase === 'combat'),
+      )
+      .flatMap((def) => {
+        const repeats = s.towers.filter((tower) => tower.kind === def.id).length;
+        const preference =
+          (profile.towerWeights[def.id] / (1 + comBalance.repeatPenalty * repeats)) *
+          (needsSplash && def.splash ? comBalance.firstSplashWeight : 1);
+        return cells.map((cell) => {
           const stats = effectiveStats({ ...cell, kind: def.id, ranks: {} }, s);
           const coverageScore = path.reduce(
-            (sum, p, i) => sum + (distance(cell, p) <= stats.range ? 1 / (1 + coverage[i]) : 0),
+            (sum, p, i) => sum + (distance(cell, p) <= stats.range ? weights[i] : 0),
             0,
           );
           return {
             value: { type: 'build' as const, kind: def.id, x: cell.x, y: cell.y },
-            score:
-              ((coverageScore * stats.damage) / stats.cooldown / def.cost) *
-              profile.towerWeights[def.id],
+            score: ((coverageScore * stats.damage) / stats.cooldown / def.cost) * preference,
           };
-        }),
-      );
+        });
+      });
     const action = pick(choices, seed);
     if (action) {
-      return action;
+      return towers.find((t) => t.id === action.kind)!.cost <= s.gold ? action : raid();
     }
   }
   const upgrades = s.towers.flatMap((tower) =>
@@ -183,8 +194,13 @@ export function chooseComAction(
       .map((node) => ({
         value: { type: 'upgrade' as const, tower: tower.id, node: node.id },
         score:
-          (node.branch === profile.upgradeBranch ? 1.7 : 1) *
-          (threatened && node.stat === 'damage' ? 1.5 : 1),
+          (node.branch === profile.upgradeBranch ? comBalance.preferredBranch : 1) *
+          (node.stat === 'damage' || node.stat === 'splash'
+            ? comBalance.damageWeight
+            : node.stat === 'attackSpeed'
+              ? comBalance.speedWeight
+              : 1) *
+          (tower.kind === 'catapult' || tower.kind === 'holy' ? comBalance.splashTowerWeight : 1),
       })),
   );
   const upgrade = pick(upgrades, seed);
@@ -228,11 +244,10 @@ export function stepComs(world: WorldState, allowRaids = true): boolean {
     if (!action) {
       continue;
     }
-    const next = worldCommand(world, seat.owner!, seat.sequence, action);
+    applyWorldCommand(world, seat.owner!, seat.sequence, action);
     if (action.type === 'send') {
-      next.seats[slot].com!.raidIn = profile.raidSeconds * (0.75 + roll(agent.seed, 102) * 0.5);
+      agent.raidIn = profile.raidSeconds * (0.75 + roll(agent.seed, 102) * 0.5);
     }
-    Object.assign(world, next);
   }
   return changed;
 }

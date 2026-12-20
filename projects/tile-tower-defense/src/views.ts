@@ -6,8 +6,10 @@ import {
 import {
   neutralHealthScale,
   neutralWaveHealth,
+  waveBounty,
   scaledRecruitStats,
 } from '../shared/game/unit-balance';
+import { combatBalance } from '../shared/config/combat-balance';
 import { biomeDef, campaignBiome } from '../shared/config/biomes';
 import type { CampaignId } from '../shared/config/campaigns';
 import { damageMatrix, type AttackType, type DefenseType } from '../shared/config/damage';
@@ -285,7 +287,18 @@ export function recruitEffectDescription(kind: string) {
   );
   return `${icon(recruitEffectIcons[unit])} ${th(`recruitEffect.${unit}`, values)}`;
 }
-function catalogUnit(unit: Localized<UnitDef>, recruitWave = 1) {
+function frontierNote() {
+  const { entranceWard, bounty } = combatBalance;
+  return `<p class="comparison-note">${th('catalog.frontier', {
+    percent: Math.round(100 * entranceWard.reduction),
+    tiles: entranceWard.tiles,
+    wave: bounty.fullWaves + 1,
+  })}</p>`;
+}
+function catalogUnit(unit: Localized<UnitDef>, recruitWave = 1, expanding = false) {
+  const reward = expanding
+    ? `${unit.reward} → ${waveBounty(unit.reward, combatBalance.bounty.fullWaves)}`
+    : unit.reward;
   const stats = unit.recruitable
     ? scaledRecruitStats(unit.id, recruitWave)
     : { health: neutralWaveHealth(unit.id, 1), speed: unit.speed };
@@ -294,7 +307,7 @@ function catalogUnit(unit: Localized<UnitDef>, recruitWave = 1) {
       <p>${escapeHtml(unit.description)}</p>${unit.recruitable ? `<p>${recruitEffectDescription(unit.id)}</p>` : ''}<p>${combatTypes({ defenseType: unit.defenseType })}</p>
       <p>${stat('health', stats.health)} ${stat('speed', stats.speed)} ${stat('leak', unit.leak)}<br />
         <small>${unit.recruitable ? th('world.compareWave', { wave: recruitWave }) : th('catalog.beforeWaveScaling')}</small><br />
-        ${unit.recruitable ? `${icon('meat')}${th('catalog.recruitCost', { cost: unit.meatCost })}` : `${icon('gold')}${th('catalog.reward', { reward: unit.reward, damage: unit.leak })}`}
+        ${unit.recruitable ? `${icon('meat')}${th('catalog.recruitCost', { cost: unit.meatCost })}` : `${icon('gold')}${th('catalog.reward', { reward, damage: unit.leak })}`}
       </p>
     </article>
   `;
@@ -328,12 +341,17 @@ export function catalogMenu() {
     .join('');
 }
 
-export function catalogContent(section: CatalogSection, campaign?: CampaignId, recruitWave = 1) {
+export function catalogContent(
+  section: CatalogSection,
+  campaign?: CampaignId,
+  recruitWave = 1,
+  expanding = false,
+) {
   switch (section) {
     case 'towers':
       return `<div class="catalog-grid">${towers.map(catalogTower).join('')}</div>`;
     case 'enemies':
-      return `<div class="catalog-grid">${campaignEnemies.map((unit) => catalogUnit(unit)).join('')}</div>`;
+      return `${expanding ? frontierNote() : ''}<div class="catalog-grid">${campaignEnemies.map((unit) => catalogUnit(unit, 1, expanding)).join('')}</div>`;
     case 'damageTypes':
       return catalogDamageTypes();
     case 'recruits':
@@ -353,7 +371,7 @@ export function catalogContent(section: CatalogSection, campaign?: CampaignId, r
         .join('')}</div>`;
     }
     case 'waves':
-      return catalogWaves(campaign);
+      return catalogWaves(campaign, expanding);
   }
 }
 
@@ -385,10 +403,10 @@ function catalogDamageTypes() {
     </table>`;
 }
 
-function catalogWaves(campaign?: CampaignId) {
+function catalogWaves(campaign?: CampaignId, expanding = false) {
   const waves = wavesFor(campaign);
   return `
-    <div class="catalog-waves">${waves
+    ${expanding ? frontierNote() : ''}<div class="catalog-waves">${waves
       .map(
         (wave, index) => `
         <details class="catalog-wave">
@@ -410,7 +428,7 @@ function catalogWaves(campaign?: CampaignId) {
             <div class="catalog-wave-groups">${wave.groups
               .map((group) => {
                 const unit = unitDef(group.unit);
-                return `<div class="catalog-wave-unit">${avatar(unit)}<div><strong>${group.count} × ${escapeHtml(unit.name)}</strong><div class="catalog-wave-unit-stats">${stat('health', neutralWaveHealth(unit.id, wave.healthMultiplier, index))}${stat('leak', unit.leak)}${combatTypes({ defenseType: unit.defenseType })}</div></div></div>`;
+                return `<div class="catalog-wave-unit">${avatar(unit)}<div><strong>${group.count} × ${escapeHtml(unit.name)}</strong><div class="catalog-wave-unit-stats">${stat('health', neutralWaveHealth(unit.id, wave.healthMultiplier, index))}${stat('leak', unit.leak)}<span>${icon('gold')} ${expanding ? waveBounty(unit.reward, index) : unit.reward}</span>${combatTypes({ defenseType: unit.defenseType })}</div></div></div>`;
               })
               .join('')}</div>
           </div>

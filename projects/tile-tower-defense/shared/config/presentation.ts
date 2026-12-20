@@ -68,9 +68,9 @@ export const statisticsIcons = {
 
 /** Quiet sky colors and cloud density, independent of authoritative gameplay. */
 export const atmosphere = {
-  skyTop: '#86b7c5',
-  skyMiddle: '#b5d4d8',
-  skyBottom: '#e0e8dc',
+  skyTop: '#5699bc',
+  skyMiddle: '#add7df',
+  skyBottom: '#f5e1bf',
   cloudLight: '#f5f6e9',
   cloudShade: '#c5dadd',
   cloudCount: 18,
@@ -102,7 +102,7 @@ export const volcanoScenery = {
   },
   layers: [
     { x: 0.44, y: 0.52, width: 1.7, depth: -970, parallax: 0.035, zoomPower: 0.08, alpha: 0.65 },
-    { x: 0.72, y: 0.62, width: 0.95, depth: -950, parallax: 0.085, zoomPower: 0.16, alpha: 0.85 },
+    { x: 0.78, y: 0.62, width: 0.95, depth: -950, parallax: 0.085, zoomPower: 0.16, alpha: 0.85 },
     { x: 0.46, y: 0.91, width: 1.6, depth: -920, parallax: 0.14, zoomPower: 0.22, alpha: 0.8 },
   ],
 } as const;
@@ -132,7 +132,7 @@ export const highlandsScenery = {
   layers: [
     { x: 0.5, y: 0.5, width: 1.8, depth: -970, parallax: 0.03, zoomPower: 0.08, alpha: 0.65 },
     { x: 0.62, y: 0.7, width: 1.5, depth: -950, parallax: 0.075, zoomPower: 0.15, alpha: 0.8 },
-    { x: 0.38, y: 1.02, width: 1.6, depth: -920, parallax: 0.14, zoomPower: 0.22, alpha: 0.85 },
+    { x: 0.38, y: 0.81, width: 1.6, depth: -920, parallax: 0.14, zoomPower: 0.22, alpha: 0.85 },
   ],
 } as const;
 

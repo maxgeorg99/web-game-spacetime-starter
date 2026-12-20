@@ -82,10 +82,8 @@ export const volcanoWaves = [
     interval: 0.75,
     healthMultiplier: 1.7,
     groups: [
-      {
-        unit: 'snake',
-        count: 12,
-      },
+      { unit: 'snake', count: 6 },
+      { unit: 'slime', count: 6 },
       {
         unit: 'spider',
         count: 10,
@@ -118,16 +116,14 @@ export const volcanoWaves = [
   {
     id: 'volcano-charred-banner',
     interval: 0.8,
-    healthMultiplier: 1.9,
+    healthMultiplier: 2.06,
     groups: [
       {
         unit: 'goblin_lancer',
         count: 12,
       },
-      {
-        unit: 'skull',
-        count: 10,
-      },
+      { unit: 'skull', count: 6 },
+      { unit: 'mimic', count: 4 },
       {
         unit: 'pyromancer',
         count: 6,
@@ -137,7 +133,7 @@ export const volcanoWaves = [
   {
     id: 'volcano-smoke-runners',
     interval: 0.45,
-    healthMultiplier: 2,
+    healthMultiplier: 2.32,
     groups: [
       {
         unit: 'thief',
@@ -156,7 +152,7 @@ export const volcanoWaves = [
   {
     id: 'volcano-basalt-guard',
     interval: 0.85,
-    healthMultiplier: 2,
+    healthMultiplier: 2.48,
     groups: [
       {
         unit: 'turtle',
@@ -175,7 +171,7 @@ export const volcanoWaves = [
   {
     id: 'volcano-furnace-mouth',
     interval: 0.95,
-    healthMultiplier: 2.1,
+    healthMultiplier: 2.74,
     groups: [
       {
         unit: 'minotaur',
@@ -194,7 +190,7 @@ export const volcanoWaves = [
   {
     id: 'volcano-pyre-procession',
     interval: 0.5,
-    healthMultiplier: 2.2,
+    healthMultiplier: 3,
     groups: [
       {
         unit: 'skeleton_mage',
@@ -213,7 +209,7 @@ export const volcanoWaves = [
   {
     id: 'volcano-iron-and-ash',
     interval: 0.8,
-    healthMultiplier: 2.3,
+    healthMultiplier: 3.26,
     groups: [
       {
         unit: 'dwarf',
@@ -228,7 +224,7 @@ export const volcanoWaves = [
   {
     id: 'volcano-hellhound-run',
     interval: 0.65,
-    healthMultiplier: 2.4,
+    healthMultiplier: 3.52,
     groups: [
       {
         unit: 'werewolf',
@@ -247,22 +243,20 @@ export const volcanoWaves = [
   {
     id: 'volcano-mountain-heart',
     interval: 1.25,
-    healthMultiplier: 2.4,
+    healthMultiplier: 3.68,
     groups: [
       {
         unit: 'ogre',
         count: 6,
       },
-      {
-        unit: 'stone_golem',
-        count: 6,
-      },
+      { unit: 'stone_golem', count: 3 },
+      { unit: 'stone_elemental', count: 3 },
     ],
   },
   {
     id: 'volcano-obsidian-wings',
     interval: 0.8,
-    healthMultiplier: 2.5,
+    healthMultiplier: 3.94,
     groups: [
       {
         unit: 'gargoyle',
@@ -277,7 +271,7 @@ export const volcanoWaves = [
   {
     id: 'volcano-infernal-gate',
     interval: 0.9,
-    healthMultiplier: 2.6,
+    healthMultiplier: 4.2,
     groups: [
       {
         unit: 'demon',
@@ -292,7 +286,7 @@ export const volcanoWaves = [
   {
     id: 'volcano-dragon-crater',
     interval: 0.75,
-    healthMultiplier: 2.7,
+    healthMultiplier: 4.46,
     groups: [
       {
         unit: 'gargoyle',
@@ -315,7 +309,7 @@ export const volcanoWaves = [
   {
     id: 'volcano-eruption',
     interval: 0.65,
-    healthMultiplier: 2.8,
+    healthMultiplier: 4.72,
     groups: [
       {
         unit: 'pyromancer',
@@ -338,7 +332,7 @@ export const volcanoWaves = [
   {
     id: 'volcano-volcanic-crown',
     interval: 0.7,
-    healthMultiplier: 3,
+    healthMultiplier: 5.08,
     groups: [
       {
         unit: 'gargoyle',

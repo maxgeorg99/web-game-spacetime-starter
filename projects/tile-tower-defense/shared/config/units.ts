@@ -12,13 +12,66 @@ const enemyVariants = [
   { id: 'torch_goblin', template: 'gnoll' },
 ] as const satisfies readonly { id: string; template: NeutralTemplate['id'] }[];
 
-export const newEnemies = enemyVariants.map(({ id, template }) => ({
+const variants = enemyVariants.map(({ id, template }) => ({
   ...bevyUnits.find((unit): unit is NeutralTemplate => unit.id === template)!,
   id,
   avatar: `avatars/${id}`,
   art: `units/${id}`,
   meatCost: 0,
 }));
+
+// Neutral-only newcomers occupy existing wave slots. No expedition or ability fields.
+export const newEnemies = [
+  ...variants,
+  {
+    id: 'slime',
+    avatar: 'avatars/slime',
+    art: 'units/slime',
+    attackType: 'magic',
+    defenseType: 'mystical',
+    health: 26,
+    speed: 1.04,
+    reward: 7,
+    leak: 1,
+    damage: 0,
+    range: 0,
+    cooldown: 1,
+    meatCost: 0,
+    recruitable: false,
+  },
+  {
+    id: 'mimic',
+    avatar: 'avatars/mimic',
+    art: 'units/mimic',
+    attackType: 'blunt',
+    defenseType: 'armor',
+    health: 60,
+    speed: 0.8,
+    reward: 16,
+    leak: 2,
+    damage: 0,
+    range: 0,
+    cooldown: 1,
+    meatCost: 0,
+    recruitable: false,
+  },
+  {
+    id: 'stone_elemental',
+    avatar: 'avatars/stone_elemental',
+    art: 'units/stone_elemental',
+    attackType: 'blunt',
+    defenseType: 'armor',
+    health: 360,
+    speed: 0.56,
+    reward: 25,
+    leak: 3,
+    damage: 0,
+    range: 0,
+    cooldown: 1,
+    meatCost: 0,
+    recruitable: false,
+  },
+] as const satisfies readonly UnitDef[];
 
 // Legacy IDs remain readable for existing snapshots and the initial neutral waves.
 const legacyUnits = [

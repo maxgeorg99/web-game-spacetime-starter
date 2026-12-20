@@ -9,6 +9,7 @@
   "session.notReady": "This world is not ready yet.",
   "session.checkingSlots": "Checking available islands…",
   "session.preparingWorld": "Preparing world…",
+  "session.checkLocalWorker": "Still queued. Check the local provisioner.",
   "common.retry": "Retry",
   "common.preparing": "Preparing…",
   "session.resume": "Resume",
@@ -364,7 +365,7 @@
   "tutorial.title.buildCard": "Choose your first tower",
   "tutorial.hint.buildCard": "Open {{actions}} if needed. In {{build}}, choose an affordable tower such as {{watchtower}}. You can build during a wave.",
   "tutorial.title.buildPlace": "Place your tower",
-  "tutorial.hint.buildPlace": "Tap an empty meadow beside a bend so your tower can cover more of the road.",
+  "tutorial.hint.buildPlace": "Tap an empty meadow beside a bend. Enemies take less damage on the blue tiles near the entrance.",
   "tutorial.title.upgradeSelect": "Upgrade your defense",
   "tutorial.hint.upgradeSelect": "Tap one of your towers to see its upgrade branches.",
   "tutorial.title.upgradeBuy": "Buy a skill rank",
@@ -380,5 +381,6 @@
   "tutorial.title.complete": "Tutorial complete",
   "tutorial.hint.complete": "You’ve expanded your island, built and upgraded a tower, cleared a wave, and launched a raid. The last keep standing wins.",
   "tutorial.title.ended": "Match over",
-  "tutorial.hint.ended": "Create another world from Sessions to try the remaining goals."
+  "tutorial.hint.ended": "Create another world from Sessions to try the remaining goals.",
+  "catalog.frontier": "Enemies take {{percent}}% less damage at the entrance. The shield fades over {{tiles}} blue tiles. The second gold value applies from wave {{wave}}."
 }

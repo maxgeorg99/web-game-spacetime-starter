@@ -1,5 +1,5 @@
 {
-  "version": "0.73.0",
+  "version": "0.74.0",
   "balance": {
     "Towers": {
       "watchtower": {
@@ -23,7 +23,7 @@
           "Damage": 24,
           "Range (tiles)": 2.9,
           "Attack interval (s)": 1.8,
-          "Splash radius (tiles)": 0.85,
+          "Splash radius (tiles)": 0.65,
           "Attack type": "Blunt",
           "Projectile speed": 4
         }
@@ -35,7 +35,7 @@
           "Cost (gold)": 120,
           "Damage": 16,
           "Range (tiles)": 2.8,
-          "Attack interval (s)": 1.1,
+          "Attack interval (s)": 0.9,
           "Splash radius (tiles)": 0,
           "Attack type": "Magic",
           "Projectile speed": 6
@@ -48,7 +48,7 @@
           "Cost (gold)": 150,
           "Damage": 25,
           "Range (tiles)": 2.34375,
-          "Attack interval (s)": 1.5,
+          "Attack interval (s)": 1.1,
           "Splash radius (tiles)": 0,
           "Attack type": "Divine",
           "Projectile speed": 4.6875
@@ -839,6 +839,57 @@
           "Defense type": "Armor"
         }
       },
+      "slime": {
+        "label": "Slime",
+        "avatar": "avatars/slime",
+        "stats": {
+          "Health": 26,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 1.04,
+          "Recruitable": "No",
+          "Cost (meat)": 0,
+          "Bounty (gold)": 7,
+          "Keep damage": 1,
+          "Attack type": "Magic",
+          "Defense type": "Mystical"
+        }
+      },
+      "mimic": {
+        "label": "Mimic",
+        "avatar": "avatars/mimic",
+        "stats": {
+          "Health": 60,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.8,
+          "Recruitable": "No",
+          "Cost (meat)": 0,
+          "Bounty (gold)": 16,
+          "Keep damage": 2,
+          "Attack type": "Blunt",
+          "Defense type": "Armor"
+        }
+      },
+      "stone_elemental": {
+        "label": "Stone Elemental",
+        "avatar": "avatars/stone_elemental",
+        "stats": {
+          "Health": 360,
+          "Damage": 0,
+          "Range (tiles)": 0,
+          "Attack interval (s)": 1,
+          "Move speed": 0.56,
+          "Recruitable": "No",
+          "Cost (meat)": 0,
+          "Bounty (gold)": 25,
+          "Keep damage": 3,
+          "Attack type": "Blunt",
+          "Defense type": "Armor"
+        }
+      },
       "squire": {
         "label": "Squire",
         "avatar": "avatars/squire",
@@ -991,7 +1042,7 @@
           "Branch": "Ranger",
           "Tier": 1,
           "Max rank": 3,
-          "Cost (gold)": 20,
+          "Cost (gold)": 15,
           "Stat": "Range",
           "Bonus per rank (%)": 12
         }
@@ -1008,7 +1059,7 @@
           "Branch": "Ranger",
           "Tier": 2,
           "Max rank": 2,
-          "Cost (gold)": 40,
+          "Cost (gold)": 30,
           "Stat": "Damage",
           "Damage bonus per rank": "+20%",
           "Prerequisite": "Longbow rank 3"
@@ -1026,7 +1077,7 @@
           "Branch": "Executioner",
           "Tier": 1,
           "Max rank": 3,
-          "Cost (gold)": 25,
+          "Cost (gold)": 20,
           "Stat": "Damage",
           "Damage bonus per rank": "+20%"
         }
@@ -1043,7 +1094,7 @@
           "Branch": "Executioner",
           "Tier": 2,
           "Max rank": 2,
-          "Cost (gold)": 55,
+          "Cost (gold)": 35,
           "Stat": "Damage",
           "Damage bonus per rank": "+35%",
           "Prerequisite": "Barbed arrows rank 3"
@@ -1406,7 +1457,7 @@
       },
       "holy/radiance": {
         "label": "Radiance",
-        "icon": "icons/skill-31",
+        "icon": "icons/holy-radiance",
         "tower": {
           "id": "holy",
           "label": "Holy Tower",
@@ -1423,7 +1474,7 @@
       },
       "holy/sunfire": {
         "label": "Sunfire",
-        "icon": "icons/skill-105",
+        "icon": "icons/holy-sunfire",
         "tower": {
           "id": "holy",
           "label": "Holy Tower",
@@ -1441,7 +1492,7 @@
       },
       "holy/judgment": {
         "label": "Judgment",
-        "icon": "icons/skill-90",
+        "icon": "icons/holy-judgment",
         "tower": {
           "id": "holy",
           "label": "Holy Tower",
@@ -1460,7 +1511,7 @@
       },
       "holy/reach": {
         "label": "Reach",
-        "icon": "icons/skill-75",
+        "icon": "icons/holy-reach",
         "tower": {
           "id": "holy",
           "label": "Holy Tower",
@@ -1477,7 +1528,7 @@
       },
       "holy/consecration": {
         "label": "Consecration",
-        "icon": "icons/skill-70",
+        "icon": "icons/holy-consecration",
         "tower": {
           "id": "holy",
           "label": "Holy Tower",
@@ -1495,7 +1546,7 @@
       },
       "holy/hallowed-ground": {
         "label": "Hallowed Ground",
-        "icon": "icons/skill-65",
+        "icon": "icons/holy-hallowed-ground",
         "tower": {
           "id": "holy",
           "label": "Holy Tower",
@@ -1514,7 +1565,7 @@
       },
       "holy/zeal": {
         "label": "Zeal",
-        "icon": "icons/skill-48",
+        "icon": "icons/holy-zeal",
         "tower": {
           "id": "holy",
           "label": "Holy Tower",
@@ -1531,7 +1582,7 @@
       },
       "holy/devotion": {
         "label": "Devotion",
-        "icon": "icons/skill-110",
+        "icon": "icons/holy-devotion",
         "tower": {
           "id": "holy",
           "label": "Holy Tower",
@@ -1549,7 +1600,7 @@
       },
       "holy/dawn-chorus": {
         "label": "Dawn Chorus",
-        "icon": "icons/skill-115",
+        "icon": "icons/holy-dawn-chorus",
         "tower": {
           "id": "holy",
           "label": "Holy Tower",
@@ -1619,7 +1670,7 @@
           "Wave": 6,
           "Spawn interval (s)": 0.75,
           "Wave health multiplier": 1.7,
-          "Enemies": "12 × Snake, 6 × Spider, 4 × Bee, 4 × Gnoll, 4 × Torch Goblin"
+          "Enemies": "6 × Snake, 6 × Slime, 6 × Spider, 4 × Bee, 4 × Gnoll, 4 × Torch Goblin"
         }
       },
       "sky-v1/rising-tide": {
@@ -1636,8 +1687,8 @@
         "stats": {
           "Wave": 8,
           "Spawn interval (s)": 0.8,
-          "Wave health multiplier": 1.9,
-          "Enemies": "12 × Goblin Lancer, 10 × Skull, 6 × Shaman"
+          "Wave health multiplier": 2.06,
+          "Enemies": "12 × Goblin Lancer, 6 × Skull, 4 × Mimic, 6 × Shaman"
         }
       },
       "sky-v1/wildwood-dash": {
@@ -1645,7 +1696,7 @@
         "stats": {
           "Wave": 9,
           "Spawn interval (s)": 0.45,
-          "Wave health multiplier": 2,
+          "Wave health multiplier": 2.32,
           "Enemies": "8 × Gnome, 4 × Slingshot Gnome, 12 × Thief, 12 × Satyr Archer"
         }
       },
@@ -1654,7 +1705,7 @@
         "stats": {
           "Wave": 10,
           "Spawn interval (s)": 0.85,
-          "Wave health multiplier": 2,
+          "Wave health multiplier": 2.48,
           "Enemies": "8 × Turtle, 10 × Lizard, 10 × Lizardman"
         }
       },
@@ -1663,7 +1714,7 @@
         "stats": {
           "Wave": 11,
           "Spawn interval (s)": 0.95,
-          "Wave health multiplier": 2.1,
+          "Wave health multiplier": 2.74,
           "Enemies": "10 × Panda, 8 × Bear, 6 × Minotaur"
         }
       },
@@ -1672,7 +1723,7 @@
         "stats": {
           "Wave": 12,
           "Spawn interval (s)": 0.5,
-          "Wave health multiplier": 2.2,
+          "Wave health multiplier": 3,
           "Enemies": "14 × Skeleton Mage, 12 × Pyromancer, 10 × Mage"
         }
       },
@@ -1681,7 +1732,7 @@
         "stats": {
           "Wave": 13,
           "Spawn interval (s)": 0.8,
-          "Wave health multiplier": 2.3,
+          "Wave health multiplier": 3.26,
           "Enemies": "14 × Dwarf, 12 × Knight"
         }
       },
@@ -1690,7 +1741,7 @@
         "stats": {
           "Wave": 14,
           "Spawn interval (s)": 0.65,
-          "Wave health multiplier": 2.4,
+          "Wave health multiplier": 3.52,
           "Enemies": "12 × Werewolf, 10 × Gryphon, 10 × Centaur"
         }
       },
@@ -1699,8 +1750,8 @@
         "stats": {
           "Wave": 15,
           "Spawn interval (s)": 1.25,
-          "Wave health multiplier": 2.4,
-          "Enemies": "6 × Ogre, 6 × Stone Golem"
+          "Wave health multiplier": 3.68,
+          "Enemies": "6 × Ogre, 3 × Stone Golem, 3 × Stone Elemental"
         }
       },
       "sky-v1/hollow-cavalcade": {
@@ -1708,7 +1759,7 @@
         "stats": {
           "Wave": 16,
           "Spawn interval (s)": 0.8,
-          "Wave health multiplier": 2.5,
+          "Wave health multiplier": 3.94,
           "Enemies": "6 × Gargoyle, 4 × Bat, 12 × Headless Horseman"
         }
       },
@@ -1717,7 +1768,7 @@
         "stats": {
           "Wave": 17,
           "Spawn interval (s)": 0.9,
-          "Wave health multiplier": 2.6,
+          "Wave health multiplier": 4.2,
           "Enemies": "12 × Demon, 10 × Cerberus"
         }
       },
@@ -1726,7 +1777,7 @@
         "stats": {
           "Wave": 18,
           "Spawn interval (s)": 0.75,
-          "Wave health multiplier": 2.7,
+          "Wave health multiplier": 4.46,
           "Enemies": "12 × Gryphon, 14 × Dragon, 6 × Pyromancer, 4 × Imp"
         }
       },
@@ -1735,7 +1786,7 @@
         "stats": {
           "Wave": 19,
           "Spawn interval (s)": 0.65,
-          "Wave health multiplier": 2.8,
+          "Wave health multiplier": 4.72,
           "Enemies": "14 × Werewolf, 6 × Stone Golem, 12 × Demon, 8 × Headless Horseman"
         }
       },
@@ -1744,7 +1795,7 @@
         "stats": {
           "Wave": 20,
           "Spawn interval (s)": 0.7,
-          "Wave health multiplier": 3,
+          "Wave health multiplier": 5.08,
           "Enemies": "12 × Knight, 12 × Cerberus, 14 × Dragon, 8 × Ogre"
         }
       },
@@ -1799,7 +1850,7 @@
           "Wave": 6,
           "Spawn interval (s)": 0.75,
           "Wave health multiplier": 1.7,
-          "Enemies": "12 × Snake, 10 × Spider, 4 × Gnoll, 4 × Torch Goblin"
+          "Enemies": "6 × Snake, 6 × Slime, 10 × Spider, 4 × Gnoll, 4 × Torch Goblin"
         }
       },
       "volcano-v1/volcano-spark-storm": {
@@ -1816,8 +1867,8 @@
         "stats": {
           "Wave": 8,
           "Spawn interval (s)": 0.8,
-          "Wave health multiplier": 1.9,
-          "Enemies": "12 × Goblin Lancer, 10 × Skull, 6 × Pyromancer"
+          "Wave health multiplier": 2.06,
+          "Enemies": "12 × Goblin Lancer, 6 × Skull, 4 × Mimic, 6 × Pyromancer"
         }
       },
       "volcano-v1/volcano-smoke-runners": {
@@ -1825,7 +1876,7 @@
         "stats": {
           "Wave": 9,
           "Spawn interval (s)": 0.45,
-          "Wave health multiplier": 2,
+          "Wave health multiplier": 2.32,
           "Enemies": "12 × Thief, 12 × Gnoll, 12 × Pyromancer"
         }
       },
@@ -1834,7 +1885,7 @@
         "stats": {
           "Wave": 10,
           "Spawn interval (s)": 0.85,
-          "Wave health multiplier": 2,
+          "Wave health multiplier": 2.48,
           "Enemies": "8 × Turtle, 10 × Lizard, 10 × Lizardman"
         }
       },
@@ -1843,7 +1894,7 @@
         "stats": {
           "Wave": 11,
           "Spawn interval (s)": 0.95,
-          "Wave health multiplier": 2.1,
+          "Wave health multiplier": 2.74,
           "Enemies": "10 × Minotaur, 6 × Cerberus, 4 × Demon"
         }
       },
@@ -1852,7 +1903,7 @@
         "stats": {
           "Wave": 12,
           "Spawn interval (s)": 0.5,
-          "Wave health multiplier": 2.2,
+          "Wave health multiplier": 3,
           "Enemies": "14 × Skeleton Mage, 12 × Pyromancer, 10 × Mage"
         }
       },
@@ -1861,7 +1912,7 @@
         "stats": {
           "Wave": 13,
           "Spawn interval (s)": 0.8,
-          "Wave health multiplier": 2.3,
+          "Wave health multiplier": 3.26,
           "Enemies": "14 × Dwarf, 10 × Gargoyle"
         }
       },
@@ -1870,7 +1921,7 @@
         "stats": {
           "Wave": 14,
           "Spawn interval (s)": 0.65,
-          "Wave health multiplier": 2.4,
+          "Wave health multiplier": 3.52,
           "Enemies": "12 × Werewolf, 8 × Cerberus, 10 × Pyromancer"
         }
       },
@@ -1879,8 +1930,8 @@
         "stats": {
           "Wave": 15,
           "Spawn interval (s)": 1.25,
-          "Wave health multiplier": 2.4,
-          "Enemies": "6 × Ogre, 6 × Stone Golem"
+          "Wave health multiplier": 3.68,
+          "Enemies": "6 × Ogre, 3 × Stone Golem, 3 × Stone Elemental"
         }
       },
       "volcano-v1/volcano-obsidian-wings": {
@@ -1888,7 +1939,7 @@
         "stats": {
           "Wave": 16,
           "Spawn interval (s)": 0.8,
-          "Wave health multiplier": 2.5,
+          "Wave health multiplier": 3.94,
           "Enemies": "10 × Gargoyle, 10 × Dragon"
         }
       },
@@ -1897,7 +1948,7 @@
         "stats": {
           "Wave": 17,
           "Spawn interval (s)": 0.9,
-          "Wave health multiplier": 2.6,
+          "Wave health multiplier": 4.2,
           "Enemies": "12 × Demon, 10 × Cerberus"
         }
       },
@@ -1906,7 +1957,7 @@
         "stats": {
           "Wave": 18,
           "Spawn interval (s)": 0.75,
-          "Wave health multiplier": 2.7,
+          "Wave health multiplier": 4.46,
           "Enemies": "10 × Gargoyle, 14 × Dragon, 6 × Pyromancer, 4 × Imp"
         }
       },
@@ -1915,7 +1966,7 @@
         "stats": {
           "Wave": 19,
           "Spawn interval (s)": 0.65,
-          "Wave health multiplier": 2.8,
+          "Wave health multiplier": 4.72,
           "Enemies": "14 × Pyromancer, 6 × Stone Golem, 12 × Demon, 8 × Cerberus"
         }
       },
@@ -1924,7 +1975,7 @@
         "stats": {
           "Wave": 20,
           "Spawn interval (s)": 0.7,
-          "Wave health multiplier": 3,
+          "Wave health multiplier": 5.08,
           "Enemies": "12 × Gargoyle, 12 × Cerberus, 14 × Dragon, 8 × Ogre"
         }
       },
@@ -1979,7 +2030,7 @@
           "Wave": 6,
           "Spawn interval (s)": 0.65,
           "Wave health multiplier": 1.7,
-          "Enemies": "14 × Snake, 8 × Paddle Fish, 4 × Boom Fish, 8 × Lizard"
+          "Enemies": "8 × Snake, 6 × Slime, 8 × Paddle Fish, 4 × Boom Fish, 8 × Lizard"
         }
       },
       "ocean-v1/ocean-harpoon-current": {
@@ -1996,8 +2047,8 @@
         "stats": {
           "Wave": 8,
           "Spawn interval (s)": 0.85,
-          "Wave health multiplier": 1.9,
-          "Enemies": "12 × Lizardman, 6 × Turtle, 6 × Shaman"
+          "Wave health multiplier": 2.11,
+          "Enemies": "8 × Lizardman, 4 × Mimic, 6 × Turtle, 6 × Shaman"
         }
       },
       "ocean-v1/ocean-riptide": {
@@ -2005,7 +2056,7 @@
         "stats": {
           "Wave": 9,
           "Spawn interval (s)": 0.4,
-          "Wave health multiplier": 2,
+          "Wave health multiplier": 2.42,
           "Enemies": "16 × Snake, 16 × Paddle Fish, 12 × Harpoon Fish"
         }
       },
@@ -2014,7 +2065,7 @@
         "stats": {
           "Wave": 10,
           "Spawn interval (s)": 0.9,
-          "Wave health multiplier": 2,
+          "Wave health multiplier": 2.63,
           "Enemies": "12 × Turtle, 10 × Lizard, 10 × Lizardman"
         }
       },
@@ -2023,8 +2074,8 @@
         "stats": {
           "Wave": 11,
           "Spawn interval (s)": 1,
-          "Wave health multiplier": 2.1,
-          "Enemies": "12 × Turtle, 3 × Stone Golem, 10 × Harpoon Fish"
+          "Wave health multiplier": 2.94,
+          "Enemies": "12 × Turtle, 1 × Stone Golem, 2 × Stone Elemental, 10 × Harpoon Fish"
         }
       },
       "ocean-v1/ocean-abyssal-rites": {
@@ -2032,7 +2083,7 @@
         "stats": {
           "Wave": 12,
           "Spawn interval (s)": 0.55,
-          "Wave health multiplier": 2.2,
+          "Wave health multiplier": 3.25,
           "Enemies": "14 × Shaman, 10 × Mage, 12 × Lizardman"
         }
       },
@@ -2041,7 +2092,7 @@
         "stats": {
           "Wave": 13,
           "Spawn interval (s)": 0.95,
-          "Wave health multiplier": 2.3,
+          "Wave health multiplier": 3.56,
           "Enemies": "14 × Turtle, 4 × Stone Golem, 10 × Lizardman"
         }
       },
@@ -2050,7 +2101,7 @@
         "stats": {
           "Wave": 14,
           "Spawn interval (s)": 0.5,
-          "Wave health multiplier": 2.4,
+          "Wave health multiplier": 3.87,
           "Enemies": "18 × Snake, 18 × Harpoon Fish, 8 × Turtle"
         }
       },
@@ -2059,7 +2110,7 @@
         "stats": {
           "Wave": 15,
           "Spawn interval (s)": 1.25,
-          "Wave health multiplier": 2.4,
+          "Wave health multiplier": 4.08,
           "Enemies": "8 × Stone Golem, 12 × Turtle"
         }
       },
@@ -2068,7 +2119,7 @@
         "stats": {
           "Wave": 16,
           "Spawn interval (s)": 0.7,
-          "Wave health multiplier": 2.5,
+          "Wave health multiplier": 4.39,
           "Enemies": "18 × Lizardman, 12 × Turtle, 10 × Mage"
         }
       },
@@ -2077,7 +2128,7 @@
         "stats": {
           "Wave": 17,
           "Spawn interval (s)": 0.6,
-          "Wave health multiplier": 2.6,
+          "Wave health multiplier": 4.7,
           "Enemies": "20 × Harpoon Fish, 12 × Shaman, 5 × Stone Golem"
         }
       },
@@ -2086,7 +2137,7 @@
         "stats": {
           "Wave": 18,
           "Spawn interval (s)": 0.85,
-          "Wave health multiplier": 2.7,
+          "Wave health multiplier": 5.01,
           "Enemies": "20 × Turtle, 8 × Stone Golem, 12 × Harpoon Fish"
         }
       },
@@ -2095,7 +2146,7 @@
         "stats": {
           "Wave": 19,
           "Spawn interval (s)": 0.45,
-          "Wave health multiplier": 2.8,
+          "Wave health multiplier": 5.32,
           "Enemies": "20 × Snake, 20 × Harpoon Fish, 14 × Turtle, 10 × Mage"
         }
       },
@@ -2104,7 +2155,7 @@
         "stats": {
           "Wave": 20,
           "Spawn interval (s)": 0.75,
-          "Wave health multiplier": 3,
+          "Wave health multiplier": 5.73,
           "Enemies": "20 × Harpoon Fish, 24 × Turtle, 10 × Stone Golem, 12 × Lizardman"
         }
       },
@@ -2159,7 +2210,7 @@
           "Wave": 6,
           "Spawn interval (s)": 0.65,
           "Wave health multiplier": 1.65,
-          "Enemies": "14 × Gnoll, 8 × Satyr Archer"
+          "Enemies": "14 × Gnoll, 4 × Satyr Archer, 4 × Slime"
         }
       },
       "highlands-v1/highlands-iron-column": {
@@ -2176,7 +2227,7 @@
         "stats": {
           "Wave": 8,
           "Spawn interval (s)": 1.1,
-          "Wave health multiplier": 1.8,
+          "Wave health multiplier": 1.98,
           "Enemies": "8 × Bear, 8 × Dwarf"
         }
       },
@@ -2185,8 +2236,8 @@
         "stats": {
           "Wave": 9,
           "Spawn interval (s)": 0.6,
-          "Wave health multiplier": 1.9,
-          "Enemies": "10 × Centaur, 12 × Satyr Archer, 10 × Gnoll"
+          "Wave health multiplier": 2.26,
+          "Enemies": "10 × Centaur, 12 × Satyr Archer, 6 × Gnoll, 4 × Mimic"
         }
       },
       "highlands-v1/highlands-granite-gate": {
@@ -2194,7 +2245,7 @@
         "stats": {
           "Wave": 10,
           "Spawn interval (s)": 1,
-          "Wave health multiplier": 2,
+          "Wave health multiplier": 2.54,
           "Enemies": "12 × Dwarf, 4 × Ogre, 6 × Bear"
         }
       },
@@ -2203,7 +2254,7 @@
         "stats": {
           "Wave": 11,
           "Spawn interval (s)": 1,
-          "Wave health multiplier": 2.1,
+          "Wave health multiplier": 2.82,
           "Enemies": "6 × Minotaur, 8 × Bear, 10 × Satyr Archer"
         }
       },
@@ -2212,7 +2263,7 @@
         "stats": {
           "Wave": 12,
           "Spawn interval (s)": 0.7,
-          "Wave health multiplier": 2.2,
+          "Wave health multiplier": 3.1,
           "Enemies": "6 × Gryphon, 14 × Dwarf, 8 × Centaur"
         }
       },
@@ -2221,8 +2272,8 @@
         "stats": {
           "Wave": 13,
           "Spawn interval (s)": 1.1,
-          "Wave health multiplier": 2.3,
-          "Enemies": "4 × Stone Golem, 16 × Dwarf, 8 × Bear"
+          "Wave health multiplier": 3.38,
+          "Enemies": "2 × Stone Golem, 2 × Stone Elemental, 16 × Dwarf, 8 × Bear"
         }
       },
       "highlands-v1/highlands-ravine-rush": {
@@ -2230,7 +2281,7 @@
         "stats": {
           "Wave": 14,
           "Spawn interval (s)": 0.55,
-          "Wave health multiplier": 2.4,
+          "Wave health multiplier": 3.66,
           "Enemies": "18 × Gnoll, 14 × Centaur, 6 × Minotaur"
         }
       },
@@ -2239,7 +2290,7 @@
         "stats": {
           "Wave": 15,
           "Spawn interval (s)": 1.2,
-          "Wave health multiplier": 2.4,
+          "Wave health multiplier": 3.84,
           "Enemies": "10 × Ogre, 5 × Stone Golem, 12 × Dwarf"
         }
       },
@@ -2248,7 +2299,7 @@
         "stats": {
           "Wave": 16,
           "Spawn interval (s)": 0.8,
-          "Wave health multiplier": 2.5,
+          "Wave health multiplier": 4.12,
           "Enemies": "22 × Dwarf, 10 × Bear, 6 × Gryphon"
         }
       },
@@ -2257,7 +2308,7 @@
         "stats": {
           "Wave": 17,
           "Spawn interval (s)": 0.65,
-          "Wave health multiplier": 2.6,
+          "Wave health multiplier": 4.4,
           "Enemies": "10 × Gryphon, 18 × Satyr Archer, 8 × Minotaur"
         }
       },
@@ -2266,7 +2317,7 @@
         "stats": {
           "Wave": 18,
           "Spawn interval (s)": 1.1,
-          "Wave health multiplier": 2.7,
+          "Wave health multiplier": 4.68,
           "Enemies": "8 × Stone Golem, 10 × Ogre, 16 × Dwarf"
         }
       },
@@ -2275,7 +2326,7 @@
         "stats": {
           "Wave": 19,
           "Spawn interval (s)": 0.55,
-          "Wave health multiplier": 2.8,
+          "Wave health multiplier": 4.96,
           "Enemies": "18 × Centaur, 14 × Bear, 10 × Gryphon, 8 × Minotaur"
         }
       },
@@ -2284,7 +2335,7 @@
         "stats": {
           "Wave": 20,
           "Spawn interval (s)": 0.95,
-          "Wave health multiplier": 3,
+          "Wave health multiplier": 5.34,
           "Enemies": "24 × Dwarf, 10 × Stone Golem, 12 × Ogre, 8 × Gryphon"
         }
       }
@@ -2319,9 +2370,9 @@
           "Base health multiplier": 1.25,
           "Health growth per wave": 0.25,
           "Quadratic health growth": 0.025,
-          "Base speed multiplier": 1.15,
-          "Speed growth per wave": 0.025,
-          "Maximum speed bonus": 0.75
+          "Base speed multiplier": 1,
+          "Speed growth per wave": 0.02,
+          "Maximum speed bonus": 0.6
         }
       }
     },

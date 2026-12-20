@@ -24,7 +24,7 @@ export const towers = [
     damage: 24,
     range: 2.9,
     cooldown: 1.8,
-    splash: 0.85,
+    splash: 0.65,
   },
   {
     id: 'sentinel',
@@ -35,7 +35,7 @@ export const towers = [
     cost: 120,
     damage: 16,
     range: 2.8,
-    cooldown: 1.1,
+    cooldown: 0.9,
     splash: 0,
   },
   {
@@ -47,7 +47,7 @@ export const towers = [
     cost: 150,
     damage: 25,
     range: 150 / 64,
-    cooldown: 1.5,
+    cooldown: 1.1,
     splash: 0,
   },
 ] as const satisfies readonly TowerDef[];

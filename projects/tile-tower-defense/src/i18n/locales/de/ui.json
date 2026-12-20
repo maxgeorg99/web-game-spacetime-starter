@@ -9,6 +9,7 @@
   "session.notReady": "Diese Welt ist noch nicht bereit.",
   "session.checkingSlots": "Freie Inseln werden gesucht…",
   "session.preparingWorld": "Welt wird vorbereitet…",
+  "session.checkLocalWorker": "Wartet noch. Lokalen Provisioner prüfen.",
   "common.retry": "Erneut versuchen",
   "common.preparing": "Wird vorbereitet…",
   "session.resume": "Fortsetzen",
@@ -364,7 +365,7 @@
   "tutorial.title.buildCard": "Deinen ersten Turm auswählen",
   "tutorial.hint.buildCard": "Öffne bei Bedarf „{{actions}}“. Wähle unter „{{build}}“ einen Turm, den du dir leisten kannst, etwa den {{watchtower}}. Du kannst auch während einer Welle bauen.",
   "tutorial.title.buildPlace": "Deinen Turm platzieren",
-  "tutorial.hint.buildPlace": "Tippe auf eine freie Wiese an einer Kurve, damit dein Turm einen größeren Teil der Straße abdeckt.",
+  "tutorial.hint.buildPlace": "Tippe auf eine freie Wiese an einer Kurve. Auf den blauen Feldern am Eingang erleiden Gegner weniger Schaden.",
   "tutorial.title.upgradeSelect": "Deine Verteidigung verbessern",
   "tutorial.hint.upgradeSelect": "Tippe auf einen deiner Türme, um seine Verbesserungszweige anzusehen.",
   "tutorial.title.upgradeBuy": "Eine Fähigkeitsstufe kaufen",
@@ -380,5 +381,6 @@
   "tutorial.title.complete": "Tutorial abgeschlossen",
   "tutorial.hint.complete": "Du hast deine Insel erweitert, einen Turm gebaut und verbessert, eine Welle überstanden und einen Angriff gestartet. Die letzte verbliebene Festung gewinnt.",
   "tutorial.title.ended": "Spiel beendet",
-  "tutorial.hint.ended": "Erstelle im Sitzungsmenü eine weitere Welt, um die übrigen Ziele zu üben."
+  "tutorial.hint.ended": "Erstelle im Sitzungsmenü eine weitere Welt, um die übrigen Ziele zu üben.",
+  "catalog.frontier": "Am Eingang erleiden Gegner {{percent}} % weniger Schaden. Der Schutz lässt über {{tiles}} blaue Felder nach. Ab Welle {{wave}} gilt der zweite Goldwert."
 }

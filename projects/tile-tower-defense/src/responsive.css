@@ -587,6 +587,13 @@
 .compact-layout select {
   font-size: 16px;
 }
+.compact-layout .expedition-target {
+  margin: 0 4px 3px;
+}
+.compact-layout #opponent {
+  min-height: 62px;
+}
+
 /* A vertical roster fits the narrow side dock without sideways card scrolling. */
 .compact-layout #send-cards {
   grid-template-columns: repeat(2, minmax(0, 1fr));

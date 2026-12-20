@@ -7,7 +7,7 @@ Edit TypeScript data in `shared/config`, format the files, and ask before runnin
 `units.ts` defines combat health, damage, range, cooldown, speed, meat cost, recruitability, reward and keep damage. `art` names a battlefield spritesheet; `avatar` names the dedicated portrait under `public/art` without `.png`. Recruitment and wave previews read the same definition as the simulation.
 
 `unit-sprites.ts` owns presentation-only movement scale and measured ground/top
-anchors for all 40 current and six legacy units. Source proportions are preserved
+anchors for all 49 current and six legacy units. Source proportions are preserved
 with a uniform scale; transparent 320px padding no longer shrinks Lancer, Horseman
 or Swordsman relative to the 192px soldiers. Staging idles share the same pixel
 scale. Golems, dragons and selected heavy monsters have explicit larger silhouettes;
@@ -17,6 +17,24 @@ unit's scale. Add measured presentation data alongside any new unit definition.
 
 To add a unit, add its data, copy the required licensed art, and register measured frame dimensions in `src/art.ts`. Recruitable units appear in the dock automatically; enemies become spawnable when referenced in `waves.ts`. Do not use spritesheet frames as a substitute for an available avatar portrait.
 
+### Frontier balance and artwork in v0.74
+
+New frontier segments keep four tiles of clearance from distant stretches of
+road when turning back. Older routes stay intact. There is no tower quota.
+Incoming enemies and raiders on expanding islands take 80% less damage at
+the entrance. Protection falls linearly to zero at four tiles of progress,
+including damage over time. From wave 5, neutral bounties on these islands
+pay half, rounded up. Raider bounties retain their full value. Catapults
+deal full direct damage and 60% to 20% splash from center to edge.
+
+Slime, Mimic and Stone Elemental are neutral enemies. Their original placeholder
+art includes portraits and eight-frame 128 px movement and death strips. The
+nine Holy Tower icons come from the shared skill library. Replace source PNGs
+under `public/art` and update frame dimensions before rebuilding. Vite packs
+art and sound effects separately, validates the strip grids and crops common
+transparent borders. Phaser uses the original frame size and offset for each
+trimmed frame. Restart the dev server after changing source art.
+
 ### Wave-scaled recruitment balance
 
 `combat-balance.ts` owns the provisional global tuning; `shared/game/unit-balance.ts`
@@ -24,7 +42,7 @@ provides the authoritative helpers used by recruitment comparisons and wave prev
 For one-based lifetime departure wave `w`, let `n = w - 1`: recruit HP is
 `ceil(baseHP × 1.25 × (1 + 0.25n + 0.025n²) × openingScale)`.
 `openingScale` is 0.50, 0.55, 0.65 and 0.82 for departures on waves 1–4, then 1. Speed is
-`baseSpeed × 1.15 × (1 + min(0.75, 0.025n))`, rounded to three decimals.
+`baseSpeed × (1 + min(0.6, 0.02n))`, rounded to three decimals.
 Campaign cycles continue the wave count. HP and speed are frozen in new shared-round
 flight manifests at departure and copied to fighters at landing. Legacy flights
 without these fields retain base stats. Prices, bounty and keep damage are unchanged.
@@ -160,7 +178,7 @@ Six dedicated sprites replace placeholders for quarry, orchard, perch, shrine, s
 
 ## Mage Tower: authoritative elemental skills
 
-The stable `sentinel` ID now displays Mage Tower. Base price 120 gold, damage 20, range 2.8 tiles, 1.1-second cooldown. It begins with an arcane bolt. `shared/config/magic.ts` defines the three schools, skill nodes, 15-point budget, capstones and balance constants. Each school has three three-rank skills followed by a one-rank capstone; buying the capstone requires nine prior points in that school. Only one capstone fits the total budget. Gold costs are 20/25/35 per rank, then 90 for the capstone.
+The stable `sentinel` ID now displays Mage Tower. Base price 120 gold, damage 16, range 2.8 tiles, 0.9-second cooldown. It begins with an arcane bolt. `shared/config/magic.ts` defines the three schools, skill nodes, 15-point budget, capstones and balance constants. Each school has three three-rank skills followed by a one-rank capstone; buying the capstone requires nine prior points in that school. Only one capstone fits the total budget. Gold costs are 20/25/35 per rank, then 90 for the capstone.
 
 Primary hits combine all learned elements. School appearance follows the greatest investment; a tied purchase prefers the branch just purchased. Frost slows 30/40/50%, extends duration and improves bolt damage. Deep Freeze makes every fifth cast freeze its primary target for 0.8 seconds, followed by three seconds of freeze immunity. Fire applies burn with a bounded per-target stack count (one to four); repeat applications preserve the stronger damage/duration and refresh it, rather than creating unbounded per-tower effects. Ignition makes every fifth cast deal additional area damage on impact. Lightning adds 2/3/4 jumps, with upgrades to reach and damage retention. Overcharge makes every fourth cast jump twice more with no damage loss. Bounces apply damage only; they cannot spread frost/burn or trigger further capstone explosions.
 

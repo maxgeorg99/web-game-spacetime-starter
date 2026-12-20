@@ -1,7 +1,7 @@
 {
   "name": "tile-tower-defense",
   "private": true,
-  "version": "0.73.0",
+  "version": "0.74.0",
   "type": "module",
   "scripts": {
     "android:sync": "bun run build && cap sync android",
@@ -10,7 +10,7 @@
     "dev": "vite --host 127.0.0.1 --port 5175",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit && tsc -p spacetimedb --noEmit && tsc -p coordinator --noEmit",
-    "test": "bun test tests/lifecycle.test.ts tests/auth.test.ts tests/domain.test.ts tests/world.test.ts tests/i18n.test.ts tests/magic.test.ts tests/paths.test.ts tests/statistics.test.ts tests/githooks.test.ts tests/patch-notes.test.ts",
+    "test": "bun test tests/lifecycle.test.ts tests/auth.test.ts tests/domain.test.ts tests/world.test.ts tests/i18n.test.ts tests/magic.test.ts tests/paths.test.ts tests/frontier.test.ts tests/statistics.test.ts tests/githooks.test.ts tests/patch-notes.test.ts",
     "test:server": "bun test tests/server.test.ts",
     "test:idc": "bun test tests/idc.test.ts",
     "patchnotes:release": "bun run scripts/patch-notes.ts release",
@@ -52,6 +52,7 @@
     "eslint": "^10.13.0",
     "globals": "^17.13.0",
     "prettier": "^3.9.10",
+    "sharp": "0.34.5",
     "typescript": "~5.6.2",
     "typescript-eslint": "^8.72.1",
     "vite": "^6.1.0"

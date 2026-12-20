@@ -104,9 +104,10 @@
             <h1>
               <img
                 class="harbor-logo"
-                src="%BASE_URL%art/branding/tiled-tower-defense-logo.webp"
-                width="1774"
-                height="887"
+                src="%BASE_URL%art/branding/tiled-tower-defense-logo-menu.webp"
+                width="1000"
+                height="500"
+                fetchpriority="high"
                 decoding="async"
                 alt="Tiled Tower Defense"
               />
@@ -463,7 +464,7 @@
           ></div>
           <div id="send-tray" role="tabpanel" aria-labelledby="tab-send" tabindex="0" hidden>
             <div class="expedition-target">
-              <span id="opponent-label" data-i18n="world.opponent">Opponent</span>
+              <span id="opponent-label" hidden data-i18n="world.opponent">Opponent</span>
               <button
                 id="opponent"
                 class="captain-card"

@@ -86,10 +86,8 @@ export const highlandsWaves = [
         unit: 'gnoll',
         count: 14,
       },
-      {
-        unit: 'satyr_archer',
-        count: 8,
-      },
+      { unit: 'satyr_archer', count: 4 },
+      { unit: 'slime', count: 4 },
     ],
   },
   {
@@ -114,7 +112,7 @@ export const highlandsWaves = [
   {
     id: 'highlands-bear-country',
     interval: 1.1,
-    healthMultiplier: 1.8,
+    healthMultiplier: 1.98,
     groups: [
       {
         unit: 'bear',
@@ -129,7 +127,7 @@ export const highlandsWaves = [
   {
     id: 'highlands-ridge-riders',
     interval: 0.6,
-    healthMultiplier: 1.9,
+    healthMultiplier: 2.26,
     groups: [
       {
         unit: 'centaur',
@@ -139,16 +137,14 @@ export const highlandsWaves = [
         unit: 'satyr_archer',
         count: 12,
       },
-      {
-        unit: 'gnoll',
-        count: 10,
-      },
+      { unit: 'gnoll', count: 6 },
+      { unit: 'mimic', count: 4 },
     ],
   },
   {
     id: 'highlands-granite-gate',
     interval: 1,
-    healthMultiplier: 2,
+    healthMultiplier: 2.54,
     groups: [
       {
         unit: 'dwarf',
@@ -167,7 +163,7 @@ export const highlandsWaves = [
   {
     id: 'highlands-highland-herd',
     interval: 1,
-    healthMultiplier: 2.1,
+    healthMultiplier: 2.82,
     groups: [
       {
         unit: 'minotaur',
@@ -186,7 +182,7 @@ export const highlandsWaves = [
   {
     id: 'highlands-peak-wings',
     interval: 0.7,
-    healthMultiplier: 2.2,
+    healthMultiplier: 3.1,
     groups: [
       {
         unit: 'gryphon',
@@ -205,12 +201,10 @@ export const highlandsWaves = [
   {
     id: 'highlands-ancient-stones',
     interval: 1.1,
-    healthMultiplier: 2.3,
+    healthMultiplier: 3.38,
     groups: [
-      {
-        unit: 'stone_golem',
-        count: 4,
-      },
+      { unit: 'stone_golem', count: 2 },
+      { unit: 'stone_elemental', count: 2 },
       {
         unit: 'dwarf',
         count: 16,
@@ -224,7 +218,7 @@ export const highlandsWaves = [
   {
     id: 'highlands-ravine-rush',
     interval: 0.55,
-    healthMultiplier: 2.4,
+    healthMultiplier: 3.66,
     groups: [
       {
         unit: 'gnoll',
@@ -243,7 +237,7 @@ export const highlandsWaves = [
   {
     id: 'highlands-mountain-kings',
     interval: 1.2,
-    healthMultiplier: 2.4,
+    healthMultiplier: 3.84,
     groups: [
       {
         unit: 'ogre',
@@ -262,7 +256,7 @@ export const highlandsWaves = [
   {
     id: 'highlands-summit-guard',
     interval: 0.8,
-    healthMultiplier: 2.5,
+    healthMultiplier: 4.12,
     groups: [
       {
         unit: 'dwarf',
@@ -281,7 +275,7 @@ export const highlandsWaves = [
   {
     id: 'highlands-storm-ridge',
     interval: 0.65,
-    healthMultiplier: 2.6,
+    healthMultiplier: 4.4,
     groups: [
       {
         unit: 'gryphon',
@@ -300,7 +294,7 @@ export const highlandsWaves = [
   {
     id: 'highlands-living-mountain',
     interval: 1.1,
-    healthMultiplier: 2.7,
+    healthMultiplier: 4.68,
     groups: [
       {
         unit: 'stone_golem',
@@ -319,7 +313,7 @@ export const highlandsWaves = [
   {
     id: 'highlands-last-ascent',
     interval: 0.55,
-    healthMultiplier: 2.8,
+    healthMultiplier: 4.96,
     groups: [
       {
         unit: 'centaur',
@@ -342,7 +336,7 @@ export const highlandsWaves = [
   {
     id: 'highlands-crown-of-stone',
     interval: 0.95,
-    healthMultiplier: 3,
+    healthMultiplier: 5.34,
     groups: [
       {
         unit: 'dwarf',

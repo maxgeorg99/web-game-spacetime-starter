@@ -18,7 +18,8 @@ export function pathExtensions(s: State): PathExtension[] {
     return [];
   }
   const reserved = recruitmentCells(s);
-  const [entry, next] = s.path;
+  const path = s.path;
+  const [entry, next] = path;
   const dx = entry.x - next.x,
     dy = entry.y - next.y;
   const choices: PathExtension[] = [];
@@ -42,14 +43,25 @@ export function pathExtensions(s: State): PathExtension[] {
     ) {
       continue;
     }
-    // Only the first new cell may touch the old entrance. Any other
-    // edge contact closes a loop or creates a shortcut in the visible road.
+    // Keep an ordinary corner, but reject hairpins and near-loops even
+    // when the verges leave a gap between the two stretches of road.
     if (
       segment.some((p, index) =>
-        s.path!.some(
-          (q) =>
-            Math.abs(p.x - q.x) + Math.abs(p.y - q.y) === 1 && !(index === 0 && equal(q, entry)),
-        ),
+        path.some((q, oldIndex) => {
+          const steps = index + 1 + oldIndex;
+          const dx = p.x - q.x,
+            dy = p.y - q.y;
+          if (steps > 1 && Math.abs(dx) + Math.abs(dy) === 1) {
+            return true;
+          }
+          // A compact starting layout or older save must still be able to grow outward.
+          const squared = dx * dx + dy * dy;
+          return (
+            steps >= expansionBalance.clearanceSteps &&
+            squared < expansionBalance.clearance ** 2 &&
+            squared <= (entry.x - q.x) ** 2 + (entry.y - q.y) ** 2
+          );
+        }),
       )
     ) {
       continue;

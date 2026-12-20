@@ -117,8 +117,9 @@ export const adjacent = (a: Point, b: Point) => Math.abs(a.x - b.x) + Math.abs(a
 export function income(s: State) {
   return s.tiles.reduce(
     (sum, tile) => {
-      const neighbors = s.tiles.filter((other) => adjacent(tile, other));
-      const count = (kind: TileId) => neighbors.filter((other) => other.kind === kind).length;
+      // Meadows and roads have no adjacency effects.
+      const count = (kind: TileId) =>
+        s.tiles.filter((other) => other.kind === kind && adjacent(tile, other)).length;
       const def = tileDef(tile.kind);
       let gold = def.goldIncome,
         meat = def.meatIncome;

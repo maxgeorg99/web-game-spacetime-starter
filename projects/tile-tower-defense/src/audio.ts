@@ -1,7 +1,7 @@
 import { holyBoltArt } from '../shared/config/towers';
 import { matchOutcome, type MatchOutcome } from '../shared/game/outcome';
 import { t } from './i18n';
-import { assetUrl } from './assets';
+import { assetUrl, cachedAsset } from './assets';
 import { audioMix, soundCues, type SoundCue } from '../shared/config/audio';
 import { pathFor } from '../shared/game/paths';
 import type { State } from '../shared/game/model';
@@ -144,11 +144,15 @@ export class GameAudio {
     ) {
       return;
     }
+    const url = cachedAsset(`audio/${definition.file}`);
+    if (!url) {
+      return;
+    }
     this.lastCue.set(cue, now);
     if (combat) {
       this.lastCombat = now;
     }
-    const voice = new Audio(assetUrl(`audio/${definition.file}`));
+    const voice = new Audio(url);
     const gain = definition.gain * attenuation;
     voice.volume = this.settings.effects * gain;
     this.voices.set(voice, gain);

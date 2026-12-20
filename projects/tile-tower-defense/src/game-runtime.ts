@@ -1,3 +1,4 @@
+import type { PreparedArt } from './preload';
 import Phaser from 'phaser';
 import { IslandScene } from './IslandScene';
 import { UI } from './ui';
@@ -9,15 +10,10 @@ import type { GameplayTutorial } from './gameplay-tutorial';
 
 export type GameLoadProgress = { stage: 'assets' | 'scene'; progress?: number };
 
-export function startGame(
-  store: GameStore,
-  progress: (value: GameLoadProgress) => void,
-  tutorial: GameplayTutorial,
-) {
+export function startGame(store: GameStore, art: PreparedArt, tutorial: GameplayTutorial) {
   return new Promise<void>((resolve, reject) => {
     const scene = new IslandScene(store, {
-      progress: (value) => progress({ stage: 'assets', progress: value }),
-      complete: () => progress({ stage: 'scene' }),
+      art,
       failed: reject,
       ready: () => {
         try {
@@ -39,7 +35,7 @@ export function startGame(
       antialias: true,
       roundPixels: true,
       scale: { mode: Phaser.Scale.RESIZE },
-      loader: { timeout: 30_000 },
+      audio: { noAudio: true },
       scene: [scene],
       banner: false,
     });

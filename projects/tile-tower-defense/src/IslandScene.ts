@@ -4,13 +4,14 @@ import { unitSpritePresentation } from '../shared/config/unit-sprites';
 import { recruitmentCells, recruitmentStacks, isRecruitmentCell } from '../shared/game/recruitment';
 import { idleSheets, idleArt } from '../shared/config/idle-art';
 import { combatSpeed } from '../shared/game/speed';
+import { prepareTerrain } from './terrain-art';
 import { compactLayout } from './mobile-layout';
 import { stagingPresentation, airshipPresentation } from '../shared/config/presentation';
 import { campaignBiome } from '../shared/config/biomes';
 import { deathSheets, deathPresentation } from '../shared/config/death-art';
 import { pathFor } from '../shared/game/paths';
 import { t } from './i18n';
-import { assetUrl } from './assets';
+import type { PreparedArt } from './preload';
 import { factionArt } from '../shared/config/factions';
 import Phaser from 'phaser';
 import type { Point } from '../shared/game/model';
@@ -25,8 +26,7 @@ import { IslandView } from './IslandView';
 import { IslandAtmosphere } from './IslandAtmosphere';
 
 interface SceneLoading {
-  progress: (value: number) => void;
-  complete: () => void;
+  art: PreparedArt;
   failed: (error: Error) => void;
   ready: () => void;
 }
@@ -49,6 +49,7 @@ export class IslandScene extends Phaser.Scene {
   onSelect: (point: Point) => void = () => {};
   onInspect: (slot: number) => void = () => {};
   private views: IslandView[] = [];
+  private activeViews = new Set<IslandView>();
   private castleLabel?: Phaser.GameObjects.Text;
   private castleSlot?: number;
   private castlePinned = false;
@@ -68,49 +69,18 @@ export class IslandScene extends Phaser.Scene {
   private focusSlot: number | null = null;
   private database?: string;
   private cursors?: Phaser.Types.Input.Keyboard.CursorKeys;
-  private assetFailed = false;
+
   constructor(
     private store: GameStore,
     private loading: SceneLoading,
   ) {
     super('Island');
   }
-  preload() {
-    this.load.on('progress', (value: number) => this.loading.progress(value));
-    this.load.on('loaderror', (file: Phaser.Loader.File) => {
-      this.assetFailed = true;
-      this.loading.failed(new Error(`Could not load ${file.key}`));
-    });
-    this.load.once('complete', () => {
-      if (!this.assetFailed) {
-        this.loading.complete();
-      }
-    });
-    for (const key of images) {
-      this.load.image(key, `${assetUrl(`art/${key}.png`)}`);
-    }
-    for (const [key, sheet] of Object.entries({
-      ...sheets,
-      ...deathSheets,
-      ...idleSheets,
-      ...recruitEffectSheets,
-    })) {
-      this.load.spritesheet(key, `${assetUrl(`art/${key}.png`)}`, {
-        frameWidth: sheet.size,
-        frameHeight: sheet.size,
-      });
-    }
-  }
   create() {
-    // Phaser calls create even after failed downloads. Never expose a partial battlefield.
-    if (this.assetFailed) {
-      return;
-    }
     try {
       this.createBattlefield();
       this.loading.ready();
     } catch (error) {
-      this.assetFailed = true;
       this.loading.failed(error instanceof Error ? error : new Error(String(error)));
     }
   }
@@ -122,7 +92,25 @@ export class IslandScene extends Phaser.Scene {
       ...Object.keys(idleSheets),
       ...Object.keys(recruitEffectSheets),
     ]) {
-      this.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
+      const source = this.loading.art.get(`art/${key}.png`);
+      if (!source) {
+        throw Error(`Missing texture: ${key}`);
+      }
+      const texture = this.textures.addImage(key, source.image);
+      if (!texture) {
+        throw Error(`Duplicate texture: ${key}`);
+      }
+      texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+      const sheet = source.sheet;
+      if (sheet) {
+        const { width, height, size, columns, frames, left, top } = sheet;
+        for (let i = 0; i < frames; i++) {
+          // setTrim preserves the original origin, display size and flip axis.
+          texture
+            .add(i, 0, (i % columns) * width, Math.floor(i / columns) * height, width, height)!
+            .setTrim(size, size, left, top, width, height);
+        }
+      }
     }
     for (const [key, sheet] of Object.entries(sheets)) {
       this.anims.create({
@@ -159,6 +147,7 @@ export class IslandScene extends Phaser.Scene {
         repeat: 0,
       });
     }
+    prepareTerrain(this);
     this.atmosphere = new IslandAtmosphere(this);
     const islands = this.store.online
       ? worldIslands
@@ -621,9 +610,10 @@ export class IslandScene extends Phaser.Scene {
       this.touchPositions.clear();
       this.pinch = undefined;
       this.dragStart = undefined;
-      for (const view of this.views) {
+      for (const view of this.activeViews) {
         view.reset();
       }
+      this.activeViews.clear();
       for (const ship of new Set([
         ...this.airships.values(),
         ...[...this.fleets.values()].flatMap((fleet) => fleet.map((berth) => berth.ship)),
@@ -644,9 +634,12 @@ export class IslandScene extends Phaser.Scene {
       const seat = this.store.world?.seats[slot];
       const visible = !this.store.online || (!!seat && (!this.store.world?.round || !!seat.owner));
       if (!visible) {
-        this.views[slot].reset();
+        if (this.activeViews.delete(this.views[slot])) {
+          this.views[slot].reset();
+        }
         continue;
       }
+      this.activeViews.add(this.views[slot]);
       this.views[slot].state = this.store.online ? (seat?.state ?? fresh()) : this.store.state;
       this.views[slot].render();
     }
@@ -965,7 +958,7 @@ export class IslandScene extends Phaser.Scene {
     const camera = this.cameras.main;
     const topLeft = this.cameraPoint(0, 0);
     const bottomRight = this.cameraPoint(camera.width, camera.height);
-    for (const view of this.views) {
+    for (const view of this.activeViews) {
       view.update(time, topLeft, bottomRight);
     }
   }

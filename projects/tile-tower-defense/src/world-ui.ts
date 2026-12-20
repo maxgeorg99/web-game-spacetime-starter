@@ -349,93 +349,103 @@ export class WorldUI {
     document.body.dataset.biome = selectedBiome;
     const host = world.seats.find((seat) => seat.owner && !seat.com)?.slot === this.store.ownSlot;
     const canManage = host && this.store.world?.round?.phase === 'lobby';
-    const capacity = world.seats.length || 4;
+    const inLobby = this.store.world?.round?.phase === 'lobby';
     const capacityButton = document.getElementById('capacity-open')!;
-    capacityButton.hidden = this.store.world?.round?.phase !== 'lobby';
-    capacityButton.innerHTML = `${capacityArt(capacity)}<span>${th('capacity.limit', { count: capacity })}</span>`;
-    const capacityPicker = document.getElementById('capacity-picker') as HTMLDialogElement;
-    if (this.store.world?.round?.phase !== 'lobby' && capacityPicker.open) {
-      capacityPicker.close();
+    const biomeButton = document.getElementById('biome-open') as HTMLButtonElement;
+    const addCom = document.getElementById('add-com') as HTMLButtonElement;
+    capacityButton.hidden = !inLobby;
+    biomeButton.hidden = !inLobby;
+    addCom.hidden = !canManage;
+    if (!inLobby) {
+      for (const id of ['biome-picker', 'capacity-picker']) {
+        const dialog = document.getElementById(id) as HTMLDialogElement;
+        if (dialog.open) {
+          dialog.close();
+        }
+      }
     }
-    document.getElementById('capacity-choices')!.innerHTML = lobbyCapacities
-      .map((count) => {
-        const selected = capacity === count;
-        const occupied = world.seats.slice(count).some((seat) => seat.owner);
-        const disabled = !canManage || !this.store.ready || this.store.pending || occupied;
-        return `<button class="capacity-choice" data-capacity="${count}" aria-pressed="${selected}" ${disabled ? 'disabled' : ''}>
+    const picker = document.getElementById('captain-picker') as HTMLDialogElement;
+    if (!canManage && picker.open) {
+      picker.close();
+    }
+    if (inLobby) {
+      const capacity = world.seats.length || 4;
+      capacityButton.innerHTML = `${capacityArt(capacity)}<span>${th('capacity.limit', { count: capacity })}</span>`;
+      document.getElementById('capacity-choices')!.innerHTML = lobbyCapacities
+        .map((count) => {
+          const selected = capacity === count;
+          const occupied = world.seats.slice(count).some((seat) => seat.owner);
+          const disabled = !canManage || !this.store.ready || this.store.pending || occupied;
+          return `<button class="capacity-choice" data-capacity="${count}" aria-pressed="${selected}" ${disabled ? 'disabled' : ''}>
         ${capacityArt(count)}
         <small>${th('capacity.upTo')}</small><strong>${count}</strong><small>${th('match.capacity')}</small>
         ${selected ? '<span class="biome-selected" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="m4 10 4 4 8-8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' : ''}
         ${occupied ? `<span class="capacity-locked">${th('capacity.occupied')}</span>` : ''}
       </button>`;
-      })
-      .join('');
-    document.getElementById('capacity-status')!.textContent =
-      this.store.error || (canManage ? '' : t('biome.hostOnly'));
-    const biomeButton = document.getElementById('biome-open') as HTMLButtonElement;
-    biomeButton.hidden = this.store.world?.round?.phase !== 'lobby';
-    biomeButton.innerHTML = `<img src="${assetUrl(`art/${biomeDef(selectedBiome).thumbnail}`)}" alt=""><span>${th(`biome.${selectedBiome}`)}</span>`;
-    biomeButton.setAttribute('aria-label', `${t('biome.choose')}: ${t(`biome.${selectedBiome}`)}`);
-    const biomePicker = document.getElementById('biome-picker') as HTMLDialogElement;
-    if (this.store.world?.round?.phase !== 'lobby' && biomePicker.open) {
-      biomePicker.close();
-    }
-    document.getElementById('biome-choices')!.innerHTML = biomeIds
-      .map(
-        (id) =>
-          `<button class="biome-choice" data-biome="${id}" aria-pressed="${id === selectedBiome}" ${!canManage || !this.store.ready || this.store.pending ? 'disabled' : ''}>
+        })
+        .join('');
+      document.getElementById('capacity-status')!.textContent =
+        this.store.error || (canManage ? '' : t('biome.hostOnly'));
+      biomeButton.innerHTML = `<img src="${assetUrl(`art/${biomeDef(selectedBiome).thumbnail}`)}" alt=""><span>${th(`biome.${selectedBiome}`)}</span>`;
+      biomeButton.setAttribute(
+        'aria-label',
+        `${t('biome.choose')}: ${t(`biome.${selectedBiome}`)}`,
+      );
+      document.getElementById('biome-choices')!.innerHTML = biomeIds
+        .map(
+          (id) =>
+            `<button class="biome-choice" data-biome="${id}" aria-pressed="${id === selectedBiome}" ${!canManage || !this.store.ready || this.store.pending ? 'disabled' : ''}>
         <img src="${assetUrl(`art/${biomeDef(id).thumbnail}`)}" alt="">
         <strong>${th(`biome.${id}`)}</strong><small>${th('biome.waves')}</small>
         ${id === selectedBiome ? `<span class="biome-selected" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="m4 10 4 4 8-8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>` : ''}
       </button>`,
-      )
-      .join('');
-    document.getElementById('biome-status')!.textContent =
-      this.store.error || (canManage ? '' : t('biome.hostOnly'));
-    const addCom = document.getElementById('add-com') as HTMLButtonElement;
-    addCom.hidden = !canManage;
-    addCom.disabled = !this.store.ready || this.store.pending;
-    const picker = document.getElementById('captain-picker') as HTMLDialogElement;
-    if (!canManage && picker.open) {
-      picker.close();
-    }
-    const largeLobby = capacity > 4;
-    const freeSeats = world.seats.filter((seat) => !seat.owner).length;
-    const full = freeSeats === 0;
-    const canEditCaptains = canManage && this.store.ready && !this.store.pending;
-    const hint = document.getElementById('captain-picker-hint')!;
-    const hintText = largeLobby ? t('captain.freeSeats', { count: freeSeats }) : t('captain.hint');
-    if (hint.textContent !== hintText) {
-      hint.textContent = hintText;
-    }
-    const choices = document.getElementById('captain-choices')!;
-    choices.innerHTML = comCaptains
-      .map((captain) => {
-        const copies = world.seats.filter(
-          (seat) => seat.com && comCaptain(seat.com.captain, seat.slot).id === captain.id,
-        );
-        const selected = !largeLobby && copies.length > 0;
-        const disabled = !canEditCaptains || (!selected && full);
-        const previous = choices.querySelector(`[data-personality="${captain.id}"]`);
-        const maxQuantity = Math.max(1, freeSeats);
-        const count = Math.min(Number(previous?.querySelector('select')?.value || 1), maxQuantity);
-        const options = largeLobby
-          ? Array.from({ length: maxQuantity }, (_, index) => {
-              const value = index + 1;
-              return `<option value="${value}"${value === count ? ' selected' : ''}>${value}</option>`;
-            }).join('')
-          : '';
-        const addLabel = largeLobby
-          ? th('captain.addNamedCount', { count, name: captain.name })
-          : th(selected ? 'match.removeNamedCom' : 'captain.addNamed', { name: captain.name });
-        const actionLabel = selected
-          ? th('captain.remove')
-          : full
-            ? th('captain.full')
-            : largeLobby
-              ? th('captain.addCount', { count })
-              : th('captain.add');
-        return `<article class="captain-choice ${selected ? 'selected' : ''}" data-personality="${captain.id}">
+        )
+        .join('');
+      document.getElementById('biome-status')!.textContent =
+        this.store.error || (canManage ? '' : t('biome.hostOnly'));
+      addCom.disabled = !this.store.ready || this.store.pending;
+      const largeLobby = capacity > 4;
+      const freeSeats = world.seats.filter((seat) => !seat.owner).length;
+      const full = freeSeats === 0;
+      const canEditCaptains = canManage && this.store.ready && !this.store.pending;
+      const hint = document.getElementById('captain-picker-hint')!;
+      const hintText = largeLobby
+        ? t('captain.freeSeats', { count: freeSeats })
+        : t('captain.hint');
+      if (hint.textContent !== hintText) {
+        hint.textContent = hintText;
+      }
+      const choices = document.getElementById('captain-choices')!;
+      choices.innerHTML = comCaptains
+        .map((captain) => {
+          const copies = world.seats.filter(
+            (seat) => seat.com && comCaptain(seat.com.captain, seat.slot).id === captain.id,
+          );
+          const selected = !largeLobby && copies.length > 0;
+          const disabled = !canEditCaptains || (!selected && full);
+          const previous = choices.querySelector(`[data-personality="${captain.id}"]`);
+          const maxQuantity = Math.max(1, freeSeats);
+          const count = Math.min(
+            Number(previous?.querySelector('select')?.value || 1),
+            maxQuantity,
+          );
+          const options = largeLobby
+            ? Array.from({ length: maxQuantity }, (_, index) => {
+                const value = index + 1;
+                return `<option value="${value}"${value === count ? ' selected' : ''}>${value}</option>`;
+              }).join('')
+            : '';
+          const addLabel = largeLobby
+            ? th('captain.addNamedCount', { count, name: captain.name })
+            : th(selected ? 'match.removeNamedCom' : 'captain.addNamed', { name: captain.name });
+          const actionLabel = selected
+            ? th('captain.remove')
+            : full
+              ? th('captain.full')
+              : largeLobby
+                ? th('captain.addCount', { count })
+                : th('captain.add');
+          return `<article class="captain-choice ${selected ? 'selected' : ''}" data-personality="${captain.id}">
         <div class="captain-portrait-stage"><img src="${assetUrl(`art/${captain.portrait}.png`)}" alt="${escapeHtml(captain.name)}"></div>
         <h3>${escapeHtml(captain.name)}</h3>
         <strong class="captain-playstyle">${th(`captain.${captain.id}.style`)}</strong>
@@ -453,9 +463,10 @@ export class WorldUI {
             : `<small>${largeLobby ? th('captain.inLobbyCount', { count: 0 }) : selected ? th('captain.inSession') : th(`captain.${captain.id}.signature`)}</small>`
         }
       </article>`;
-      })
-      .join('');
-    document.getElementById('captain-picker-status')!.textContent = this.store.error;
+        })
+        .join('');
+      document.getElementById('captain-picker-status')!.textContent = this.store.error;
+    }
     const roster = document.getElementById('world-roster')!;
     const scroll = roster.scrollTop;
     const focused = roster.contains(document.activeElement)

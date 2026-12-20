@@ -66,20 +66,18 @@ export function highlandsTextures(scene: Phaser.Scene): string[] {
       }
     }
     if (layer === 2) {
-      for (let i = 0; i < 25; i++) {
-        const x = (i * 83) % 640;
-        const base = 282 + (i % 4) * 9;
-        const height = 22 + (i % 5) * 8;
-        polygon(
-          [
-            [x - 12, base],
-            [x, base - height],
-            [x + 12, base],
-          ],
-          '#354c49',
-        );
-        ctx.fillStyle = '#354c49';
-        ctx.fillRect(x - 2, base - 8, 4, 15);
+      // Stagger the treeline so it remains visible above the action dock.
+      for (let band = 0; band < 2; band++) {
+        ctx.fillStyle = band ? '#284844' : '#405e55';
+        for (let x = 0; x < 640; x += 5) {
+          const base = Math.round(150 + band * 19 + 20 * Math.sin(x / 64) + 8 * Math.sin(x / 17));
+          const height = 12 + ((x * 37) % 29);
+          ctx.fillRect(x, base, 6, 320 - base);
+          for (let y = 0; y < height; y += 2) {
+            const w = Math.floor(y / 6) + (y % 3);
+            ctx.fillRect(x - w, base - height + y, 2 * w + 1, 4);
+          }
+        }
       }
     }
     texture.refresh();

@@ -1,5 +1,5 @@
 import { tickRecruitAbilities, recruitSpeedMultiplier } from './recruit-effects';
-import { neutralWaveHealth } from './unit-balance';
+import { neutralWaveHealth, waveBounty } from './unit-balance';
 import { campaignWaves } from '../config/campaigns';
 import { recentDeathLimit } from '../config/lifecycle';
 import { credit, dealDamage, statistics, towerSource } from './statistics';
@@ -28,8 +28,11 @@ export function step(
   const dt = balance.tickSeconds;
   const road = pathFor(s);
   s.impacts = [];
-  for (const fighter of [...s.enemies, ...s.recruits]) {
-    tickMagic(fighter, dt, s, s.enemies.includes(fighter));
+  for (const fighter of s.enemies) {
+    tickMagic(fighter, dt, s, true);
+  }
+  for (const fighter of s.recruits) {
+    tickMagic(fighter, dt, s, false);
   }
   tickRecruitAbilities(s, dt);
   advanceProjectiles(s, dt);
@@ -41,15 +44,30 @@ export function step(
     s.enemies.push({ id: s.nextId++, kind, progress: 0, health, maxHealth: health, cooldown: 0 });
     s.spawnIn += wave.interval;
   }
+  // All towers fire before movement. Share positions across ready towers.
+  let targets: { fighter: Fighter; point: ReturnType<typeof position> }[] | undefined;
   for (const tower of s.towers) {
     tower.cooldown = Math.max(0, tower.cooldown - dt);
-    if (tower.cooldown > 0) {
+    if (tower.cooldown > 0 || !s.enemies.length) {
       continue;
     }
     const stats = effectiveStats(tower, s);
-    const target = s.enemies
-      .filter((e) => e.health > 0 && distance(tower, position(e.progress, s)) <= stats.range)
-      .sort((a, b) => b.progress - a.progress || a.id - b.id)[0];
+    targets ??= s.enemies
+      .filter((e) => e.health > 0)
+      .map((fighter) => ({ fighter, point: position(fighter.progress, s) }));
+    let target: Fighter | undefined;
+    for (const { fighter, point } of targets) {
+      if (
+        target &&
+        (fighter.progress < target.progress ||
+          (fighter.progress === target.progress && fighter.id >= target.id))
+      ) {
+        continue;
+      }
+      if (distance(tower, point) <= stats.range) {
+        target = fighter;
+      }
+    }
     if (!target) {
       continue;
     }
@@ -79,18 +97,35 @@ export function step(
     if (f.health <= 0 || (f.freeze ?? 0) > 0) {
       return;
     }
-    const def = unitDef(f.kind),
-      p = position(f.progress, s);
+    const def = unitDef(f.kind);
     const speed = (f.raidSpeed ?? def.speed) * recruitSpeedMultiplier(f);
     f.cooldown = Math.max(0, f.cooldown - dt);
-    const living = opponents.filter((o) => o.health > 0);
-    const target = living
-      .filter((o) => distance(p, position(o.progress, s)) <= def.range)
-      .sort(
-        (a, b) =>
-          distance(p, position(a.progress, s)) - distance(p, position(b.progress, s)) ||
-          a.id - b.id,
-      )[0];
+    const movement = direction * speed * dt * (1 - (f.chill?.strength ?? 0));
+    // Shared rounds use one-way raids without local defenders.
+    if (!opponents.length) {
+      f.progress += movement;
+      return;
+    }
+    const p = position(f.progress, s);
+    let target: Fighter | undefined;
+    let nearest = def.range;
+    let blocked = false;
+    for (const opponent of opponents) {
+      if (opponent.health <= 0) {
+        continue;
+      }
+      if (Math.abs(opponent.progress - f.progress) < 0.4) {
+        blocked = true;
+      }
+      const separation = distance(p, position(opponent.progress, s));
+      if (
+        separation < nearest ||
+        (separation === nearest && (!target || opponent.id < target.id))
+      ) {
+        target = opponent;
+        nearest = separation;
+      }
+    }
     if (target) {
       if (f.cooldown <= 0) {
         if (def.projectile) {
@@ -123,11 +158,8 @@ export function step(
         }
         f.cooldown = def.cooldown;
       }
-    } else {
-      const blocked = living.some((o) => Math.abs(o.progress - f.progress) < 0.4);
-      if (!blocked) {
-        f.progress += direction * speed * dt * (1 - (f.chill?.strength ?? 0));
-      }
+    } else if (!blocked) {
+      f.progress += movement;
     }
   }
   for (const recruit of s.recruits) {
@@ -141,9 +173,11 @@ export function step(
       enemy.ability.charge = Math.max(0, enemy.ability.charge - dt);
     }
     if (enemy.health <= 0) {
-      s.gold += enemy.reward ?? unitDef(enemy.kind).reward;
+      const base = enemy.reward ?? unitDef(enemy.kind).reward;
+      const reward = s.path && enemy.captainSlot === undefined ? waveBounty(base, s.wave) : base;
+      s.gold += reward;
       s.kills++;
-      statistics(s).bounty += enemy.reward ?? unitDef(enemy.kind).reward;
+      statistics(s).bounty += reward;
     } else if (enemy.progress >= road.length - 1) {
       const damage = Math.min(s.lives, enemy.leak ?? unitDef(enemy.kind).leak);
       statistics(s).leaks++;

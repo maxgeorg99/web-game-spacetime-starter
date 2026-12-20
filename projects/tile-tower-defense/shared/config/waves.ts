@@ -48,10 +48,8 @@ export const waves = [
     interval: 0.75,
     healthMultiplier: 1.7,
     groups: [
-      {
-        unit: 'snake',
-        count: 12,
-      },
+      { unit: 'snake', count: 6 },
+      { unit: 'slime', count: 6 },
       {
         unit: 'spider',
         count: 6,
@@ -92,16 +90,14 @@ export const waves = [
   {
     id: 'bone-banner',
     interval: 0.8,
-    healthMultiplier: 1.9,
+    healthMultiplier: 2.06,
     groups: [
       {
         unit: 'goblin_lancer',
         count: 12,
       },
-      {
-        unit: 'skull',
-        count: 10,
-      },
+      { unit: 'skull', count: 6 },
+      { unit: 'mimic', count: 4 },
       {
         unit: 'shaman',
         count: 6,
@@ -111,7 +107,7 @@ export const waves = [
   {
     id: 'wildwood-dash',
     interval: 0.45,
-    healthMultiplier: 2,
+    healthMultiplier: 2.32,
     groups: [
       {
         unit: 'gnome',
@@ -134,7 +130,7 @@ export const waves = [
   {
     id: 'scaled-column',
     interval: 0.85,
-    healthMultiplier: 2,
+    healthMultiplier: 2.48,
     groups: [
       {
         unit: 'turtle',
@@ -153,7 +149,7 @@ export const waves = [
   {
     id: 'forest-giants',
     interval: 0.95,
-    healthMultiplier: 2.1,
+    healthMultiplier: 2.74,
     groups: [
       {
         unit: 'panda',
@@ -172,7 +168,7 @@ export const waves = [
   {
     id: 'ashen-procession',
     interval: 0.5,
-    healthMultiplier: 2.2,
+    healthMultiplier: 3,
     groups: [
       {
         unit: 'skeleton_mage',
@@ -191,7 +187,7 @@ export const waves = [
   {
     id: 'iron-company',
     interval: 0.8,
-    healthMultiplier: 2.3,
+    healthMultiplier: 3.26,
     groups: [
       {
         unit: 'dwarf',
@@ -206,7 +202,7 @@ export const waves = [
   {
     id: 'moonlit-hunt',
     interval: 0.65,
-    healthMultiplier: 2.4,
+    healthMultiplier: 3.52,
     groups: [
       {
         unit: 'werewolf',
@@ -225,22 +221,20 @@ export const waves = [
   {
     id: 'mountain-breakers',
     interval: 1.25,
-    healthMultiplier: 2.4,
+    healthMultiplier: 3.68,
     groups: [
       {
         unit: 'ogre',
         count: 6,
       },
-      {
-        unit: 'stone_golem',
-        count: 6,
-      },
+      { unit: 'stone_golem', count: 3 },
+      { unit: 'stone_elemental', count: 3 },
     ],
   },
   {
     id: 'hollow-cavalcade',
     interval: 0.8,
-    healthMultiplier: 2.5,
+    healthMultiplier: 3.94,
     groups: [
       {
         unit: 'gargoyle',
@@ -259,7 +253,7 @@ export const waves = [
   {
     id: 'hellgate',
     interval: 0.9,
-    healthMultiplier: 2.6,
+    healthMultiplier: 4.2,
     groups: [
       {
         unit: 'demon',
@@ -274,7 +268,7 @@ export const waves = [
   {
     id: 'dragonfall',
     interval: 0.75,
-    healthMultiplier: 2.7,
+    healthMultiplier: 4.46,
     groups: [
       {
         unit: 'gryphon',
@@ -297,7 +291,7 @@ export const waves = [
   {
     id: 'gathering-storm',
     interval: 0.65,
-    healthMultiplier: 2.8,
+    healthMultiplier: 4.72,
     groups: [
       {
         unit: 'werewolf',
@@ -320,7 +314,7 @@ export const waves = [
   {
     id: 'last-horizon',
     interval: 0.7,
-    healthMultiplier: 3,
+    healthMultiplier: 5.08,
     groups: [
       {
         unit: 'knight',

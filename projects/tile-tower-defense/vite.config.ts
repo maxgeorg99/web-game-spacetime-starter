@@ -1,3 +1,4 @@
+import { gameAssets } from './scripts/lib/game-assets';
 import { defineConfig, type Plugin } from 'vite';
 import { resolve } from 'node:path';
 import { readReleases } from './scripts/lib/patch-notes';
@@ -28,7 +29,7 @@ function patchNotes(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [patchNotes()],
+  plugins: [patchNotes(), gameAssets()],
   base: './',
   build: {
     target: 'es2022',
