@@ -7,8 +7,6 @@ export const teamMap = {
   drafts: 6,
   entrance: -3,
   keep: 3,
-  // Screen coordinates are presentation only. Both teams play the same terrain.
-  origins: { A: { x: -1450, y: 0 }, B: { x: 1450, y: 0 } },
   road: [
     [0, -3],
     [0, -2],

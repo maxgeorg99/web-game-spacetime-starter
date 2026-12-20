@@ -150,6 +150,8 @@ export const airshipPresentation = {
   berthOffsetY: 45,
   takeoffMilliseconds: 800,
   takeoffLift: 28,
+  cruiseLift: 70,
+  opposingSeparation: 250,
   returnMilliseconds: 1800,
 } as const;
 

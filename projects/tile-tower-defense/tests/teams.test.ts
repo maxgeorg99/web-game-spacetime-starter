@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { balance, towerDef, treeDef } from '../shared/config';
+import { airshipPresentation } from '../shared/config/presentation';
 import { sides, teamBalance, teamMap, teamSizes } from '../shared/config/teams';
 import { worldBalance } from '../shared/config/world';
 import { Battlefield } from '../shared/game/battlefield';
@@ -27,6 +28,7 @@ import {
   type WorldState,
 } from '../shared/game/world';
 import { advanceWorld } from '../shared/game/world-clock';
+import { crewOrigin, flightLift, pickTile, projectTile } from '../src/island-projection';
 
 function order(world: WorldState, action: WorldAction, slot = 0) {
   const seat = world.seats[slot];
@@ -118,6 +120,52 @@ test('fresh opt-in teams from 2v2 to 8v8 have contiguous, disjoint land through 
         ).toBeTrue();
       }
     }
+  }
+});
+
+test('both co-op shores face inward, stay apart at full size and pick the right tile', () => {
+  for (const n of teamSizes) {
+    const world = lobby(n);
+    const left = crewOrigin('A', n),
+      right = crewOrigin('B', n);
+    for (const { state } of teamMembers(world, 'A')) {
+      for (let j = 0; j < teamMap.drafts; j++) {
+        applyExtension(state, pathExtensions(state)[j % 2], 'quarry');
+      }
+      const cells = [...state.tiles, ...recruitmentCells(state)];
+      const valid = cells.every((cell) => {
+        const a = projectTile(left, false, cell);
+        const b = projectTile(right, true, cell);
+        return (
+          a.y === b.y &&
+          a.x + b.x === 1000 &&
+          b.x - a.x >= 2 * 92 &&
+          sameCell(pickTile(left, false, a.x - 12, a.y + 4), cell) &&
+          sameCell(pickTile(right, true, b.x + 12, b.y + 4), cell)
+        );
+      });
+      expect(valid).toBeTrue();
+      const entry = state.path![0],
+        keep = state.path!.at(-1)!;
+      expect(projectTile(left, false, entry).x).toBeGreaterThan(projectTile(left, false, keep).x);
+      expect(projectTile(right, true, entry).x).toBeLessThan(projectTile(right, true, keep).x);
+    }
+  }
+  const classic = { x: -1500, y: 1100 };
+  expect(projectTile(classic, false, { x: 2, y: -1 })).toEqual({ x: -862, y: 1425 });
+  expect(pickTile(classic, false, -862, 1425)).toEqual({ x: 2, y: -1 });
+});
+
+test('opposing flights clear each other at midcourse and reach their berths at ground level', () => {
+  for (const t of [0.4, 0.5, 0.6]) {
+    expect(Math.abs(flightLift(t, 'A') - flightLift(t, 'B'))).toBeGreaterThan(
+      airshipPresentation.size,
+    );
+  }
+  expect(flightLift(0.5)).toBe(70);
+  for (const side of sides) {
+    expect(flightLift(0, side)).toBe(0);
+    expect(flightLift(1, side)).toBeCloseTo(0, 8);
   }
 });
 

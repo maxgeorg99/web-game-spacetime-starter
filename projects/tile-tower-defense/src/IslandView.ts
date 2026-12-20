@@ -29,7 +29,8 @@ import { placementEffect } from '../shared/game/rules';
 import { t } from './i18n';
 import { factionArt, factions, type Faction } from '../shared/config/factions';
 import { crews } from '../shared/config/crews';
-import { teamMap, type Side } from '../shared/config/teams';
+import type { Side } from '../shared/config/teams';
+import { crewOrigin, pickTile, projectTile } from './island-projection';
 import { worldIslands } from '../shared/config/world';
 import Phaser from 'phaser';
 import { balance, holyBoltArt, tileDef, towerDef, unitDef } from '../shared/config';
@@ -79,21 +80,26 @@ export class IslandView {
     private classicOrigin: Point,
     private faction: Faction,
   ) {
+    this.origin = classicOrigin;
     this.land = this.add.container(0, 0);
     this.highlight = this.add.graphics().setDepth(999);
   }
   private side?: Side;
-  private get origin(): Point {
-    return this.side ? teamMap.origins[this.side] : this.classicOrigin;
+  private origin: Point;
+  private teamSize = 0;
+  get mirrored() {
+    return this.side === 'B';
   }
   private ownRoad = false;
   private get showDraft() {
     return this.state.phase === 'draft' && (!this.side || this.ownRoad);
   }
-  setSide(side: Side | undefined, ownRoad: boolean) {
-    if (this.side !== side || (side && this.ownRoad !== ownRoad)) {
+  setSide(side: Side | undefined, ownRoad: boolean, size: number) {
+    if (this.side !== side || (side && (this.teamSize !== size || this.ownRoad !== ownRoad))) {
       this.reset();
       this.side = side;
+      this.teamSize = size;
+      this.origin = side ? crewOrigin(side, size) : this.classicOrigin;
     }
     this.ownRoad = ownRoad;
   }
@@ -319,13 +325,10 @@ export class IslandView {
     this.drawSelection();
   }
   project(p: Point) {
-    return { x: this.origin.x + 500 + (p.x - p.y) * 46, y: this.origin.y + 302 + (p.x + p.y) * 23 };
+    return projectTile(this.origin, this.mirrored, p);
   }
   unproject(x: number, y: number): Point {
-    return {
-      x: Math.round((x - this.origin.x - 500) / 92 + (y - this.origin.y - 302) / 46),
-      y: Math.round((y - this.origin.y - 302) / 46 - (x - this.origin.x - 500) / 92),
-    };
+    return pickTile(this.origin, this.mirrored, x, y);
   }
   castleBounds() {
     return this.castle;
@@ -347,8 +350,8 @@ export class IslandView {
       ...(this.showDraft ? pathExtensions(this.state).flatMap((option) => option.land) : []),
     ];
     const points = cells.map((p) => this.project(p));
-    const left = Math.min(...points.map((p) => p.x)) - (this.side ? 148 : 80);
-    const right = Math.max(...points.map((p) => p.x)) + 80;
+    const left = Math.min(...points.map((p) => p.x)) - (this.side === 'A' ? 148 : 80);
+    const right = Math.max(...points.map((p) => p.x)) + (this.mirrored ? 148 : 80);
     const top = Math.min(...points.map((p) => p.y)) - 100;
     const bottom =
       Math.max(...points.map((p) => p.y)) + (this.side ? 148 : this.state.path ? 110 : 85);
@@ -542,6 +545,9 @@ export class IslandView {
           sprite.setOrigin(0.5, 0.78);
           this.catapults.set(building.id, sprite);
         }
+        if (core || building) {
+          sprite.setFlipX(this.mirrored);
+        }
         sprite.setDisplaySize(width, (width * sprite.height) / sprite.width);
         if (core) {
           this.castle = sprite.getBounds();
@@ -551,7 +557,7 @@ export class IslandView {
     }
     const marker = this.project(defeated ? keep : road[0]);
     const crew = this.side && crews[biome][this.side];
-    const markerX = marker.x - (crew && !defeated ? 29 : 0);
+    const markerX = marker.x - (crew && !defeated ? (this.mirrored ? -29 : 29) : 0);
     const markerY = marker.y + (defeated ? 24 : crew ? -56 : -80);
     if (crew) {
       this.land.add(this.add.image(markerX - 20, markerY, crew.art).setDisplaySize(24, 24));
@@ -1032,7 +1038,7 @@ export class IslandView {
             .sprite(p.x, p.y, art)
             .setOrigin(0.5, visual.groundY)
             .setScale(visual.scale)
-            .setFlipX(ally);
+            .setFlipX(ally !== this.mirrored);
           if (!reducedMotion) {
             sprite.play(art);
           }
