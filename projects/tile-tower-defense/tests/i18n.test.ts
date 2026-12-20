@@ -10,10 +10,38 @@ import {
   type TranslationKey,
 } from '../src/i18n';
 import { towers, units, waves, tiles, skillTrees } from '../shared/config';
+import { biomeIds } from '../shared/config/biomes';
+import { crews } from '../shared/config/crews';
+import { sides } from '../shared/config/teams';
+import { images } from '../src/art';
+import { crewName, crewResult } from '../src/crews';
 import { buildCards } from '../src/views';
 import { localizeSkillTree } from '../src/i18n/content';
 
 describe('localization', () => {
+  test('each biome uses two distinct localized crews with preloaded 16px crests', () => {
+    const crests = new Set<string>();
+    const names = new Set<string>();
+    for (const biome of biomeIds) {
+      for (const side of sides) {
+        const { art, id } = crews[biome][side];
+        const png = readFileSync(new URL('../public/art/' + art + '.png', import.meta.url));
+        expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([16, 16]);
+        expect(images).toContain(art);
+        crests.add(png.toString('base64'));
+        names.add(crewName(biome, side));
+        for (const catalog of [english, german, spanish]) {
+          expect(catalog[`crew.${id}`].trim().length).toBeGreaterThan(0);
+        }
+      }
+    }
+    expect(crests.size).toBe(2 * biomeIds.length);
+    expect(names.size).toBe(2 * biomeIds.length);
+    const result = { size: 2, side: 'B', A: 0, B: 20 } as const;
+    expect(crewResult('sky', result)).toBe('2v2 · Sun Fleet 20 – 0 Moon Fleet');
+    expect(crewResult('ocean', result)).toBe('2v2 · Navy 20 – 0 Pirates');
+  });
+
   test('troop counts select zero, one, and other without caller branches', () => {
     expect([0, 1, 2, 5, 100].map((count) => t('count.troops', { count }))).toEqual([
       'No troops',

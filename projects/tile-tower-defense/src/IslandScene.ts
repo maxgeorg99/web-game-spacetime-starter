@@ -1,3 +1,6 @@
+import { crewName } from './crews';
+import { canDefend, homeDefense } from '../shared/game/teams';
+import { teamMap, type Side } from '../shared/config/teams';
 import { torchGoblinFall } from './torch-goblin-fall';
 import { recruitEffectSheets } from '../shared/config/recruit-effect-art';
 import { unitSpritePresentation } from '../shared/config/unit-sprites';
@@ -46,7 +49,7 @@ export class IslandScene extends Phaser.Scene {
     number,
     { signature: string; container: Phaser.GameObjects.Container }
   >();
-  onSelect: (point: Point) => void = () => {};
+  onSelect: (point: Point, slot: number) => void = () => {};
   onInspect: (slot: number) => void = () => {};
   private views: IslandView[] = [];
   private activeViews = new Set<IslandView>();
@@ -67,6 +70,9 @@ export class IslandScene extends Phaser.Scene {
   private manualCamera = false;
   private framingSignature = '';
   private focusSlot: number | null = null;
+  private focusSide?: Side;
+  private hovered?: IslandView;
+  private selectedView?: IslandView;
   private database?: string;
   private cursors?: Phaser.Types.Input.Keyboard.CursorKeys;
 
@@ -255,7 +261,23 @@ export class IslandScene extends Phaser.Scene {
       if (!tracked && !this.castlePinned) {
         this.showCastleName(this.castleAt(point));
       }
-      this.ownView?.setHover(this.ownView.unproject(point.x, point.y));
+      const world = this.store.world,
+        own = this.store.ownSlot;
+      let hover = this.ownView;
+      if (world?.teams && own !== null && hover) {
+        const cell = hover.unproject(point.x, point.y);
+        const road = world.seats.find(
+          (s) => canDefend(world, own, s.slot) && s.state.tiles.some((t) => sameCell(t, cell)),
+        );
+        if (road) {
+          hover = this.views[road.slot];
+        }
+      }
+      if (hover !== this.hovered) {
+        this.hovered?.setHover();
+      }
+      this.hovered = hover;
+      hover?.setHover(hover.unproject(point.x, point.y));
     };
     const pointerUp = (event: PointerEvent) => {
       const pointer = this.canvasPointer(event);
@@ -305,9 +327,17 @@ export class IslandScene extends Phaser.Scene {
           view.state.tiles.some((tile) => sameCell(tile, cell)) ||
           expansionCells(view.state).some((tile) => sameCell(tile, cell))
         ) {
-          if (view === this.ownView) {
+          const { world, ownSlot } = this.store;
+          if (
+            view === this.ownView ||
+            (world?.teams && ownSlot !== null && canDefend(world, ownSlot, slot))
+          ) {
+            if (this.selectedView !== view) {
+              this.selectedView?.clearSelection();
+            }
+            this.selectedView = view;
             view.select(cell);
-            this.onSelect(cell);
+            this.onSelect(cell, slot);
           } else {
             this.onInspect(slot);
           }
@@ -390,11 +420,25 @@ export class IslandScene extends Phaser.Scene {
         this.cameras.main.scrollY += anchor.y - current.y;
       },
     );
+    // Opening the touch dock or changing the speed button can move the playable area.
+    const controls = new ResizeObserver(() => {
+      if (
+        compactLayout.matches &&
+        this.store.world?.teams &&
+        !this.manualCamera &&
+        !this.touchPositions.size
+      ) {
+        this.resize();
+      }
+    });
+    controls.observe(document.querySelector('.hud')!);
+    controls.observe(document.querySelector('.bottom-hud')!);
     this.scale.on('resize', this.resize, this);
     this.unsubscribe = this.store.subscribe(() => this.render());
     this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.updateViews, this);
     this.events.once('shutdown', () => {
       this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.updateViews, this);
+      controls.disconnect();
       this.unsubscribe?.();
       this.scale.off('resize', this.resize, this);
     });
@@ -436,7 +480,11 @@ export class IslandScene extends Phaser.Scene {
     const name =
       seat?.name ??
       (seat?.owner ? t('world.captain', { id: seat.owner.slice(-4) }) : t('island.yours'));
-    this.castleLabel?.setText(name).setPosition(bounds.centerX, bounds.top - 8);
+    const side = seat && this.store.world?.teams?.[seat.slot];
+    const label = side
+      ? `${crewName(this.store.world?.biome, side)} · ${seat.slot + 1} · ${name}`
+      : name;
+    this.castleLabel?.setText(label).setPosition(bounds.centerX, bounds.top - 8);
   }
 
   // Read current zoom/scroll directly: Phaser's inverse matrix updates at render time.
@@ -490,7 +538,8 @@ export class IslandScene extends Phaser.Scene {
     this.ownView?.setHover(point);
   }
   clearSelection() {
-    this.ownView?.clearSelection();
+    this.selectedView?.clearSelection();
+    this.selectedView = undefined;
   }
   focusIsland(slot: number) {
     this.showCastleName();
@@ -500,6 +549,7 @@ export class IslandScene extends Phaser.Scene {
     }
     this.manualCamera = false;
     this.focusSlot = slot;
+    this.focusSide = undefined;
     const bounds = this.views[slot]?.bounds();
     if (bounds) {
       this.frame(bounds.x, bounds.y, bounds.width, bounds.height, 1.4);
@@ -507,7 +557,7 @@ export class IslandScene extends Phaser.Scene {
       this.frame(island.x + 500, island.y + 330, 600, 380, 1.4);
     }
   }
-  overview() {
+  overview(side?: Side) {
     this.showCastleName();
     if (!this.cameras.main) {
       return;
@@ -518,10 +568,12 @@ export class IslandScene extends Phaser.Scene {
     }
     this.manualCamera = false;
     this.focusSlot = null;
+    this.focusSide = side;
     const bounds = this.views
       .filter(
         (_view, slot) =>
           !!this.store.world?.seats[slot] &&
+          (!side || this.store.world.teams?.[slot] === side) &&
           (!this.store.world.round || this.store.world.seats[slot].owner),
       )
       .map((view) => view.bounds());
@@ -565,6 +617,11 @@ export class IslandScene extends Phaser.Scene {
         bottom = (dock?.top ?? screenHeight - 180) - 12;
       }
     }
+    if (this.store.world?.teams && this.store.world.round?.phase !== 'lobby') {
+      const strip = document.getElementById('team-strip')!;
+      const support = strip.querySelector<HTMLElement>('[data-help]');
+      top = Math.max(top, (support ?? strip).getBoundingClientRect().bottom + 8);
+    }
     const availableWidth = Math.max(120, right - left);
     const availableHeight = Math.max(120, bottom - top);
     const zoom = Math.max(
@@ -590,7 +647,7 @@ export class IslandScene extends Phaser.Scene {
       if (this.focusSlot !== null) {
         this.focusIsland(this.focusSlot);
       } else {
-        this.overview();
+        this.overview(this.focusSide);
       }
     });
   }
@@ -607,6 +664,9 @@ export class IslandScene extends Phaser.Scene {
       this.showCastleName();
       this.database = this.store.destination?.database;
       this.focused = false;
+      this.focusSide = undefined;
+      this.selectedView = undefined;
+      this.hovered = undefined;
       this.touchPositions.clear();
       this.pinch = undefined;
       this.dragStart = undefined;
@@ -640,6 +700,7 @@ export class IslandScene extends Phaser.Scene {
         continue;
       }
       this.activeViews.add(this.views[slot]);
+      this.views[slot].setSide(this.store.world?.teams?.[slot], slot === this.store.ownSlot);
       this.views[slot].state = this.store.online ? (seat?.state ?? fresh()) : this.store.state;
       this.views[slot].render();
     }
@@ -649,12 +710,33 @@ export class IslandScene extends Phaser.Scene {
       if (this.store.ownSlot !== null || !this.store.online) {
         this.focusIsland(this.store.ownSlot ?? 0);
       } else {
-        this.overview();
+        this.overview(this.focusSide);
       }
     }
-    const framing = JSON.stringify(
-      this.views.map((view) => [view.state.tiles.length, view.state.phase === 'draft']),
-    );
+    const world = this.store.world;
+    if (
+      world?.teams &&
+      this.focusSlot !== null &&
+      this.focusSlot === this.store.ownSlot &&
+      !this.manualCamera
+    ) {
+      const current = world.seats[this.focusSlot];
+      if (current.state.phase === 'lost') {
+        const next = homeDefense(world, current);
+        if (next) {
+          this.focusIsland(next.slot);
+        }
+      }
+    }
+    const framing = JSON.stringify([
+      world?.teams,
+      world?.teams && world.round?.phase,
+      this.views.map((view) => [
+        view.state.tiles.length,
+        view.state.phase === 'draft',
+        view.state.district?.x,
+      ]),
+    ]);
     if (framing !== this.framingSignature) {
       this.framingSignature = framing;
       // Authoritative drafting updates must not undo the player's pan or pinch.
@@ -662,7 +744,7 @@ export class IslandScene extends Phaser.Scene {
         if (this.focusSlot !== null) {
           this.focusIsland(this.focusSlot);
         } else {
-          this.overview();
+          this.overview(this.focusSide);
         }
       }
     }
@@ -738,6 +820,13 @@ export class IslandScene extends Phaser.Scene {
     }
   }
   private berthPosition(slot: number, index: number): Point {
+    const district = this.views[slot].state.district;
+    // Line up along the outer coast so the next district's ships do not cover the docks.
+    if (district) {
+      const offset = (index - (worldBalance.maxFlightsPerCaptain - 1) / 2) * 1.65;
+      const berth = this.views[slot].project({ x: district.x + offset, y: teamMap.keep + 4 });
+      return { x: berth.x, y: berth.y + airshipPresentation.berthOffsetY };
+    }
     const corner = this.views[slot].project({ x: 3, y: 3 });
     return {
       x:
@@ -839,17 +928,19 @@ export class IslandScene extends Phaser.Scene {
       this.departures.delete(id);
     }
     for (const flight of this.store.world?.flights ?? []) {
-      const from = worldIslands[flight.from],
-        to = worldIslands[flight.to];
+      const teams = this.store.world?.teams;
+      const from = teams ? teamMap.origins[teams[flight.from]] : worldIslands[flight.from],
+        to = teams ? teamMap.origins[teams[flight.to]] : worldIslands[flight.to];
       const snapshot = this.flightSnapshots.get(flight.id);
       if (!snapshot || snapshot.elapsed !== flight.elapsed) {
         this.flightSnapshots.set(flight.id, { elapsed: flight.elapsed, receivedAt: this.time.now });
       }
       let ship = this.airships.get(flight.id);
       if (!ship) {
-        const berth = flight.units
-          ? this.fleets.get(flight.from)?.find((value) => value.flight === undefined)
-          : undefined;
+        const berth =
+          flight.units && flight.departureSlot === undefined
+            ? this.fleets.get(flight.from)?.find((value) => value.flight === undefined)
+            : undefined;
         if (berth) {
           ship = berth.ship;
           this.tweens.killTweensOf(ship);
@@ -881,15 +972,16 @@ export class IslandScene extends Phaser.Scene {
   private flightPosition(flight: Flight, elapsed: number) {
     const from = worldIslands[flight.from],
       to = worldIslands[flight.to];
-    const origin = this.store.world?.seats[flight.from]?.state;
+    const departure = flight.departureSlot ?? flight.from;
+    const origin = this.store.world?.seats[departure]?.state;
     const destination = this.store.world?.seats[flight.to]?.state;
     const berth = this.fleets.get(flight.from)?.find((value) => value.flight === flight.id);
     const start = berth
       ? this.berthPosition(flight.from, berth.index)
       : origin
         ? flight.units
-          ? this.views[flight.from].project({ x: 3, y: 3 })
-          : this.views[flight.from].project(pathFor(origin)[pathFor(origin).length - 1])
+          ? this.berthPosition(departure, 1)
+          : this.views[departure].project(pathFor(origin)[pathFor(origin).length - 1])
         : { x: from.x + 500, y: from.y + 330 };
     const end = destination
       ? this.views[flight.to].project(pathFor(destination)[0])

@@ -47,6 +47,7 @@ export function statisticsMarkup(stats?: RunStatistics): string {
     </dl>
     </details><details class="statistics-fold" data-report-section="raids"><summary class="disclosure-summary">${icon('pierce')}${th('stats.raids')}</summary>
     <dl class="statistics-grid">
+      ${stats.rescues ? metric('stats.rescues', stats.rescues) : ''}
       ${metric('stats.sent', stats.sent)}${metric('stats.raidDamage', stats.raidDamage)}${metric('stats.meatSpent', stats.meatSpent)}
     </dl></details>
     <details class="statistics-fold" data-report-section="defense"><summary class="disclosure-summary">${icon('keep-damage')}${th('stats.keepLost')} · ${format(stats.keepDamage)}</summary><dl class="statistics-grid">${metric('stats.leaks', stats.leaks)}${metric('stats.keepLost', stats.keepDamage)}</dl></details></section>`;
@@ -91,9 +92,9 @@ export class StatisticsPanel {
       }
       const towerStats = document.getElementById('selected-tower-statistics');
       if (towerStats) {
-        const tower = store.state.towers.find(
-          (tower) => tower.id === Number(towerStats.dataset.tower),
-        );
+        const lane = towerStats.dataset.lane;
+        const state = lane ? store.world?.seats[Number(lane)]?.state : store.state;
+        const tower = state?.towers.find((tower) => tower.id === Number(towerStats.dataset.tower));
         towerStats.textContent = t('stats.towerSummary', {
           damage: format(tower?.statistics?.damage ?? 0),
           kills: tower?.statistics?.kills ?? 0,

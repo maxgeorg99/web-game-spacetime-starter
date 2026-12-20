@@ -1,3 +1,4 @@
+import { Battlefield, targetKey } from './battlefield';
 import { interceptProjectile } from './recruit-effects';
 import { dealDamage, type DamageSource } from './statistics';
 import { damageMultiplier, type AttackType } from '../config/damage';
@@ -21,6 +22,7 @@ export function launch(
   magic?: MagicPayload,
   attackType?: AttackType,
   source?: DamageSource,
+  targetState: State = state,
 ) {
   state.projectiles.push({
     source,
@@ -29,7 +31,8 @@ export function launch(
     y: from.y,
     origin: { x: from.x, y: from.y },
     target: target.id,
-    aim: position(target.progress, state),
+    ...(targetState.district ? { targetLane: targetState.district.slot } : {}),
+    aim: position(target.progress, targetState),
     art: definition.art,
     speed: definition.speed,
     damage,
@@ -42,70 +45,99 @@ export function launch(
   });
 }
 
+interface Victim {
+  lane: State;
+  fighter: Fighter;
+  radius: number;
+}
+function* within(
+  field: Battlefield,
+  projectile: Projectile,
+  lane: State,
+  radius: number,
+): Generator<Victim> {
+  if (!projectile.ally) {
+    for (const fighter of lane.recruits) {
+      if (fighter.health <= 0) {
+        continue;
+      }
+      const d = distance(position(fighter.progress, lane), projectile.aim);
+      if (d <= radius) {
+        yield { lane, fighter, radius: d };
+      }
+    }
+    return;
+  }
+  for (const road of field.lanes) {
+    if (!field.intersects(road, projectile.aim, radius)) {
+      continue;
+    }
+    for (const candidate of field.targets(road)) {
+      if (candidate.fighter.health <= 0) {
+        continue;
+      }
+      const d = distance(candidate.point, projectile.aim);
+      if (d <= radius) {
+        yield { lane: road, fighter: candidate.fighter, radius: d };
+      }
+    }
+  }
+}
+
 /** All impact damage, statuses and deterministic jump selection execute on the authority. */
-export function advanceProjectiles(state: State, delta: number) {
+export function advanceProjectiles(state: State, delta: number, field = new Battlefield([state])) {
   const surviving: Projectile[] = [],
     chained: Projectile[] = [];
   for (const projectile of state.projectiles) {
-    const opponents = projectile.ally ? state.enemies : state.recruits;
+    const lane =
+      projectile.targetLane === undefined ? state : field.captains.get(projectile.targetLane);
+    if (!lane || lane.phase === 'lost') {
+      continue;
+    }
+    const opponents = projectile.ally ? lane.enemies : lane.recruits;
     const target = opponents.find((unit) => unit.id === projectile.target && unit.health > 0);
     if (target) {
-      projectile.aim = position(target.progress, state);
+      projectile.aim = position(target.progress, lane);
     }
     const remaining = distance(projectile, projectile.aim);
     projectile.age += delta;
     if (remaining <= projectile.speed * delta) {
-      if (interceptProjectile(state, projectile, target)) {
+      if (interceptProjectile(lane, projectile, target)) {
         continue;
       }
-      for (const unit of opponents) {
-        if (unit.health <= 0) {
-          continue;
-        }
-        const direct = unit.id === target?.id;
-        if (!direct && !projectile.splash) {
-          continue;
-        }
-        const radius = direct ? 0 : distance(position(unit.progress, state), projectile.aim);
-        if (radius <= projectile.splash) {
-          const { centre, edge } = combatBalance.catapultSplash;
+      const hit = (victim: State, unit: Fighter, power: number) => {
+        dealDamage(
+          victim,
+          unit,
+          projectile.damage *
+            power *
+            damageMultiplier(projectile.attackType, unitDef(unit.kind).defenseType),
+          projectile.ally,
+          projectile.source,
+          unit !== target,
+          field,
+        );
+      };
+      if (projectile.splash) {
+        const { centre, edge } = combatBalance.catapultSplash;
+        for (const victim of within(field, projectile, lane, projectile.splash)) {
           const power =
-            !direct && projectile.source?.kind === 'catapult'
-              ? centre - ((centre - edge) * radius) / projectile.splash
+            victim.fighter !== target && projectile.source?.kind === 'catapult'
+              ? centre - ((centre - edge) * victim.radius) / projectile.splash
               : 1;
-          dealDamage(
-            state,
-            unit,
-            projectile.damage *
-              power *
-              damageMultiplier(projectile.attackType, unitDef(unit.kind).defenseType),
-            projectile.ally,
-            projectile.source,
-            unit.id !== target?.id,
-          );
-          if (unit.id === target?.id && projectile.magic) {
-            applyMagic(unit, projectile.magic, projectile.attackType, projectile.source);
-          }
+          hit(victim.lane, victim.fighter, power);
         }
+      } else if (target) {
+        hit(lane, target, 1);
       }
       const spell = projectile.magic;
+      if (target && spell) {
+        applyMagic(target, spell, projectile.attackType, projectile.source);
+      }
       const ignition = !!target && !!spell?.ignite && !spell.chained;
       if (ignition) {
-        for (const unit of opponents) {
-          if (
-            unit.health > 0 &&
-            distance(position(unit.progress, state), projectile.aim) <= magicBalance.igniteRadius
-          ) {
-            dealDamage(
-              state,
-              unit,
-              projectile.damage *
-                damageMultiplier(projectile.attackType, unitDef(unit.kind).defenseType),
-              projectile.ally,
-              projectile.source,
-              unit.id !== target?.id,
-            );
-          }
+        for (const victim of within(field, projectile, lane, magicBalance.igniteRadius)) {
+          hit(victim.lane, victim.fighter, 1);
         }
       }
       state.impacts.push({
@@ -122,27 +154,32 @@ export function advanceProjectiles(state: State, delta: number) {
           : {}),
       });
       if (target && spell && spell.jumps > 0) {
-        const visited = [...spell.visited, target.id];
-        const next = opponents
-          .filter(
-            (unit) =>
-              unit.health > 0 &&
-              !visited.includes(unit.id) &&
-              distance(position(unit.progress, state), projectile.aim) <= spell.jumpRange,
-          )
-          .sort(
-            (a, b) =>
-              distance(position(a.progress, state), projectile.aim) -
-                distance(position(b.progress, state), projectile.aim) || a.id - b.id,
-          )[0];
+        const visited = [...spell.visited, targetKey(lane, target)];
+        let next: Victim | undefined;
+        for (const option of within(field, projectile, lane, spell.jumpRange)) {
+          if (visited.includes(targetKey(option.lane, option.fighter))) {
+            continue;
+          }
+          // Roads iterate in stable seat order. Break ties within one road by fighter id.
+          if (
+            !next ||
+            option.radius < next.radius ||
+            (option.radius === next.radius &&
+              option.lane === next.lane &&
+              option.fighter.id < next.fighter.id)
+          ) {
+            next = option;
+          }
+        }
         if (next) {
           chained.push({
             ...projectile,
             ...projectile.aim,
             origin: { ...projectile.aim },
             id: state.nextId++,
-            target: next.id,
-            aim: position(next.progress, state),
+            target: next.fighter.id,
+            ...(next.lane.district ? { targetLane: next.lane.district.slot } : {}),
+            aim: position(next.fighter.progress, next.lane),
             age: 0,
             launchHeight: 12,
             art: 'magic/lightning-bolt',

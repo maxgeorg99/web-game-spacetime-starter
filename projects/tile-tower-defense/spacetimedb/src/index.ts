@@ -1,3 +1,4 @@
+import { teamResult } from '../../shared/game/teams';
 import { statistics, type RunReport } from '../../shared/game/statistics';
 import { verifiedAccountProfile } from '../../shared/config/auth';
 import { matchOutcome } from '../../shared/game/outcome';
@@ -6,7 +7,7 @@ import { advanceWorld } from '../../shared/game/world-clock';
 import {
   freshWorld,
   joinWorld,
-  worldCommand,
+  applyWorldCommand,
   type WorldState,
   type WorldAction,
 } from '../../shared/game/world';
@@ -340,6 +341,7 @@ export const tick = db.reducer({ onSchedule: clock }, { timer: clock.rowType }, 
           owner: seat.owner!,
           name: seat.name ?? '',
           outcome: matchOutcome(worldState, seat.slot)!,
+          team: teamResult(worldState, seat.slot),
           statistics: statistics(seat.state),
           campaign: seat.state.campaign ?? 'sky-v1',
         }));
@@ -444,7 +446,8 @@ export const world_act = db.reducer(
     }
     try {
       const action = { ...args, type: args.action } as WorldAction;
-      const next = worldCommand(
+      // The decoded row is private to this transaction. Avoid copying a large world twice.
+      const next = applyWorldCommand(
         JSON.parse(row.state),
         ctx.sender.toHexString(),
         args.sequence,

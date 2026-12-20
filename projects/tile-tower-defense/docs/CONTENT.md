@@ -415,3 +415,12 @@ Idles run at six frames per second with staggered starting frames. Larger padded
 sheets preserve the same pixel scale and use measured ground anchors. Reduced
 motion disables idle playback and mooring bob. Full frontend refresh loads the
 new sheets. Manual visual verification of the edge layout is pending.
+
+### Co-op islands and crew art — 2026-12-20
+
+- `shared/config/teams.ts` defines equal teams of two through eight, road geometry, six land drafts, opening raid capacity and rescue cost. The opening lasts 35 seconds. Later planning windows last ten seconds, including after road expansion stops. Each road starts seven rows deep and five columns wide. Each extension adds two rows. The captain chooses the way in and the discovery. Adjacent strips share one island grid.
+- `shared/game/teams.ts` determines friendly roads, legal targets, rescue eligibility and results. Construction on a teammate's road spends the builder's gold. Only that builder upgrades or sells the tower. Kills count for the builder. Bounties and land income stay with the road's captain. Displaced captains earn base income and can still build, raid, reinforce and vote.
+- The server steps each island together. `Battlefield` caches positions for the current step. A tower uses one cooldown across the island and prioritizes the least distance left to a keep. IDs are local to a road. Carry the target road and the source road through projectile impacts, chain lightning and damage over time. Do not persist the cache.
+- A crew can stage 12, 18, 24, 32 and 40 raiders per enemy road for the first five departures, then 48. There is no tower count limit. A rescue costs four meat and sends two archers for up to eight seconds. Each captain can send one and receive one per wave.
+- `shared/config/crews.ts` maps stable save IDs to colors and original 16×16 transparent PNGs under `public/art/crews`. Localize `crew.*` in the UI catalogs. Sky Islands uses Moon Fleet and Sun Fleet, Deep Ocean uses Pirates and Navy, Volcano uses Ash Legion and Ember Guard, and Highlands uses Wolf Clan and Eagle Clan. The art pack loads all eight before play. Only co-op displays them. History uses the saved campaign.
+- Run `bun run balance:teams 3` for three seeds across the four biomes and seven sizes. Each pairing runs twice with sides reversed and fails on score or activity differences. Add `opening` after the seed count to measure focused and distributed first-wave raids for each recruit. These commands produce one JSON record per run. Simulation timings exclude database and network costs.

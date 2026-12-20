@@ -172,7 +172,9 @@ export class GameAudio {
     const outcome = matchOutcome(this.store.world, this.store.ownSlot);
     if (this.observed && outcome && !this.outcome) {
       this.stopVoices();
-      this.play(outcome === 'victory' ? 'victory' : 'defeat');
+      if (outcome !== 'draw') {
+        this.play(outcome === 'victory' ? 'victory' : 'defeat');
+      }
     }
     this.outcome = outcome;
     this.observed = true;
@@ -185,12 +187,15 @@ export class GameAudio {
     for (const seat of seats) {
       const state = seat.state,
         previous = this.snapshots.get(seat.slot);
+      const towers = this.store.world?.teams
+        ? state.towers.filter((tower) => tower.builder === this.store.ownSlot)
+        : state.towers;
       const current: Snapshot = {
         lives: state.lives,
         phase: state.phase,
         wave: state.wave,
-        towers: state.towers.length,
-        ranks: JSON.stringify(state.towers.map((tower) => tower.ranks)),
+        towers: towers.length,
+        ranks: JSON.stringify(towers.map((tower) => tower.ranks)),
         projectiles: new Set(state.projectiles.map((projectile) => projectile.id)),
         impacts: state.impacts,
       };
@@ -199,13 +204,15 @@ export class GameAudio {
         continue;
       } // Joining/reconnecting never replays old battles.
       const own = !this.store.online || seat.slot === this.store.ownSlot;
-      if (own) {
+      if (own || this.store.world?.teams) {
         if (current.towers > previous.towers) {
           this.play('build');
         } else if (current.towers === previous.towers && current.ranks !== previous.ranks) {
           this.play('upgrade');
         }
-        if (current.phase === 'lost' && previous.phase !== 'lost') {
+      }
+      if (own) {
+        if (!this.store.world?.teams && current.phase === 'lost' && previous.phase !== 'lost') {
           this.play('defeat');
         } else if (
           (current.wave !== previous.wave ||

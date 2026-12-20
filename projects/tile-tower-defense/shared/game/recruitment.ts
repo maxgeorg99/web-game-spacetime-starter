@@ -1,3 +1,4 @@
+import { districtWidth, teamMap } from '../config/teams';
 import { recruitmentEdge } from '../config/recruitment';
 import { recruitableUnits } from '../config/bevy-units';
 import type { Point, State } from './model';
@@ -8,6 +9,13 @@ const same = (a: Point, b: Point) => a.x === b.x && a.y === b.y;
 export function recruitmentCells(state: State): Point[] {
   if (!state.path) {
     return [];
+  }
+  if (state.district) {
+    const x = state.district.x - teamMap.halfWidth;
+    return Array.from({ length: districtWidth * 2 }, (_, i) => ({
+      x: x + (i % districtWidth),
+      y: teamMap.keep + 1 + Math.floor(i / districtWidth),
+    }));
   }
   return recruitmentEdge.filter(
     (cell) =>

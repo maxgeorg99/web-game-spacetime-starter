@@ -1,3 +1,4 @@
+import { activeCaptain, canDefend, canRaid, rescueBlocked, underPressure } from './teams';
 import { recruitmentCells } from './recruitment';
 import { campaignWaves } from '../config/campaigns';
 import { balance, towers, tileDef, treeDef } from '../config';
@@ -49,21 +50,51 @@ export function chooseComAction(
   world: WorldState,
   seat: WorldSeat,
   allowRaids = true,
+  towerCounts?: readonly number[],
 ): WorldAction | undefined {
-  const s = seat.state;
+  const home = seat.state;
   const phase = world.round?.phase;
-  if (!seat.com || !seat.owner || s.phase === 'lost' || s.phase === 'won') {
+  if (!seat.com || !activeCaptain(world, seat) || home.phase === 'won') {
     return;
   }
   if (!phase || phase === 'lobby' || phase === 'finished') {
     return;
   }
   const profile = comCaptain(seat.com.captain, seat.slot);
+  let defend = seat;
+  if (world.teams) {
+    const allies = world.seats
+      .filter((s) => s.slot !== seat.slot && canDefend(world, seat.slot, s.slot))
+      .sort((a, b) => a.state.lives - b.state.lives || a.slot - b.slot);
+    if (phase === 'combat') {
+      const help = allies.find(
+        (ally) =>
+          underPressure(ally.state) &&
+          !rescueBlocked(world, seat.slot, ally.slot, ally.state.wave + 1),
+      );
+      if (help) {
+        return { type: 'reinforce', target: help.slot, count: help.state.wave + 1 };
+      }
+    }
+    const weak = allies[0];
+    if (
+      weak &&
+      (home.phase === 'lost' ||
+        (home.phase !== 'draft' &&
+          home.towers.length >= profile.initialTowers &&
+          weak.state.lives < home.lives &&
+          weak.state.towers.length < home.towers.length))
+    ) {
+      defend = weak;
+    }
+  }
+  const district = world.teams ? { target: defend.slot } : {};
+  const s = defend === seat ? home : { ...defend.state, gold: home.gold, meat: home.meat };
   const seed = seat.com.seed ?? seat.slot + 1;
   const threatened =
     s.lives / balance.keepHealth < comBalance.responseHealth ||
-    world.flights.some((flight) => flight.to === seat.slot);
-  if (phase === 'draft' && s.phase === 'draft') {
+    world.flights.some((flight) => flight.to === defend.slot);
+  if (phase === 'draft' && defend === seat && s.phase === 'draft') {
     const expansion = pick(
       expansionCells(s).flatMap((cell) =>
         s.offers.map((kind) => {
@@ -97,9 +128,7 @@ export function chooseComAction(
     if (remaining <= 0) {
       return;
     }
-    const opponents = world.seats.filter(
-      (other) => other.owner && other.slot !== seat.slot && other.state.phase !== 'lost',
-    );
+    const opponents = world.seats.filter((other) => canRaid(world, seat.slot, other.slot));
     const units = recruitableUnits.filter((unit) => unit.meatCost <= s.meat);
     const unit = pick(
       units.map((unit) => ({
@@ -126,7 +155,7 @@ export function chooseComAction(
           count > 0
             ? (retaliation *
                 (1 + profile.targetWeakness * (1 - opponent.state.lives / balance.keepHealth))) /
-              (1 + opponent.state.towers.length * 0.12)
+              (1 + (towerCounts?.[opponent.slot] ?? opponent.state.towers.length) * 0.12)
             : 0,
       };
     });
@@ -178,7 +207,7 @@ export function chooseComAction(
             0,
           );
           return {
-            value: { type: 'build' as const, kind: def.id, x: cell.x, y: cell.y },
+            value: { type: 'build' as const, kind: def.id, x: cell.x, y: cell.y, ...district },
             score: ((coverageScore * stats.damage) / stats.cooldown / def.cost) * preference,
           };
         });
@@ -188,21 +217,23 @@ export function chooseComAction(
       return towers.find((t) => t.id === action.kind)!.cost <= s.gold ? action : raid();
     }
   }
-  const upgrades = s.towers.flatMap((tower) =>
-    treeDef(tower.kind)
-      .nodes.filter((node) => !upgradeFailure(s, tower, node.id))
-      .map((node) => ({
-        value: { type: 'upgrade' as const, tower: tower.id, node: node.id },
-        score:
-          (node.branch === profile.upgradeBranch ? comBalance.preferredBranch : 1) *
-          (node.stat === 'damage' || node.stat === 'splash'
-            ? comBalance.damageWeight
-            : node.stat === 'attackSpeed'
-              ? comBalance.speedWeight
-              : 1) *
-          (tower.kind === 'catapult' || tower.kind === 'holy' ? comBalance.splashTowerWeight : 1),
-      })),
-  );
+  const upgrades = s.towers
+    .filter((tower) => !world.teams || tower.builder === seat.slot)
+    .flatMap((tower) =>
+      treeDef(tower.kind)
+        .nodes.filter((node) => !upgradeFailure(s, tower, node.id))
+        .map((node) => ({
+          value: { type: 'upgrade' as const, tower: tower.id, node: node.id, ...district },
+          score:
+            (node.branch === profile.upgradeBranch ? comBalance.preferredBranch : 1) *
+            (node.stat === 'damage' || node.stat === 'splash'
+              ? comBalance.damageWeight
+              : node.stat === 'attackSpeed'
+                ? comBalance.speedWeight
+                : 1) *
+            (tower.kind === 'catapult' || tower.kind === 'holy' ? comBalance.splashTowerWeight : 1),
+        })),
+    );
   const upgrade = pick(upgrades, seed);
   if (upgrade) {
     return upgrade;
@@ -226,8 +257,11 @@ export function stepComs(world: WorldState, allowRaids = true): boolean {
   if (!world.round || ['lobby', 'finished'].includes(world.round.phase)) {
     return changed;
   }
+  // Both teams see the same start-of-tick defenses when choosing raid targets.
+  // Within a team, keep resolving purchases in order to respect contested cells and rescue limits.
+  const towerCounts = world.teams ? world.seats.map((s) => s.state.towers.length) : undefined;
   for (const slot of world.seats
-    .filter((seat) => seat.com && seat.state.phase !== 'lost')
+    .filter((seat) => seat.com && activeCaptain(world, seat))
     .map((seat) => seat.slot)) {
     const seat = world.seats[slot];
     const agent = seat.com!;
@@ -238,7 +272,7 @@ export function stepComs(world: WorldState, allowRaids = true): boolean {
     if (agent.decisionIn > 0.000001) {
       continue;
     }
-    const action = chooseComAction(world, seat, allowRaids);
+    const action = chooseComAction(world, seat, allowRaids, towerCounts);
     agent.seed = nextComSeed(agent.seed!);
     agent.decisionIn = profile.decisionSeconds * (0.75 + roll(agent.seed, 101) * 0.5);
     if (!action) {

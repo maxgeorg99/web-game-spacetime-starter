@@ -1,3 +1,4 @@
+import { teamMap } from '../config/teams';
 import { recruitmentCells } from './recruitment';
 import { road, type TileId } from '../config';
 import { expansionBalance } from '../config/expansion';
@@ -12,10 +13,41 @@ export interface PathExtension {
   land: Point[];
   discovery: Point;
 }
+/** Each choice reveals two fresh rows. A bend stays inside its district, so adjacent
+ * captains can draft concurrently without racing for the same path or income tile. */
+function districtExtensions(s: State): PathExtension[] {
+  if ((s.expansions ?? 0) >= teamMap.drafts) {
+    return [];
+  }
+  const center = s.district!.x;
+  const { x, y } = s.path![0];
+  const land: Point[] = [];
+  for (let dx = -teamMap.halfWidth; dx <= teamMap.halfWidth; dx++) {
+    land.push({ x: center + dx, y: y - 1 }, { x: center + dx, y: y - 2 });
+  }
+  const ends = x === center ? [center - 1, center + 1] : [center, x];
+  return ends.map((end) => {
+    const entrance = { x: end, y: y - 2 };
+    const path = [entrance, { x: end, y: y - 1 }];
+    if (x !== end) {
+      path.push({ x, y: y - 1 });
+    }
+    // A straight extension can pair a discovery with the preceding verge.
+    // Always placing it on the far row made adjacency bonuses unreachable.
+    const discovery = {
+      x: end + Math.sign(end - center || x - center),
+      y: end === x ? y - 1 : y - 2,
+    };
+    return { entrance, path, land, discovery };
+  });
+}
 /** Valid choices never replace buildings, special terrain, or an existing road. */
 export function pathExtensions(s: State): PathExtension[] {
   if (!s.path) {
     return [];
+  }
+  if (s.district) {
+    return districtExtensions(s);
   }
   const reserved = recruitmentCells(s);
   const path = s.path;

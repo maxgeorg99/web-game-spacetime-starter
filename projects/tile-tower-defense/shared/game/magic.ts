@@ -1,3 +1,4 @@
+import type { Battlefield } from './battlefield';
 import { hasAbility } from './recruit-effects';
 import { recruitEffects } from '../config/recruit-effects';
 import { credit, dealDamage, type DamageSource } from './statistics';
@@ -96,7 +97,13 @@ export function applyMagic(
   }
 }
 /** Only the shared scheduled simulation advances statuses or applies damage. */
-export function tickMagic(fighter: Fighter, dt: number, state?: State, ally = true) {
+export function tickMagic(
+  fighter: Fighter,
+  dt: number,
+  state?: State,
+  ally = true,
+  field?: Battlefield,
+) {
   if (fighter.health <= 0) {
     return;
   }
@@ -110,6 +117,8 @@ export function tickMagic(fighter: Fighter, dt: number, state?: State, ally = tr
         damageMultiplier(fighter.burn.attackType, unitDef(fighter.kind).defenseType),
       ally,
       fighter.burn.source,
+      false,
+      field,
     );
     fighter.burn.remaining = Math.max(0, fighter.burn.remaining - dt);
     if (!fighter.burn.remaining) {
@@ -118,13 +127,14 @@ export function tickMagic(fighter: Fighter, dt: number, state?: State, ally = tr
   }
   if (state && ally && fighter.health > 0) {
     const frozen = Math.min(dt, fighter.freeze ?? 0);
-    credit(state, fighter.freezeSource, 'controlSeconds', frozen);
+    credit(state, fighter.freezeSource, 'controlSeconds', frozen, field);
     if (fighter.chill) {
       credit(
         state,
         fighter.chill.source,
         'controlSeconds',
         Math.max(0, Math.min(dt, fighter.chill.remaining) - frozen) * fighter.chill.strength,
+        field,
       );
     }
   }

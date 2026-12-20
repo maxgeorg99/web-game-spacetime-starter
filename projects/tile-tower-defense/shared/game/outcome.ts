@@ -1,3 +1,4 @@
+import { teamResult, teamOutcome } from './teams';
 import type { WorldState } from './world';
 export type MatchOutcome = 'victory' | 'defeat' | 'draw';
 export function matchOutcome(
@@ -10,6 +11,12 @@ export function matchOutcome(
   const seat = world.seats.find((seat) => seat.slot === slot && seat.owner);
   if (!seat) {
     return;
+  }
+  if (world.teams) {
+    if (world.round.phase !== 'finished') {
+      return;
+    }
+    return teamOutcome(teamResult(world, slot)!);
   }
   if (seat.state.phase === 'lost') {
     return 'defeat';

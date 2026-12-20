@@ -1,3 +1,4 @@
+import { readyToStart } from '../shared/game/teams';
 import { t, type TranslationKey } from './i18n';
 import type { GameStore } from './store';
 
@@ -95,11 +96,19 @@ export class GameplayTutorial {
       if (captains[0]?.slot !== ownSlot) {
         return { step: 'waitHost' };
       }
+      if (world.teams && !readyToStart(world)) {
+        return { step: 'teams' };
+      }
       return { step: captains.length < 2 ? 'opponent' : 'start' };
     }
 
     const drafted = (state.expansions ?? 0) > 0;
-    const built = state.towers.length > 0 || (state.statistics?.buildGold ?? 0) > 0;
+    const hasTower = world.teams
+      ? world.seats.some(
+          (s) => s.state.phase !== 'lost' && s.state.towers.some((t) => t.builder === ownSlot),
+        )
+      : state.towers.length > 0;
+    const built = hasTower || (state.statistics?.buildGold ?? 0) > 0;
     const upgraded =
       (state.statistics?.upgradeGold ?? 0) > 0 ||
       state.towers.some((tower) => Object.values(tower.ranks).some((rank) => rank > 0));
@@ -108,6 +117,16 @@ export class GameplayTutorial {
     const goals = [drafted, built, upgraded, cleared, launched];
     const progress = { completed: goals.filter(Boolean).length, total: goals.length };
 
+    if (world.teams && phase !== 'finished' && state.phase === 'lost') {
+      return { step: 'displaced', ...progress };
+    }
+    if (
+      world.teams &&
+      ((phase === 'combat' && !cleared) || progress.completed === progress.total) &&
+      phase !== 'finished'
+    ) {
+      return { step: 'rescue', ...progress };
+    }
     if (progress.completed === progress.total) {
       return { step: 'complete', ...progress };
     }
@@ -118,7 +137,7 @@ export class GameplayTutorial {
       const step = this.controls.draftSelected ? 'draftDirection' : 'draftCard';
       return { step, ...progress };
     }
-    if (state.towers.length === 0) {
+    if (!hasTower) {
       return { step: this.controls.buildSelected ? 'buildPlace' : 'buildCard', ...progress };
     }
     if (cleared && !upgraded) {

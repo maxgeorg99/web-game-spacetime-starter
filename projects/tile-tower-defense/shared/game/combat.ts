@@ -1,3 +1,4 @@
+import { Battlefield, type Target } from './battlefield';
 import { tickRecruitAbilities, recruitSpeedMultiplier } from './recruit-effects';
 import { neutralWaveHealth, waveBounty } from './unit-balance';
 import { campaignWaves } from '../config/campaigns';
@@ -24,55 +25,93 @@ export function step(
   if (s.phase !== 'combat' && (!defendBetweenWaves || s.phase === 'lost')) {
     return;
   }
-  migrateMages(s);
+  runCombat(new Battlefield([s]), onLeak, automaticCompletion);
+}
+
+/** A single phased step prevents a road from moving, leaking or paying bounties
+ * before towers on another road have resolved their shots. */
+export function stepIsland(states: State[], onLeak?: (enemy: Fighter, damage: number) => void) {
+  runCombat(new Battlefield(states), onLeak, false);
+}
+
+function runCombat(
+  field: Battlefield,
+  onLeak: ((enemy: Fighter, damage: number) => void) | undefined,
+  automaticCompletion: boolean,
+) {
   const dt = balance.tickSeconds;
-  const road = pathFor(s);
-  s.impacts = [];
-  for (const fighter of s.enemies) {
-    tickMagic(fighter, dt, s, true);
+  for (const s of field.lanes) {
+    migrateMages(s);
+    s.impacts = [];
+    for (const fighter of s.enemies) {
+      tickMagic(fighter, dt, s, true, field);
+    }
+    for (const fighter of s.recruits) {
+      tickMagic(fighter, dt, s, false);
+    }
+    tickRecruitAbilities(s, dt);
   }
-  for (const fighter of s.recruits) {
-    tickMagic(fighter, dt, s, false);
+  for (const s of field.lanes) {
+    advanceProjectiles(s, dt, field);
   }
-  tickRecruitAbilities(s, dt);
-  advanceProjectiles(s, dt);
-  s.spawnIn -= dt;
-  if (s.phase === 'combat' && s.queue.length && s.spawnIn <= 0) {
-    const kind = s.queue.shift()!;
-    const wave = campaignWaves(s.campaign)[s.wave];
-    const health = neutralWaveHealth(kind, wave.healthMultiplier, s.wave);
-    s.enemies.push({ id: s.nextId++, kind, progress: 0, health, maxHealth: health, cooldown: 0 });
-    s.spawnIn += wave.interval;
+  for (const s of field.lanes) {
+    s.spawnIn -= dt;
+    if (s.phase === 'combat' && s.queue.length && s.spawnIn <= 0) {
+      const kind = s.queue.shift()!;
+      const wave = campaignWaves(s.campaign)[s.wave];
+      const health = neutralWaveHealth(kind, wave.healthMultiplier, s.wave);
+      s.enemies.push({ id: s.nextId++, kind, progress: 0, health, maxHealth: health, cooldown: 0 });
+      s.spawnIn += wave.interval;
+    }
   }
-  // All towers fire before movement. Share positions across ready towers.
-  let targets: { fighter: Fighter; point: ReturnType<typeof position> }[] | undefined;
+  for (const s of field.lanes) {
+    fireTowers(s, field, dt);
+  }
+  for (const s of field.lanes) {
+    moveFighters(s, dt, onLeak, automaticCompletion);
+  }
+}
+
+function fireTowers(s: State, field: Battlefield, dt: number) {
   for (const tower of s.towers) {
     tower.cooldown = Math.max(0, tower.cooldown - dt);
-    if (tower.cooldown > 0 || !s.enemies.length) {
+    if (tower.cooldown > 0 || (!s.district && !s.enemies.length)) {
       continue;
     }
     const stats = effectiveStats(tower, s);
-    targets ??= s.enemies
-      .filter((e) => e.health > 0)
-      .map((fighter) => ({ fighter, point: position(fighter.progress, s) }));
-    let target: Fighter | undefined;
-    for (const { fighter, point } of targets) {
-      if (
-        target &&
-        (fighter.progress < target.progress ||
-          (fighter.progress === target.progress && fighter.id >= target.id))
-      ) {
+    let target: Target | undefined;
+    for (const lane of field.lanes) {
+      if (!field.intersects(lane, tower, stats.range)) {
         continue;
       }
-      if (distance(tower, point) <= stats.range) {
-        target = fighter;
+      for (const candidate of field.targets(lane)) {
+        if (candidate.fighter.health <= 0) {
+          continue;
+        }
+        // Compare raw progress on the same road. Subtracting nearly equal
+        // progress from a long road can round distinct positions to a tie.
+        if (target) {
+          if (lane === target.lane) {
+            const delta = candidate.fighter.progress - target.fighter.progress;
+            if (delta < 0 || (delta === 0 && candidate.fighter.id >= target.fighter.id)) {
+              continue;
+            }
+          } else if (candidate.remaining >= target.remaining) {
+            // Different roads use distance to their respective keeps, then stable slot order.
+            continue;
+          }
+        }
+        if (distance(tower, candidate.point) <= stats.range) {
+          target = candidate;
+        }
       }
     }
     if (!target) {
       continue;
     }
     tower.casts = (tower.casts ?? 0) + 1;
-    credit(s, towerSource(tower), 'shots', 1);
+    const source = towerSource(tower, s);
+    credit(s, source, 'shots', 1, field);
     const spell = tower.kind === 'sentinel' ? magicSpell(tower, stats.damage) : undefined;
     const definition = spell
       ? { ...towerDef(tower.kind).projectile, art: `magic/${spell.school}-bolt` }
@@ -80,7 +119,7 @@ export function step(
     launch(
       s,
       tower,
-      target,
+      target.fighter,
       definition,
       stats.damage,
       stats.splash,
@@ -88,10 +127,20 @@ export function step(
       48,
       spell,
       towerDef(tower.kind).attackType,
-      towerSource(tower),
+      source,
+      target.lane,
     );
     tower.cooldown = stats.cooldown;
   }
+}
+
+function moveFighters(
+  s: State,
+  dt: number,
+  onLeak: ((enemy: Fighter, damage: number) => void) | undefined,
+  automaticCompletion: boolean,
+) {
+  const road = pathFor(s);
   // Recruits and enemies acquire spatial targets. Melee contact blocks passage; ranged units may stop earlier.
   function advance(f: Fighter, opponents: Fighter[], direction: 1 | -1) {
     if (f.health <= 0 || (f.freeze ?? 0) > 0) {
@@ -111,7 +160,8 @@ export function step(
     let nearest = def.range;
     let blocked = false;
     for (const opponent of opponents) {
-      if (opponent.health <= 0) {
+      // Unarmed neutrals must never stall on a temporary rescue squad.
+      if (opponent.health <= 0 || (opponent.rescue && !def.damage)) {
         continue;
       }
       if (Math.abs(opponent.progress - f.progress) < 0.4) {
@@ -164,6 +214,9 @@ export function step(
   }
   for (const recruit of s.recruits) {
     advance(recruit, s.enemies, -1);
+    if (recruit.rescue) {
+      recruit.rescue.remaining -= dt;
+    }
   }
   for (const enemy of s.enemies) {
     advance(enemy, s.recruits, 1);
@@ -195,9 +248,16 @@ export function step(
   }
   s.enemies = s.enemies.filter((e) => e.health > 0 && e.progress < road.length - 1);
   s.retired += s.recruits.filter((r) => r.health > 0 && r.progress <= 0).length;
-  s.recruits = s.recruits.filter((r) => r.health > 0 && r.progress > 0);
+  s.recruits = s.recruits.filter(
+    (r) => r.health > 0 && r.progress > 0 && (!r.rescue || r.rescue.remaining > 0.000001),
+  );
   if (s.lives <= 0) {
     s.phase = 'lost';
+    if (s.district) {
+      s.enemies = [];
+      s.recruits = [];
+      s.recruitEvents = [];
+    }
     s.projectiles = [];
     s.queue = [];
     s.impacts = [];

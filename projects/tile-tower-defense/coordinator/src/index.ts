@@ -1,3 +1,4 @@
+import { validTeamResult } from '../../shared/game/teams';
 import { verifiedAccountProfile } from '../../shared/config/auth';
 import { campaigns } from '../../shared/config/campaigns';
 import { Identity } from 'spacetimedb';
@@ -391,6 +392,11 @@ export const receive_run_reports = db.reducer({ reports: t.string() }, (ctx, { r
         !/^[a-f0-9]{64}$/i.test(row.owner) ||
         !['victory', 'defeat', 'draw'].includes(row.outcome) ||
         row.statistics?.version !== 1 ||
+        (row.team !== undefined && !validTeamResult(row.team, row.outcome)) ||
+        (row.statistics.rescues !== undefined &&
+          (!Number.isInteger(row.statistics.rescues) ||
+            row.statistics.rescues < 0 ||
+            row.statistics.rescues > row.statistics.waves + 1)) ||
         (row.campaign !== undefined && !Object.hasOwn(campaigns, row.campaign)),
     )
   ) {

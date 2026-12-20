@@ -1,3 +1,6 @@
+import { crewResult, crest } from './crews';
+import { campaignBiome } from '../shared/config/biomes';
+import { teamResult } from '../shared/game/teams';
 import { statisticsMarkup } from './statistics';
 import { matchOutcome } from '../shared/game/outcome';
 import { comCaptain } from '../shared/config/com';
@@ -47,17 +50,26 @@ export class ResultScreen {
       const seat = store.world!.seats[store.ownSlot!];
       dialog.dataset.outcome = outcome;
       document.getElementById('result-title')!.textContent = t(`result.${outcome}`);
-      document.getElementById('result-message')!.textContent = t(
-        round?.waveLimitReached
-          ? 'result.waveLimit'
-          : finished
-            ? 'result.finished'
-            : 'result.eliminated',
-        { waves: worldBalance.matchWaves },
-      );
+      const team = teamResult(store.world!, seat.slot);
+      const message = document.getElementById('result-message')!;
+      const biome = campaignBiome(seat.state.campaign);
+      message.textContent = team
+        ? crewResult(biome, team)
+        : t(
+            round?.waveLimitReached
+              ? 'result.waveLimit'
+              : finished
+                ? 'result.finished'
+                : 'result.eliminated',
+            { waves: worldBalance.matchWaves },
+          );
+      if (team) {
+        message.insertAdjacentHTML('afterbegin', crest(biome, team.side));
+        message.insertAdjacentHTML('beforeend', crest(biome, team.side === 'A' ? 'B' : 'A'));
+      }
       document.getElementById('result-stats')!.textContent = t('result.stats', {
         waves: seat.cycles * waves.length + seat.state.wave,
-        kills: seat.state.kills,
+        kills: team ? (seat.state.statistics?.kills ?? 0) : seat.state.kills,
       });
       document.getElementById('result-report')!.innerHTML = statisticsMarkup(seat.state.statistics);
       const portrait = document.getElementById('result-portrait') as HTMLImageElement;

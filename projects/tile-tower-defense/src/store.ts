@@ -202,7 +202,7 @@ export class GameStore {
     try {
       await this.connection.reducers.worldAct({
         sequence: this.sequence,
-        target: 'target' in action ? action.target : 0,
+        target: ('target' in action ? action.target : undefined) ?? this.ownSlot ?? 0,
         count: 'count' in action ? action.count : 0,
         action: action.type,
         kind: 'kind' in action ? (action.kind ?? '') : '',

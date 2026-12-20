@@ -28,6 +28,8 @@ import type { TileId } from '../shared/config';
 import { placementEffect } from '../shared/game/rules';
 import { t } from './i18n';
 import { factionArt, factions, type Faction } from '../shared/config/factions';
+import { crews } from '../shared/config/crews';
+import { teamMap, type Side } from '../shared/config/teams';
 import { worldIslands } from '../shared/config/world';
 import Phaser from 'phaser';
 import { balance, holyBoltArt, tileDef, towerDef, unitDef } from '../shared/config';
@@ -74,11 +76,26 @@ export class IslandView {
   constructor(
     private scene: Phaser.Scene,
     public state: State,
-    private origin: Point,
+    private classicOrigin: Point,
     private faction: Faction,
   ) {
     this.land = this.add.container(0, 0);
     this.highlight = this.add.graphics().setDepth(999);
+  }
+  private side?: Side;
+  private get origin(): Point {
+    return this.side ? teamMap.origins[this.side] : this.classicOrigin;
+  }
+  private ownRoad = false;
+  private get showDraft() {
+    return this.state.phase === 'draft' && (!this.side || this.ownRoad);
+  }
+  setSide(side: Side | undefined, ownRoad: boolean) {
+    if (this.side !== side || (side && this.ownRoad !== ownRoad)) {
+      this.reset();
+      this.side = side;
+    }
+    this.ownRoad = ownRoad;
   }
   reset() {
     this.clearBattlefield();
@@ -327,15 +344,14 @@ export class IslandView {
     const cells = [
       ...this.state.tiles,
       ...recruitmentCells(this.state),
-      ...(this.state.phase === 'draft'
-        ? pathExtensions(this.state).flatMap((option) => option.land)
-        : []),
+      ...(this.showDraft ? pathExtensions(this.state).flatMap((option) => option.land) : []),
     ];
     const points = cells.map((p) => this.project(p));
-    const left = Math.min(...points.map((p) => p.x)) - 80;
+    const left = Math.min(...points.map((p) => p.x)) - (this.side ? 148 : 80);
     const right = Math.max(...points.map((p) => p.x)) + 80;
     const top = Math.min(...points.map((p) => p.y)) - 100;
-    const bottom = Math.max(...points.map((p) => p.y)) + (this.state.path ? 110 : 85);
+    const bottom =
+      Math.max(...points.map((p) => p.y)) + (this.side ? 148 : this.state.path ? 110 : 85);
     return {
       x: (left + right) / 2,
       y: (top + bottom) / 2,
@@ -494,7 +510,17 @@ export class IslandView {
       }
       if (art) {
         const sprite = this.add
-          .image(x, y + 10, factionArt(art, this.faction), 0)
+          .image(
+            x,
+            y + 10,
+            factionArt(
+              art,
+              building?.builder !== undefined
+                ? worldIslands[building.builder].faction
+                : this.faction,
+            ),
+            0,
+          )
           .setOrigin(0.5, 1);
         const width = core
           ? 92
@@ -524,19 +550,27 @@ export class IslandView {
       }
     }
     const marker = this.project(defeated ? keep : road[0]);
+    const crew = this.side && crews[biome][this.side];
+    const markerX = marker.x - (crew && !defeated ? 29 : 0);
+    const markerY = marker.y + (defeated ? 24 : crew ? -56 : -80);
+    if (crew) {
+      this.land.add(this.add.image(markerX - 20, markerY, crew.art).setDisplaySize(24, 24));
+    }
     this.land.add(
       this.add
         .text(
-          marker.x,
-          marker.y + (defeated ? 24 : -80),
-          t(defeated ? 'wave.destroyed' : 'island.incoming'),
+          markerX + (crew ? 12 : 0),
+          markerY,
+          crew && s.district
+            ? `${s.district.slot + 1} ${defeated ? '×' : '↓'}`
+            : t(defeated ? 'wave.destroyed' : 'island.incoming'),
           {
             fontFamily: 'Fira',
             resolution: Math.max(2, window.devicePixelRatio * 2),
             fontSize: '13px',
             fontStyle: 'bold',
-            color: defeated ? '#f5e8d5' : '#dcfcff',
-            backgroundColor: defeated ? '#453738' : '#164250',
+            color: defeated ? '#f5e8d5' : this.ownRoad && crew ? '#ffda80' : '#dcfcff',
+            backgroundColor: defeated ? '#453738' : (crew?.banner ?? '#164250'),
             padding: { x: 6, y: 4 },
           },
         )
@@ -598,7 +632,7 @@ export class IslandView {
     if (this.state.phase === 'lost') {
       return;
     }
-    if (this.state.phase === 'draft' && this.state.path) {
+    if (this.showDraft && this.state.path) {
       const entry = this.project(pathFor(this.state)[0]);
       for (const option of pathExtensions(this.state)) {
         const end = this.project(option.entrance);
@@ -631,7 +665,7 @@ export class IslandView {
         g.lineStyle(3, color, 0.9).strokeEllipse(end.x, end.y, 76, 38);
       }
     }
-    if (this.state.phase === 'draft') {
+    if (this.showDraft) {
       for (const cell of expansionCells(this.state)) {
         const p = this.project(cell);
         g.lineStyle(1, 0xf7ebc0, 0.8).strokePoints(
@@ -645,7 +679,7 @@ export class IslandView {
         );
       }
     }
-    if (this.state.phase === 'draft' && this.draftKind && this.hover) {
+    if (this.showDraft && this.draftKind && this.hover) {
       const cell = this.hover,
         p = this.project(cell);
       const valid = expansionCells(this.state).some((other) => sameCell(cell, other));
@@ -912,7 +946,7 @@ export class IslandView {
       s.campaign,
       s.tiles,
       s.path,
-      s.towers.map((t) => [t.id, t.x, t.y, t.kind, t.school, t.ranks]),
+      s.towers.map((t) => [t.id, t.x, t.y, t.kind, t.school, t.ranks, t.builder]),
     ]);
     const landChanged = key !== this.landKey;
     if (landChanged) {
@@ -951,17 +985,19 @@ export class IslandView {
       if (!sprite) {
         continue;
       }
+      const faction =
+        tower.builder === undefined ? this.faction : worldIslands[tower.builder].faction;
       const cooldown = effectiveStats(tower, this.state).cooldown;
       const duration = Math.min(1.1, cooldown);
       const elapsed = Math.max(0, cooldown - tower.cooldown);
       if (tower.cooldown > 0 && elapsed < duration && !reducedMotion) {
         const frame = Math.min(12, Math.floor((elapsed / duration) * 13));
         sprite.setTexture(
-          factionArt(frame < 9 ? 'catapult-fire' : 'catapult-load', this.faction),
+          factionArt(frame < 9 ? 'catapult-fire' : 'catapult-load', faction),
           frame < 9 ? frame : frame - 9,
         );
       } else {
-        sprite.setTexture(factionArt('catapult', this.faction));
+        sprite.setTexture(factionArt('catapult', faction));
       }
     }
     const live = new Set<number>();
@@ -983,7 +1019,9 @@ export class IslandView {
         const bodyHeight = (visual.groundY - visual.topY) * visual.frameSize * visual.scale;
         const barY = -bodyHeight - 8;
         const faction = ally
-          ? this.faction
+          ? f.rescue
+            ? worldIslands[f.rescue.from].faction
+            : this.faction
           : f.captainSlot !== undefined
             ? worldIslands[f.captainSlot]?.faction
             : undefined;
@@ -1054,6 +1092,23 @@ export class IslandView {
           .fillRoundedRect(-16, barY, 32, 4, 2)
           .fillStyle(faction ? factions[faction].color : 0xe4a17f)
           .fillRect(-15, barY + 1, 30 * Math.max(0, f.health / f.maxHealth), 2);
+        if (f.rescue) {
+          this.polygon(
+            actor.bar,
+            [
+              [-7, barY - 14],
+              [7, barY - 14],
+              [6, barY - 7],
+              [0, barY - 3],
+              [-6, barY - 7],
+            ],
+            0x23575b,
+          );
+          actor.bar
+            .lineStyle(2, 0xb7ffe0)
+            .lineBetween(-3, barY - 10, 3, barY - 10)
+            .lineBetween(0, barY - 13, 0, barY - 7);
+        }
         if (f.ability) {
           if (f.ability.shield > 0) {
             const shield = recruitEffectPresentation.shield;
