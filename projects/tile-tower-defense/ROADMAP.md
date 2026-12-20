@@ -1581,3 +1581,34 @@ Pinned Bun 1.5.0 and SpacetimeDB 2.19.0 across local development, CI and
 deployment configuration. Regenerated bindings. Use `bun lint` for native
 type-aware checks and `bun test` for unit discovery. Live-server tests remain
 opt-in. Production services have not been upgraded.
+
+## Local playtest checkpoint — 2026-12-19, v0.74
+
+- Added Slime, Mimic and Stone Elemental as neutral wave enemies in all four campaigns. Placeholder portraits, movement and deaths are ready for playtesting. Holy Tower has nine distinct skill icons from the shared library.
+- Kept unrestricted building. New road segments cannot curl back into a tight loop. A shield on the first four tiles fades with distance. Neutral bounties fall from wave 5. Retuned splash damage, tower progression, recruits, COM decisions and later waves.
+- Packed and decoded game art before world entry, trimmed animation padding and grouped short sound effects. Music streams separately. Updated terrain, scenery, the desktop dock and the troop selector. The opponent label remains available to screen readers.
+- A local 24-seed run covered 288 four-seat matches. All cohorts cleared waves 3 and 4. Mean waves cleared in free-for-all rose from 10.6 to 13.3. All three captains reached wave 20 in some free-for-all runs. The benchmark stops when the human loses, so individual clear rates depend on the other seats.
+- A separate scripted defense bought towers only within 3.25 tiles of the changing entrance and chose the tightest legal turns. Watchtowers and catapults cleared seven of eight campaigns before tuning and none afterward. Covering the full road with catapults still works. Highlands needs the most human feedback. Upgraded defenses could win there, but no benchmark cohort cleared wave 20 on that map.
+- Chromium at 10 Mbps and 60 ms latency, three cold runs per version, gave median Join-to-game times of 8.97 s before and 5.33 s after. The checked game and guide used 6.11 MB of encoded resources, down from 14.77 MB. Tested biome changes, draft, Holy Tower upgrades, raids, movement and deaths on a local server. Mobile checks used emulated viewports.
+- Handoff for manual testing. Compare a compact route against distributed fire, try Highlands waves 15 and 18, and check the troop picker with a long opponent name. Physical phones and large human lobbies remain unverified. The release files are local. Nothing was pushed or deployed.
+
+## Shared islands playtest — 2026-12-20
+
+- The local branch `feature/coop-islands` starts at the independent v0.74 checkpoint `ab474f5`. Open a fresh world and choose Mode, Co-op and a size from 2v2 through 8v8. The host can swap seats and fill vacancies with COMs. Free-for-all remains the default.
+- Each crew shares one island. Captains draft their own roads and can spend personal gold on friendly land. Towers share one cooldown across all roads in range. A lost keep leaves the captain in play. The last surviving crew wins, or total health decides at wave 20. Reinforcements, raid limits and crew art are documented in [content authoring](docs/CONTENT.md#co-op-islands-and-crew-art--2026-12-20).
+- Eight original pixel crests and localized names follow the biome in co-op. Chromium verified all four pairs, a full four-client match including a displaced winner and archived results, and mobile layouts with up to 16 seats. Switching a filled co-op lobby to free-for-all removed all crests from the HUD, map and raid picker.
+- All 84 mirrored simulation pairs produced matching results with sides reversed. In 1,344 opening simulations, three of 672 focused attacks and zero of 672 distributed attacks took a keep on wave one. The new limits apply to raid staging. Tower counts remain unrestricted. A separate 36-match free-for-all comparison matched the v0.74 checkpoint through all sampled waves, statistics and timing.
+- The local release gate passed formatting, lint, three TypeScript targets, 184 tests, patch notes and the production build. Vite still warns about the Phaser runtime chunk. The isolated SpacetimeDB checks covered classic play, 16 co-op clients plus a spectator, contested purchases, rescues, reconnects and coordinator reports. See [local verification](docs/SESSIONS.md#local-co-op-verification--2026-12-20).
+- Handoff for playtesting. Try a tower near a boundary, a rescue for an ally under pressure, and a raid after losing a keep. Check whether the opening limits still allow coordinated attacks. Physical phones, 16 human players and remote network conditions remain unverified. Local work only. No hosted deployment.
+
+### Mirrored co-op shores — 2026-12-20
+
+- Both islands face the channel. The right island mirrors tile positions, input, berths and unit facing. Fixed spacing by team size leaves room for all six drafts. Airships pass at different heights and unload just off the defending entrance. The world camera leaves space for the roster and wave preview.
+- This is a presentation change. Saved coordinates, combat, flight timing and free-for-all remain unchanged. The local release gate passed with 186 tests, including projection and picking checks for 2v2 through 8v8. Chromium verified drafting and building from both sides, opposing flights and returns in 2v2 and 8v8, plus a two-client touch check on Deep Ocean at 390×844.
+- Handoff for playtesting. Refresh the local client, resume a match and select World view during a raid. Try both shores after the sixth draft. Physical touch devices remain unverified.
+
+### Local main integration — 2026-12-20
+
+- Merged the v0.74 checkpoint and the shared islands branch with the Bun 1.5.0 and SpacetimeDB 2.19.0 changes on main. Automatic test discovery includes the frontier and co-op suites. The live server and coordinator suites remain separate.
+- The release gate passed 186 tests and built the production client. The world and coordinator compiled against 2.19.0. All three freshly generated binding sets matched the checked-in files.
+- Handoff for release review. The merge is local. Pushing these changes to main would trigger the production release workflow because the merge includes the v0.74 patch notes.

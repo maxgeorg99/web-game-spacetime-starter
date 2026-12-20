@@ -117,8 +117,9 @@ export const adjacent = (a: Point, b: Point) => Math.abs(a.x - b.x) + Math.abs(a
 export function income(s: State) {
   return s.tiles.reduce(
     (sum, tile) => {
-      const neighbors = s.tiles.filter((other) => adjacent(tile, other));
-      const count = (kind: TileId) => neighbors.filter((other) => other.kind === kind).length;
+      // Meadows and roads have no adjacency effects.
+      const count = (kind: TileId) =>
+        s.tiles.filter((other) => other.kind === kind && adjacent(tile, other)).length;
       const def = tileDef(tile.kind);
       let gold = def.goldIncome,
         meat = def.meatIncome;
@@ -216,24 +217,14 @@ export function upgradeReason(s: State, tower: Tower, nodeId: string): string | 
       return `Need ${failure.amount} gold`;
   }
 }
-/** Transactional domain API: failed commands never mutate the caller's snapshot. */
-export function command(current: State, action: Command): State {
-  if (action.type === 'restart') {
-    if (current.phase !== 'won' && current.phase !== 'lost') {
-      throw Error('Finish the run before restarting.');
-    }
-    return fresh(!!current.path, current.campaign);
-  }
-  if (current.phase === 'won' || current.phase === 'lost') {
-    throw Error('This run has ended.');
-  }
-  // State is JSON data by design; SpacetimeDB's JS runtime has no structuredClone.
-  const s: State = JSON.parse(JSON.stringify(current));
-  migrateMages(s);
+type TowerOrder = Extract<Command, { type: 'build' | 'upgrade' | 'sell' }>;
+/** Apply to private working snapshots only. Territory and payment can belong to
+ * different captains. All rejection checks precede the first mutation. */
+export function applyTowerOrder(s: State, wallet: State, action: TowerOrder, builder?: number) {
   // Transport payloads include placeholder fields; only these commands target a tower.
-  const targetsTower = action.type === 'upgrade' || action.type === 'sell';
+  const targetsTower = action.type !== 'build';
   const tower = targetsTower ? s.towers.find((t) => t.id === action.tower) : undefined;
-  if (targetsTower && !tower) {
+  if (targetsTower && (!tower || tower.builder !== builder)) {
     throw Error('Tower not found.');
   }
   switch (action.type) {
@@ -249,15 +240,16 @@ export function command(current: State, action: Command): State {
       ) {
         throw Error('Choose empty buildable land off the road.');
       }
-      if (s.gold < def.cost) {
+      if (wallet.gold < def.cost) {
         throw Error('Not enough gold.');
       }
-      s.gold -= def.cost;
-      statistics(s).buildGold += def.cost;
-      towerStatistics(s, def.id).built++;
-      towerStatistics(s, def.id).goldSpent += def.cost;
+      wallet.gold -= def.cost;
+      statistics(wallet).buildGold += def.cost;
+      towerStatistics(wallet, def.id).built++;
+      towerStatistics(wallet, def.id).goldSpent += def.cost;
       s.towers.push({
         id: s.nextId++,
+        ...(builder === undefined ? {} : { builder }),
         kind: def.id,
         x: tile.x,
         y: tile.y,
@@ -269,14 +261,14 @@ export function command(current: State, action: Command): State {
       break;
     }
     case 'upgrade': {
-      const reason = upgradeReason(s, tower!, action.node);
+      const reason = upgradeReason(wallet, tower!, action.node);
       if (reason) {
         throw Error(reason);
       }
       const node = treeDef(tower!.kind).nodes.find((n) => n.id === action.node)!;
-      s.gold -= node.goldCost;
-      statistics(s).upgradeGold += node.goldCost;
-      towerStatistics(s, tower!.kind).goldSpent += node.goldCost;
+      wallet.gold -= node.goldCost;
+      statistics(wallet).upgradeGold += node.goldCost;
+      towerStatistics(wallet, tower!.kind).goldSpent += node.goldCost;
       tower!.spent += node.goldCost;
       tower!.ranks[node.id] = (tower!.ranks[node.id] ?? 0) + 1;
       if (tower!.kind === 'sentinel') {
@@ -289,9 +281,32 @@ export function command(current: State, action: Command): State {
       break;
     }
     case 'sell':
-      s.gold += Math.floor(tower!.spent * balance.sellFraction);
-      statistics(s).saleGold += Math.floor(tower!.spent * balance.sellFraction);
+      wallet.gold += Math.floor(tower!.spent * balance.sellFraction);
+      statistics(wallet).saleGold += Math.floor(tower!.spent * balance.sellFraction);
       s.towers = s.towers.filter((t) => t.id !== tower!.id);
+      break;
+  }
+}
+
+/** Transactional domain API: failed commands never mutate the caller's snapshot. */
+export function command(current: State, action: Command): State {
+  if (action.type === 'restart') {
+    if (current.phase !== 'won' && current.phase !== 'lost') {
+      throw Error('Finish the run before restarting.');
+    }
+    return fresh(!!current.path, current.campaign);
+  }
+  if (current.phase === 'won' || current.phase === 'lost') {
+    throw Error('This run has ended.');
+  }
+  // State is JSON data by design; SpacetimeDB's JS runtime has no structuredClone.
+  const s: State = JSON.parse(JSON.stringify(current));
+  migrateMages(s);
+  switch (action.type) {
+    case 'build':
+    case 'upgrade':
+    case 'sell':
+      applyTowerOrder(s, s, action);
       break;
     case 'recruit': {
       if (s.phase !== 'prepare' && s.phase !== 'combat') {
@@ -366,16 +381,19 @@ export function command(current: State, action: Command): State {
   }
   return s;
 }
-export function finishWave(s: State) {
-  s.projectiles = [];
-  s.impacts = [];
-  const earned = income(s);
+export function payWave(s: State, earned = income(s)) {
   s.gold += earned.gold;
   s.meat += earned.meat;
   statistics(s).waves++;
   statistics(s).goldIncome += earned.gold;
   statistics(s).meatIncome += earned.meat;
   s.wave++;
+}
+
+export function finishWave(s: State) {
+  s.projectiles = [];
+  s.impacts = [];
+  payWave(s);
   if (s.wave >= campaignWaves(s.campaign).length) {
     s.phase = 'won';
   } else if (expansionCells(s).length) {

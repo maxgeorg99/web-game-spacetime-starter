@@ -2,7 +2,7 @@ import { biomeDef } from '../shared/config/biomes';
 import { t } from './i18n';
 import { worldIslands } from '../shared/config/world';
 import type { WorldState, WorldAction } from '../shared/game/world';
-import { restoreState } from '../shared/game/save';
+import { restoreParsedState } from '../shared/game/save';
 import type { State } from '../shared/game/model';
 import { fresh } from '../shared/game/rules';
 import { DbConnection } from './module_bindings';
@@ -115,7 +115,7 @@ export class GameStore {
             const seat = world.seats.find((seat) => seat.owner === identity.toHexString());
             this.ownSlot = seat?.slot ?? null;
             this.state = seat
-              ? restoreState(JSON.stringify(seat.state), false)
+              ? restoreParsedState(seat.state, false)
               : fresh(false, biomeDef(world.biome).campaign);
             this.sequence = seat?.sequence ?? 0;
             this.ready = true;
@@ -202,7 +202,7 @@ export class GameStore {
     try {
       await this.connection.reducers.worldAct({
         sequence: this.sequence,
-        target: 'target' in action ? action.target : 0,
+        target: ('target' in action ? action.target : undefined) ?? this.ownSlot ?? 0,
         count: 'count' in action ? action.count : 0,
         action: action.type,
         kind: 'kind' in action ? (action.kind ?? '') : '',

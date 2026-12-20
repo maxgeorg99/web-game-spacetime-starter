@@ -174,7 +174,8 @@ describe('shared combat', () => {
       id: 100 + i,
       kind: 'goblin' as const,
       progress: 2 + p,
-      health: 20,
+      // The trailing goblin takes a glancing hit, the leader takes the full boulder.
+      health: i === 0 ? 8 : 20,
       maxHealth: 45,
       cooldown: 0,
     }));
@@ -465,7 +466,17 @@ describe('windmill discovery', () => {
 });
 
 describe('enemy sprite strips', () => {
-  for (const id of ['torch_goblin', 'bee', 'bat', 'imp', 'boom_fish', 'slingshot_gnome'] as const) {
+  for (const id of [
+    'slime',
+    'mimic',
+    'stone_elemental',
+    'torch_goblin',
+    'bee',
+    'bat',
+    'imp',
+    'boom_fish',
+    'slingshot_gnome',
+  ] as const) {
     test(`${id} uses complete movement and death strips`, () => {
       const movement = `units/${id}` as const;
       const death = deathArt[movement];

@@ -1,3 +1,4 @@
+import { activeCaptain } from './teams';
 import { balance } from '../config';
 import { stepComs } from './com';
 import { combatSpeed } from './speed';
@@ -11,7 +12,7 @@ export function advanceWorld(
   const phase = world.round?.phase;
   const speed = combatSpeed(world).multiplier;
   const survived = world.seats.map((seat) =>
-    seat.owner && seat.state.phase !== 'lost' ? (seat.state.statistics?.seconds ?? 0) : null,
+    activeCaptain(world, seat) ? (seat.state.statistics?.seconds ?? 0) : null,
   );
   let steps = 1;
   let changed = false;

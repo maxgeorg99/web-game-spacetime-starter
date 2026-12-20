@@ -1,3 +1,4 @@
+import { crews } from '../shared/config/crews';
 import { landmarkArt, uiIcons } from '../shared/config/presentation';
 import { assetUrl } from './assets';
 import { holyBoltArt } from '../shared/config/towers';
@@ -20,6 +21,7 @@ export const sheets: Record<string, { size: number; frames: number }> = {
   guardian: { size: 320, frames: 12 },
 };
 export const images = [
+  ...Object.values(crews).flatMap(({ A, B }) => [A.art, B.art]),
   'keep',
   'archer',
   'cannon',

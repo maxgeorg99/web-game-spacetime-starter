@@ -11,6 +11,8 @@ export interface Land extends Point {
   kind: TileId;
 }
 export interface Tower extends Point {
+  /** Owner of a shared-island tower, independent of the road it stands on. */
+  builder?: number;
   statistics?: Contribution;
   magicVersion?: 1;
   school?: School;
@@ -22,6 +24,7 @@ export interface Tower extends Point {
   spent: number;
 }
 export interface Fighter {
+  rescue?: { from: number; remaining: number };
   ability?: {
     cast?: number;
     version: 1;
@@ -68,10 +71,12 @@ export interface MagicPayload {
   freeze: boolean;
   ignite: boolean;
   overcharge: boolean;
-  visited: number[];
+  visited: (number | string)[];
   chained?: boolean;
 }
 export interface Projectile extends Point {
+  /** Enemy ids are only unique within one road. */
+  targetLane?: number;
   source?: DamageSource;
   attackType?: AttackType;
   origin?: Point;
@@ -96,6 +101,7 @@ export interface Impact extends Point {
   ally: boolean;
 }
 export interface State {
+  district?: { slot: number; x: number };
   recruitEvents?: (Point & {
     id: number;
     kind: 'heal' | 'intercept';

@@ -1,3 +1,4 @@
+import { crewResult } from './crews';
 import { AccountAuth } from './account-auth';
 import { assetUrl } from './assets';
 import { campaignBiome } from '../shared/config/biomes';
@@ -13,6 +14,10 @@ import type { GameStore } from './store';
 import type { GameLoadProgress } from './game-runtime';
 
 const accountsEnabled = import.meta.env.VITE_GUEST_ONLY !== 'true';
+const coordinatorUri = import.meta.env.VITE_SPACETIME_URI ?? 'ws://127.0.0.1:3106';
+const localCoordinator = /^(?:ws|http)s?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?=[:/]|$)/i.test(
+  coordinatorUri,
+);
 
 /** The coordinator remains connected while the game connects to one independent world. */
 export class SessionMenu {
@@ -198,7 +203,7 @@ export class SessionMenu {
     this.accountPicture = '';
     this.status = t('session.connecting');
     this.render();
-    const uri = import.meta.env.VITE_SPACETIME_URI ?? 'ws://127.0.0.1:3106';
+    const uri = coordinatorUri;
     const database = import.meta.env.VITE_COORDINATOR_DB ?? 'tile-tower-defense-coordinator';
     const captain = new URLSearchParams(location.search).get('captain')?.slice(0, 32) ?? 'default';
     const tokenKey = `tile-td:coordinator:${uri}:${database}:${captain}`;
@@ -280,7 +285,7 @@ export class SessionMenu {
                   const date = new Date(
                     Number(row.finishedAt.microsSinceUnixEpoch / 1000n),
                   ).toLocaleString(language);
-                  return `<details data-key="${escapeHtml(row.key)}" ${opened.has(row.key) ? 'open' : ''}><summary><b>${th(`result.${report.outcome}`)}</b> · ${escapeHtml(row.sessionName)} · ${th(`biome.${campaignBiome(report.campaign)}`)}<small>${escapeHtml(date)}</small></summary>${statisticsMarkup(report.statistics)}</details>`;
+                  return `<details data-key="${escapeHtml(row.key)}" ${opened.has(row.key) ? 'open' : ''}><summary><b>${th(`result.${report.outcome}`)}</b> · ${escapeHtml(row.sessionName)}${report.team ? ' · ' + escapeHtml(crewResult(campaignBiome(report.campaign), report.team)) : ''} · ${th(`biome.${campaignBiome(report.campaign)}`)}<small>${escapeHtml(date)}</small></summary>${statisticsMarkup(report.statistics)}</details>`;
                 })
                 .join('')
             : `<p>${th('stats.noHistory')}</p>`;
@@ -621,11 +626,15 @@ export class SessionMenu {
             stale: stale ? t('session.lastReported') : '',
           })
         : t('session.checkingSlots');
+      const waitingForWorker =
+        localCoordinator &&
+        !this.provisioner &&
+        Date.now() - Number(session.lastActivity.microsSinceUnixEpoch / 1000n) > 30_000;
       info.textContent =
         session.status === 'ready'
           ? availability
           : session.status === 'pending'
-            ? t('session.preparingWorld')
+            ? t(waitingForWorker ? 'session.checkLocalWorker' : 'session.preparingWorld')
             : session.message;
       details.append(title, info);
       const button = document.createElement('button');

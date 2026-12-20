@@ -4,6 +4,7 @@ import { accountAuth } from '../shared/config/auth';
 import './style.css';
 import './responsive.css';
 import './warcraftcn.css';
+import './team.css';
 import './harbor-warcraftcn.css';
 localizeDocument();
 const release = `v${version.replace(/\.0$/, '')}`;

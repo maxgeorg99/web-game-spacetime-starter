@@ -186,7 +186,7 @@
     --warcraft-radius: 6px;
     --warcraft-grain: none;
     --warcraft-metal: grayscale(1) sepia(0.65) saturate(1.7) brightness(1.55);
-    --warcraft-avatar-art: url('/art/ui/warcraftcn/avatar-human.webp');
+    --warcraft-avatar-art: var(--avatar-human);
     --paper-ink: var(--warcraft-ink);
     --paper-muted: var(--warcraft-muted);
     --paper-rule: var(--warcraft-trim);
@@ -206,7 +206,7 @@
     --warcraft-control: #702c20;
     --warcraft-selected: #803d28;
     --warcraft-metal: grayscale(1) sepia(1) saturate(4) hue-rotate(326deg) brightness(1.45);
-    --warcraft-avatar-art: url('/art/ui/warcraftcn/avatar-orc.webp');
+    --warcraft-avatar-art: var(--avatar-orc);
   }
 
   body[data-screen='game'][data-biome='ocean'] {
@@ -220,7 +220,7 @@
     --warcraft-selected: #246863;
     --warcraft-grain: radial-gradient(ellipse at 30% 0, #b8ffdf22, transparent 70%);
     --warcraft-metal: grayscale(1) sepia(1) saturate(1.4) hue-rotate(120deg) brightness(1.5);
-    --warcraft-avatar-art: url('/art/ui/warcraftcn/avatar-elf.webp');
+    --warcraft-avatar-art: var(--avatar-elf);
   }
 
   body[data-screen='game'][data-biome='highlands'] {
@@ -234,7 +234,7 @@
     --warcraft-selected: #5a5a31;
     --warcraft-grain: none;
     --warcraft-metal: grayscale(1) sepia(1) saturate(2) brightness(1.35);
-    --warcraft-avatar-art: url('/art/ui/warcraftcn/avatar-default.webp');
+    --warcraft-avatar-art: var(--avatar-default);
   }
 
   body[data-screen='game'] :is(.paper-panel, dialog),
@@ -379,6 +379,22 @@
   body[data-screen='game']
     :is(.skill.capstone, .tower-stats, .mage-summary, .captain-portrait-stage, .statistics-bar) {
     background: var(--warcraft-well);
+  }
+
+  body[data-screen='game'] .skill:disabled {
+    opacity: 1;
+    color: var(--warcraft-muted);
+    background-color: var(--warcraft-well);
+    border-color: var(--paper-slot);
+    box-shadow: none;
+  }
+
+  body[data-screen='game'] .skill:disabled:not(.invested) .skill-image {
+    filter: saturate(0.75) brightness(0.88);
+  }
+
+  body[data-screen='game'] .skill:not(:disabled) .skill-image > img {
+    outline: 1px solid var(--warcraft-accent);
   }
 
   body[data-screen='game'] .draft-card:disabled {

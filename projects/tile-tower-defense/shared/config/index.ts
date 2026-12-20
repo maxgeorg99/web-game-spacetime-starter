@@ -19,8 +19,9 @@ export function towerDef(id: string) {
   }
   return def;
 }
+const unitById = new Map<string, UnitDef & { id: UnitId }>(units.map((unit) => [unit.id, unit]));
 export function unitDef(id: string): UnitDef & { id: UnitId } {
-  const def = units.find((v) => v.id === id);
+  const def = unitById.get(id);
   if (!def) {
     throw Error('Unknown unit.');
   }

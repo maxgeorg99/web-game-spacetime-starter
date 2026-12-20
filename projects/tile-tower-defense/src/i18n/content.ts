@@ -24,13 +24,22 @@ function named<T extends { id: string }>(group: string, value: T): Localized<T> 
 export const towers = config.towers.map((value) => named('towers', value));
 export const units = config.units.map((value) => named('units', value));
 export const tiles = config.tiles.map((value) => named('tiles', value));
-export function wavesFor(campaign?: CampaignId) {
+function localizeWaves(campaign: CampaignId) {
   return campaignWaves(campaign).map((value) => ({
     ...value,
     name: text(`content.waves.${value.id}.name`),
-    description:
-      !campaign || campaign === 'sky-v1' ? text(`content.waves.${value.id}.description`) : '',
+    description: campaign === 'sky-v1' ? text(`content.waves.${value.id}.description`) : '',
   }));
+}
+const waveCatalogs = new Map<CampaignId, ReturnType<typeof localizeWaves>>();
+export function wavesFor(campaign: CampaignId = 'sky-v1') {
+  const cached = waveCatalogs.get(campaign);
+  if (cached) {
+    return cached;
+  }
+  const localized = localizeWaves(campaign);
+  waveCatalogs.set(campaign, localized);
+  return localized;
 }
 export const waves = wavesFor();
 export const bevyUnits = sourceUnits.map((value) => named('units', value));

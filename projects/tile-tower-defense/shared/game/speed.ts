@@ -1,12 +1,11 @@
+import { activeCaptain } from './teams';
 import { worldBalance } from '../config/world';
 import type { WorldState } from './world';
 
 /** Shared authority/UI calculation. COMs follow humans; absent humans retain their vote. */
 export function combatSpeed(world: WorldState) {
   const round = world.round;
-  const humans = world.seats.filter(
-    (seat) => seat.owner && !seat.com && seat.state.phase !== 'lost',
-  );
+  const humans = world.seats.filter((seat) => !seat.com && activeCaptain(world, seat));
   const remaining =
     round?.phase === 'combat'
       ? Math.max(0, worldBalance.speedUpDelaySeconds - (round.combatElapsed ?? 0))

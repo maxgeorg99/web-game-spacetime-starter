@@ -1,3 +1,6 @@
+import type { TeamResult } from './teams';
+import type { Battlefield } from './battlefield';
+import { entranceProtection } from './unit-balance';
 import { hasAbility, royalGuard } from './recruit-effects';
 import { recruitEffects } from '../config/recruit-effects';
 import type { CampaignId } from '../config/campaigns';
@@ -35,13 +38,17 @@ export interface RunStatistics {
   landed: number;
   raidLeaks: number;
   raidDamage: number;
+  rescues?: number;
   towers: Partial<Record<TowerId, TowerStatistics>>;
 }
 export interface DamageSource {
+  lane?: number;
+  builder?: number;
   towerId: number;
   kind: TowerId;
 }
 export interface RunReport {
+  team?: TeamResult;
   campaign?: CampaignId;
   version: 1;
   owner: string;
@@ -86,23 +93,34 @@ export function statistics(state: State): RunStatistics {
 export function towerStatistics(state: State, kind: TowerId): TowerStatistics {
   return (statistics(state).towers[kind] ??= { ...contribution(), built: 0, goldSpent: 0 });
 }
+function ledger(state: State, source?: DamageSource, field?: Battlefield) {
+  return source?.builder === undefined ? state : (field?.captains.get(source.builder) ?? state);
+}
 export function credit(
   state: State,
   source: DamageSource | undefined,
   key: keyof Contribution,
   amount: number,
+  field?: Battlefield,
 ) {
   if (!source || amount <= 0) {
     return;
   }
-  towerStatistics(state, source.kind)[key] += amount;
-  const tower = state.towers.find((t) => t.id === source.towerId);
+  towerStatistics(ledger(state, source, field), source.kind)[key] += amount;
+  const lane = source.lane === undefined ? state : field?.captains.get(source.lane);
+  const tower = lane?.towers.find((t) => t.id === source.towerId);
   if (tower) {
     (tower.statistics ??= contribution())[key] += amount;
   }
 }
-export function towerSource(tower: Tower): DamageSource {
-  return { towerId: tower.id, kind: tower.kind };
+export function towerSource(tower: Tower, lane?: State): DamageSource {
+  return {
+    towerId: tower.id,
+    kind: tower.kind,
+    ...(lane?.district
+      ? { lane: lane.district.slot, builder: tower.builder ?? lane.district.slot }
+      : {}),
+  };
 }
 /** Record effective damage after resistance, capped to remaining HP. Includes recruit mitigation; shield absorption is not HP damage. */
 export function dealDamage(
@@ -112,11 +130,15 @@ export function dealDamage(
   ally: boolean,
   source?: DamageSource,
   collateral = false,
+  field?: Battlefield,
 ) {
   if (target.health <= 0) {
     return;
   }
   amount = Math.max(0, amount);
+  if (ally && state?.path) {
+    amount *= 1 - entranceProtection(target.progress);
+  }
   if (state && royalGuard(state, target)) {
     amount *= 1 - recruitEffects.king.reduction;
   }
@@ -133,11 +155,11 @@ export function dealDamage(
   if (!state || !ally || effective <= 0) {
     return;
   }
-  const stats = statistics(state);
+  const stats = statistics(ledger(state, source, field));
   stats.damage += effective;
-  credit(state, source, 'damage', effective);
+  credit(state, source, 'damage', effective, field);
   if (target.health <= 0) {
     stats.kills++;
-    credit(state, source, 'kills', 1);
+    credit(state, source, 'kills', 1, field);
   }
 }

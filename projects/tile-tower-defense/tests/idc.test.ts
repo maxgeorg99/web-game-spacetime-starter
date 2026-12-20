@@ -196,7 +196,8 @@ integration(
       owner: adminIdentity,
       name: 'Captain',
       outcome: 'victory',
-      statistics: freshStatistics(),
+      team: { size: 2, side: 'A', A: 14, B: 13 },
+      statistics: { ...freshStatistics(), waves: 19, rescues: 3 },
     };
     const submit = (payload: unknown) =>
       call(
@@ -208,12 +209,25 @@ integration(
     expect(
       (await call(coordinator, 'receive_run_reports', [JSON.stringify([savedReport])])).ok,
     ).toBe(false);
+    for (const change of [{ size: 9 }, { side: 'B' }, { A: 41 }, { B: 14 }]) {
+      expect(
+        (await submit([{ ...savedReport, team: { ...savedReport.team, ...change } }])).ok,
+      ).toBe(false);
+    }
+    for (const rescues of [-1, 0.5, 21]) {
+      expect(
+        (await submit([{ ...savedReport, statistics: { ...savedReport.statistics, rescues } }])).ok,
+      ).toBe(false);
+    }
     expect((await submit([savedReport])).ok).toBe(true);
     savedReport.statistics.damage = 999;
     expect((await submit([savedReport])).ok).toBe(true);
     const stored = await query(coordinator, 'SELECT report FROM run_report');
     expect(stored).toHaveLength(1);
-    expect(JSON.parse(String(stored[0][0])).statistics.damage).toBe(0);
+    const archived = JSON.parse(String(stored[0][0]));
+    expect(archived.statistics.damage).toBe(0);
+    expect(archived.statistics.rescues).toBe(3);
+    expect(archived.team).toEqual(savedReport.team);
     // View rows are identity-scoped, including after the source session is removed.
     async function history(authToken: string) {
       return new Promise<number>((resolve, reject) => {

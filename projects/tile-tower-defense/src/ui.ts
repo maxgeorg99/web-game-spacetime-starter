@@ -1,3 +1,5 @@
+import { activeCaptain, readyToStart, canDefend } from '../shared/game/teams';
+import { worldIslands } from '../shared/config/world';
 import { neutralWaveHealth, recruitDepartureWave } from '../shared/game/unit-balance';
 import { combatSpeed } from '../shared/game/speed';
 import { MobileLayout, compactLayout } from './mobile-layout';
@@ -32,6 +34,12 @@ const dockTabs = ['draft', 'build', 'send'] as const;
 export class UI {
   private mobile = new MobileLayout();
   private selected?: Point;
+  private selectedLane?: number;
+  private get land() {
+    return this.selectedLane === undefined
+      ? this.store.state
+      : (this.store.world?.seats[this.selectedLane]?.state ?? this.store.state);
+  }
   private draftKind?: string;
   private buildKind?: string;
   private tab: (typeof dockTabs)[number] = 'build';
@@ -45,6 +53,11 @@ export class UI {
     private scene: IslandScene,
     private tutorial: GameplayTutorial,
   ) {
+    element('resources').innerHTML = `
+      <span title="${th('hud.health')}">${icon('health')}<b></b><small>/${balance.keepHealth}</small></span>
+      <span title="${th('hud.gold')}">${icon('gold')}<b></b></span>
+      <span title="${th('hud.meat')}">${icon('meat')}<b></b></span>
+    `;
     this.worldUI = new WorldUI(store, scene, () => {
       this.mobile.setActions(true);
       this.selectTab('send');
@@ -81,7 +94,7 @@ export class UI {
       }
       next.focus();
     };
-    scene.onSelect = (point) => this.selectCell(point);
+    scene.onSelect = (point, lane) => this.selectCell(point, lane);
     store.subscribe(() => this.render());
     const start = button('start');
     const speedTooltip = element('speed-tooltip');
@@ -89,8 +102,8 @@ export class UI {
     start.addEventListener('pointerenter', showSpeedTooltip);
     start.addEventListener('focus', showSpeedTooltip);
     start.onclick = () => {
-      if (start.hasAttribute('data-add-opponent')) {
-        button('add-com').click();
+      if (start.hasAttribute('data-add-opponent') || start.hasAttribute('data-arrange')) {
+        button(store.world?.teams ? 'capacity-open' : 'add-com').click();
         return;
       }
       if (store.world?.round) {
@@ -125,27 +138,36 @@ export class UI {
     };
     element('selection').onclick = (event) => {
       const target = this.clickedButton(event);
-      const tower = store.state.towers.find(
+      const tower = this.land.towers.find(
         (tower) => this.selected && sameCell(tower, this.selected),
       );
-      if (!target || !tower) {
+      if (!target || !tower || (tower.builder !== undefined && tower.builder !== store.ownSlot)) {
         return;
       }
       if (target.dataset.node) {
-        void store.send({ type: 'upgrade', tower: tower.id, node: target.dataset.node });
+        void store.send({
+          type: 'upgrade',
+          target: this.selectedLane,
+          tower: tower.id,
+          node: target.dataset.node,
+        });
       }
       if (target.dataset.sell) {
-        void store.send({ type: 'sell', tower: tower.id });
+        void store.send({ type: 'sell', target: this.selectedLane, tower: tower.id });
       }
     };
     element('draft-cards').onclick = (event) => {
       const target = this.clickedButton(event);
       if (target?.dataset.tile) {
+        this.selectedLane = undefined;
         this.selected = undefined;
         this.scene.clearSelection();
         this.draftKind = target.dataset.tile;
         if (compactLayout.matches) {
           this.mobile.setActions(false);
+        }
+        if (this.store.world?.teams && this.store.ownSlot !== null) {
+          this.scene.focusIsland(this.store.ownSlot);
         }
         this.render(true);
       }
@@ -189,7 +211,12 @@ export class UI {
         const wave = world?.round && seat ? recruitDepartureWave(world, seat) : 1;
         returnFocus = choice;
         title.textContent = t(`catalog.${section}`);
-        content.innerHTML = catalogContent(section, this.store.state.campaign, wave);
+        content.innerHTML = catalogContent(
+          section,
+          this.store.state.campaign,
+          wave,
+          !!(this.store.state.path || world?.round),
+        );
         menu.hidden = true;
         content.hidden = false;
         back.hidden = false;
@@ -211,6 +238,7 @@ export class UI {
     };
     button('catalog-open').onclick = () => {
       showMenu();
+      button('catalog-teams').hidden = !this.store.world?.supportsTeams;
       dialog.showModal();
       button(`catalog-${catalogSections[0]}`).focus({ preventScroll: true });
     };
@@ -251,25 +279,27 @@ export class UI {
   }
 
   private closeSelection() {
+    this.selectedLane = undefined;
     this.selected = undefined;
     this.scene.clearSelection();
     this.render(true);
   }
 
-  private selectCell(point: Point) {
-    const confirmed = this.selected && sameCell(this.selected, point);
+  private selectCell(point: Point, lane: number) {
+    const confirmed = this.selectedLane === lane && this.selected && sameCell(this.selected, point);
     this.selected = point;
-    const state = this.store.state;
+    this.selectedLane = lane;
+    const state = this.land;
     const tower = state.towers.find((tower) => sameCell(tower, point));
     if (tower) {
       this.buildKind = undefined;
-    } else if (state.phase === 'draft' && this.draftKind) {
+    } else if (lane === this.store.ownSlot && state.phase === 'draft' && this.draftKind) {
       this.scene.previewCell(point);
       if (confirmed) {
         void this.store.send({ type: 'expand', kind: this.draftKind, ...point });
       }
     } else if (this.buildKind) {
-      void this.store.send({ type: 'build', kind: this.buildKind, ...point });
+      void this.store.send({ type: 'build', kind: this.buildKind, target: lane, ...point });
     }
     this.render(true);
   }
@@ -277,6 +307,7 @@ export class UI {
   render(force = false) {
     if (this.database !== this.store.destination?.database) {
       this.database = this.store.destination?.database;
+      this.selectedLane = undefined;
       this.selected = undefined;
       this.draftKind = undefined;
       this.buildKind = undefined;
@@ -285,12 +316,29 @@ export class UI {
       this.draftAvailable = false;
     }
     const state = this.store.state;
-    const defeated = state.phase === 'lost';
+    const { world, ownSlot } = this.store;
+    const displaced =
+      state.phase === 'lost' &&
+      !!world?.teams &&
+      ownSlot !== null &&
+      activeCaptain(world, world.seats[ownSlot]);
+    const defeated = state.phase === 'lost' && !displaced;
+    if (
+      this.selectedLane !== undefined &&
+      world &&
+      ownSlot !== null &&
+      !canDefend(world, ownSlot, this.selectedLane)
+    ) {
+      this.selectedLane = undefined;
+      this.selected = undefined;
+      this.scene.clearSelection();
+    }
     const round = this.store.world?.round;
     const inactive = round?.phase === 'lobby' || round?.phase === 'finished';
     const ended = state.phase === 'won' || defeated;
     const speed = this.store.world ? combatSpeed(this.store.world) : undefined;
     if (ended || inactive) {
+      this.selectedLane = undefined;
       this.selected = undefined;
       this.buildKind = undefined;
       this.draftKind = undefined;
@@ -307,12 +355,12 @@ export class UI {
     }
     this.draftAvailable = draftAvailable;
     element('connection').textContent = this.store.status;
-    element('notice').textContent = this.store.error;
-    element('resources').innerHTML = `
-      <span title="${th('hud.health')}">${icon('health')}<b>${state.lives}</b><small>/${balance.keepHealth}</small></span>
-      <span title="${th('hud.gold')}">${icon('gold')}<b>${state.gold}</b></span>
-      <span title="${th('hud.meat')}">${icon('meat')}<b>${state.meat}</b></span>
-    `;
+    const notice = element('notice');
+    const message = this.store.error || (displaced && !inactive ? t('team.displaced') : '');
+    if (notice.textContent !== message) {
+      notice.textContent = message;
+      notice.toggleAttribute('data-displaced', !this.store.error && displaced && !inactive);
+    }
     // Combat positions change at 10 Hz, but controls only redraw when their inputs change.
     const signature = JSON.stringify([
       speed && [
@@ -324,9 +372,12 @@ export class UI {
       state.campaign,
       state.phase,
       state.wave,
+      state.lives,
       state.gold,
       state.meat,
-      state.towers.map((tower) => [tower.id, tower.ranks]),
+      this.land.towers.map((tower) => [tower.id, tower.builder, tower.ranks]),
+      this.selectedLane,
+      world?.teams,
       state.tiles,
       this.selected,
       this.draftKind,
@@ -342,9 +393,21 @@ export class UI {
       this.store.world?.seats.map((s) => s.owner),
     ]);
     if (!force && signature === this.signature) {
+      if (world?.teams) {
+        this.worldUI.render();
+      }
       return;
     }
     this.signature = signature;
+    const counts = [state.lives, state.gold, state.meat];
+    element('resources')
+      .querySelectorAll('b')
+      .forEach((value, i) => {
+        const text = String(counts[i]);
+        if (value.textContent !== text) {
+          value.textContent = text;
+        }
+      });
     const locked =
       !this.store.ready || this.store.pending || (this.store.online && this.store.ownSlot === null);
     const towersLocked = locked || inactive || ended;
@@ -356,26 +419,36 @@ export class UI {
       : t('wave.number', { number: waveIndex + 1, total: waves.length });
     element('wave-title').textContent =
       state.phase === 'won' ? t('wave.defended') : defeated ? t('wave.destroyed') : wave.name;
-    element('wave-units').innerHTML = (defeated ? [] : wave.groups)
-      .map((group) => {
-        const unit = unitDef(group.unit);
-        return `
+    const roster = element('wave-units');
+    const rosterKey = `${state.campaign}:${waveIndex}:${defeated}`;
+    if (roster.dataset.wave !== rosterKey) {
+      roster.dataset.wave = rosterKey;
+      roster.innerHTML = (defeated ? [] : wave.groups)
+        .map((group) => {
+          const unit = unitDef(group.unit);
+          return `
         <div class="wave-unit">${avatar(unit)}
           <span><b>${group.count} × ${escapeHtml(unit.name)}</b><small class="wave-stat-row">${stat('health', `${neutralWaveHealth(unit.id, wave.healthMultiplier, waveIndex)} HP`)} ${stat('leak', `${unit.leak} DMG`)} ${combatTypes({ defenseType: unit.defenseType })}</small></span>
         </div>
       `;
-      })
-      .join('');
+        })
+        .join('');
+    }
     const start = button('start');
     const seats = this.store.world?.seats.filter((seat) => seat.owner) ?? [];
     const host = seats[0]?.slot === this.store.ownSlot;
-    const needsOpponent = round?.phase === 'lobby' && host && seats.length < 2;
+    const needsOpponent = round?.phase === 'lobby' && host && !!world && !readyToStart(world);
     const speedControl = round?.phase === 'combat' && !!speed && !defeated;
     const speedTooltip = element('speed-tooltip');
     speedTooltip.hidden = !speedControl;
+    const speedHint = t(world?.teams ? 'team.speed' : 'speed.help');
+    if (speedTooltip.textContent !== speedHint) {
+      speedTooltip.textContent = speedHint;
+    }
     start.classList.toggle('primary', !speedControl);
     start.removeAttribute('aria-pressed');
-    start.toggleAttribute('data-add-opponent', needsOpponent);
+    start.toggleAttribute('data-add-opponent', needsOpponent && !world?.teams);
+    start.toggleAttribute('data-arrange', needsOpponent && !!world?.teams);
     start.toggleAttribute('data-speed-control', speedControl);
     if (speedControl) {
       start.setAttribute('aria-describedby', speedTooltip.id);
@@ -405,7 +478,7 @@ export class UI {
                 : t('match.waveStarting');
       start.textContent =
         round.phase === 'lobby' && host
-          ? t(needsOpponent ? 'match.addOpponent' : 'match.begin')
+          ? t(needsOpponent ? (world?.teams ? 'team.arrange' : 'match.addOpponent') : 'match.begin')
           : label;
       start.disabled = locked || round.phase !== 'lobby' || !host;
       if (defeated && round.phase !== 'finished') {
@@ -428,14 +501,28 @@ export class UI {
       }
     }
 
-    const tower = state.towers.find((tower) => this.selected && sameCell(tower, this.selected));
+    const tower = this.land.towers.find((tower) => this.selected && sameCell(tower, this.selected));
     const panel = element('selection-panel');
     const selection = element('selection');
-    const towerId = tower ? String(tower.id) : '';
+    const towerId = tower ? `${this.selectedLane}:${tower.id}` : '';
     const scrollTop = selection.dataset.tower === towerId ? panel.scrollTop : 0;
     panel.hidden = !tower;
     const towerHelpOpen = selection.querySelector<HTMLDetailsElement>('.stat-help')?.open;
-    selection.innerHTML = tower ? towerPanel(state, tower, towersLocked, this.store.faction) : '';
+    const owner = tower?.builder;
+    const inspectOnly = owner !== undefined && owner !== ownSlot;
+    const builder =
+      owner !== undefined && world
+        ? `<p class="tower-builder">${th('team.builder', { name: world.seats[owner].name ?? owner + 1 })}</p>`
+        : '';
+    selection.innerHTML = tower
+      ? builder +
+        towerPanel(
+          this.land === state ? state : { ...this.land, gold: state.gold },
+          tower,
+          towersLocked || inspectOnly,
+          owner !== undefined ? worldIslands[owner].faction : this.store.faction,
+        )
+      : '';
     selection.dataset.tower = towerId;
     const towerHelp = selection.querySelector<HTMLDetailsElement>('.stat-help');
     if (towerHelp && towerHelpOpen) {
@@ -456,14 +543,18 @@ export class UI {
       control.setAttribute('aria-selected', String(selected));
       control.tabIndex = selected ? 0 : -1;
     }
-    const earned = income(state);
-    element('income').innerHTML =
-      `${icon('gold')}+${earned.gold} ${icon('meat')}+${earned.meat} / ${th('ui.wave')}`;
-    element('income').title = t('hud.income', { gold: earned.gold, meat: earned.meat });
-    element('income').setAttribute(
-      'aria-label',
-      t('hud.income', { gold: earned.gold, meat: earned.meat }),
-    );
+    const earned = displaced ? { gold: balance.waveGold, meat: balance.waveMeat } : income(state);
+    const incomeKey = `${earned.gold}:${earned.meat}`;
+    if (element('income').dataset.amount !== incomeKey) {
+      element('income').dataset.amount = incomeKey;
+      element('income').innerHTML =
+        `${icon('gold')}+${earned.gold} ${icon('meat')}+${earned.meat} / ${th('ui.wave')}`;
+      element('income').title = t('hud.income', { gold: earned.gold, meat: earned.meat });
+      element('income').setAttribute(
+        'aria-label',
+        t('hud.income', { gold: earned.gold, meat: earned.meat }),
+      );
+    }
     this.tutorial.updateControls({
       draftSelected: !!this.draftKind,
       buildSelected: !!this.buildKind,

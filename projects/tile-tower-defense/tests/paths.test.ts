@@ -247,3 +247,39 @@ test('recruitment edges preserve legacy roads, towers and discoveries', () => {
   expect(cells).not.toContainEqual({ x: 3, y: 1 });
   expect(JSON.stringify(state)).toBe(before);
 });
+
+test('two turns cannot curl the entrance back into the starting kill zone', () => {
+  let state = drafted();
+  for (const p of [
+    { x: -2, y: -5 },
+    { x: -5, y: -5 },
+  ]) {
+    state = command(state, { type: 'expand', kind: 'meadow', ...p });
+    state.phase = 'draft';
+    state.offers = ['meadow'];
+  }
+  const snapshot = JSON.stringify(state);
+  expect(() => command(state, { type: 'expand', kind: 'meadow', x: -5, y: -2 })).toThrow(
+    'Place beside',
+  );
+  expect(JSON.stringify(state)).toBe(snapshot);
+  const legal = pathExtensions(restoreState(snapshot)).map((option) => option.entrance);
+  expect(legal).toContainEqual({ x: -8, y: -5 });
+  expect(legal).toContainEqual({ x: -5, y: -8 });
+});
+
+test('players may fill every legal meadow with the same tower, including by the entrance', () => {
+  let state = drafted();
+  const first = pathExtensions(state)[0];
+  state = command(state, { type: 'expand', kind: 'meadow', ...first.entrance });
+  state.gold = 10000;
+  const cells = state.tiles.filter((p) => !onRoad(p, state) && !isRecruitmentCell(state, p));
+  for (const { x, y } of cells) {
+    state = command(state, { type: 'build', kind: 'catapult', x, y });
+  }
+  expect(state.towers).toHaveLength(cells.length);
+  expect(state.towers.length).toBeGreaterThan(10);
+  expect(
+    state.towers.some((p) => Math.hypot(p.x - first.entrance.x, p.y - first.entrance.y) === 1),
+  ).toBe(true);
+});

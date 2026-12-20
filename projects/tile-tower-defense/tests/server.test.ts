@@ -5,12 +5,12 @@ import type { State } from '../shared/game/model';
 import type { WorldState } from '../shared/game/world';
 const uri = process.env.TEST_SPACETIME_URI ?? 'ws://127.0.0.1:3105';
 const database = process.env.TEST_SPACETIME_DB ?? 'tile-tower-defense-local';
-async function connect(token?: string) {
+async function connect(token?: string, targetDatabase = database) {
   return new Promise<{ conn: DbConnection; token: string }>((resolve, reject) => {
     const timeout = setTimeout(() => reject(Error('Connect timeout')), 10000);
     DbConnection.builder()
       .withUri(uri)
-      .withDatabaseName(database)
+      .withDatabaseName(targetDatabase)
       .withToken(token)
       .onConnect((conn, _id, newToken) => {
         conn
@@ -223,3 +223,116 @@ test('server purchases mage branches, rejects a locked capstone and replicates s
     conn.disconnect();
   }
 }, 30000);
+
+// Uses its own disposable world so the classic 16-player match can run unchanged.
+const teamDatabase = process.env.TEST_SPACETIME_TEAM_DB;
+const teamTest = teamDatabase ? test : test.skip;
+teamTest(
+  '16 co-op clients race for land and rescues, reject friendly raids and reconnect',
+  async () => {
+    const clients: Awaited<ReturnType<typeof connect>>[] = [];
+    try {
+      const enter = async (slot: number, token?: string) => {
+        const client = await connect(token, teamDatabase);
+        clients.push(client);
+        await client.conn.reducers.worldEnter({ name: 'Tester ' + slot });
+        return client;
+      };
+      const host = await enter(0);
+      const snapshot = (which = host) =>
+        JSON.parse(which.conn.db.world.id.find(1)!.state) as WorldState;
+      const act = (
+        slot: number,
+        action: string,
+        data: Partial<typeof args & { target: number; count: number }> = {},
+      ) =>
+        clients[slot].conn.reducers.worldAct({
+          ...args,
+          sequence: snapshot().seats[slot]?.sequence ?? 0,
+          action,
+          target: slot,
+          count: 0,
+          ...data,
+        });
+      await until(() => !!host.conn.db.world.id.find(1));
+      await act(0, 'set-mode', { kind: 'coop', count: 16 });
+      await until(() => snapshot().teams?.length === 16);
+      for (let i = 1; i < 17; i++) {
+        await enter(i);
+      }
+      await until(() => snapshot().seats.every((s) => !!s.owner));
+      expect(snapshot().seats[15].owner).toBe(clients[15].conn.identity!.toHexString());
+      const rejected = async (p: Promise<unknown>) =>
+        expect((await Promise.allSettled([p]))[0].status).toBe('rejected');
+      await rejected(act(1, 'swap-teams', { target: 0, count: 8 }));
+      await act(0, 'begin');
+      await until(() => snapshot().round?.phase === 'draft');
+      const spot = { target: 1, x: snapshot().seats[1].state.district!.x - 2, y: 0 };
+      await rejected(act(16, 'build', spot));
+      await rejected(act(10, 'build', spot));
+      const attempts = await Promise.allSettled([act(0, 'build', spot), act(1, 'build', spot)]);
+      const winner = attempts.findIndex((r) => r.status === 'fulfilled');
+      expect(attempts.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      await until(() => snapshot().seats[1].state.towers.length === 1);
+      const built = snapshot().seats[1].state.towers[0];
+      expect(built.builder).toBe(winner);
+      expect(snapshot().seats[1 - winner].state.gold).toBe(balance.startGold);
+      expect(snapshot().seats[winner].state.gold).toBe(balance.startGold - 50);
+      await rejected(act(1 - winner, 'sell', { target: 1, tower: built.id }));
+      await rejected(act(0, 'send', { kind: 'archer', target: 7, count: 1 }));
+      await Promise.all(
+        Array.from({ length: 16 }, (_, i) =>
+          act(i, 'send', { kind: 'archer', target: (i + 8) % 16, count: 2 }),
+        ),
+      );
+      await until(() => snapshot(clients[15]).seats.every((s) => s.staging?.length === 2));
+      await until(() => snapshot().seats.every((s) => s.staging?.length === 2));
+      await rejected(act(3, 'send', { sequence: 0, target: 8, count: 1, kind: 'archer' }));
+      // Both orders fit separately but would exceed the shared first-wave budget together.
+      const competing = await Promise.allSettled(
+        [3, 4].map((i) => act(i, 'send', { kind: 'archer', target: 8, count: 6 })),
+      );
+      expect(competing.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      await until(() => snapshot(clients[15]).seats.some((s) => s.staging?.length === 8));
+      expect(
+        snapshot(clients[15])
+          .seats.slice(3, 5)
+          .map((s) => s.state.meat)
+          .sort((a, b) => a - b),
+      ).toEqual([0, 12]);
+      await until(() => snapshot().round?.phase === 'combat', 45_000);
+      expect(snapshot().flights.length).toBe(17);
+      const concurrent = await Promise.allSettled([
+        act(0, 'reinforce', { target: 2, count: 1 }),
+        act(1, 'reinforce', { target: 2, count: 1 }),
+        act(2, 'build', { target: 2, x: snapshot().seats[2].state.district!.x - 2, y: 0 }),
+      ]);
+      expect(concurrent[2].status).toBe('fulfilled');
+      expect(concurrent.slice(0, 2).filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      await until(() => snapshot(clients[15]).seats[2].state.recruits.length === 2);
+      const helper = concurrent.findIndex((r) => r.status === 'fulfilled');
+      expect(snapshot().seats[helper].state.meat).toBe(8);
+      expect(snapshot().seats[1 - helper].state.meat).toBe(12);
+      clients[2].conn.disconnect();
+      const restored = await enter(2, clients[2].token);
+      await until(() => !!restored.conn.db.world.id.find(1));
+      const resumed = snapshot(restored);
+      expect(resumed.seats[2].owner).toBe(restored.conn.identity!.toHexString());
+      expect(resumed.round!.rescues).toEqual([{ from: helper, to: 2 }]);
+      expect(resumed.seats[2].state.towers[0].builder).toBe(2);
+      expect(resumed.seats[2].state.recruits[0].rescue?.from).toBe(helper);
+      await until(
+        () =>
+          snapshot(restored).seats.every((s) =>
+            s.state.enemies.some((e) => e.captainSlot !== undefined),
+          ),
+        11_000,
+      );
+    } finally {
+      for (const { conn } of clients) {
+        conn.disconnect();
+      }
+    }
+  },
+  70_000,
+);

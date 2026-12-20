@@ -14,7 +14,7 @@ export class MobileLayout {
     const sections = [
       ['layout.navigation', ['world-controls', 'world-navigation']],
       ['a11y.wavePreview', ['wave-preview']],
-      ['layout.match', ['capacity-open', 'biome-open', 'add-com']],
+      ['layout.match', ['biome-open', 'add-com']],
       ['layout.reference', ['catalog-open', 'statistics-open']],
     ] as const;
     const moved: { element: HTMLElement; marker: Comment; section: HTMLElement }[] = [];

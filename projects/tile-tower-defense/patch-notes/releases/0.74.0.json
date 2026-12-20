@@ -1,0 +1,1014 @@
+{
+  "version": "0.74.0",
+  "highlights": [
+    "Slimes, Mimics and Stone Elementals join the waves in every biome.",
+    "Build as many towers as you can afford. New roads keep their distance from older stretches, and incoming enemies have a shield that fades along the first four blue tiles.",
+    "From wave 5, neutral enemies on growing islands pay half their bounty, rounded up. Defeating raiding troops still pays the full bounty.",
+    "Catapults deal full damage on direct hits and less damage toward the edge of a blast. Rivals now adapt their tower mix and send smaller opening raids.",
+    "All nine Holy Tower upgrades have distinct icons. The desktop dock leaves more room for the battlefield, and each biome has new scenery.",
+    "Game art loads in the harbor so the battlefield and guide can open with their images ready."
+  ],
+  "changes": [
+    {
+      "section": "Towers",
+      "label": "Catapult",
+      "avatar": "catapult-avatar",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Splash radius (tiles)",
+          "before": 0.85,
+          "after": 0.65
+        }
+      ]
+    },
+    {
+      "section": "Towers",
+      "label": "Mage Tower",
+      "avatar": "mage-arcane",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Attack interval (s)",
+          "before": 1.1,
+          "after": 0.9
+        }
+      ]
+    },
+    {
+      "section": "Towers",
+      "label": "Holy Tower",
+      "avatar": "monastery",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Attack interval (s)",
+          "before": 1.5,
+          "after": 1.1
+        }
+      ]
+    },
+    {
+      "section": "Units",
+      "label": "Slime",
+      "avatar": "avatars/slime",
+      "kind": "Added",
+      "stats": [
+        {
+          "label": "Health",
+          "after": 26
+        },
+        {
+          "label": "Damage",
+          "after": 0
+        },
+        {
+          "label": "Range (tiles)",
+          "after": 0
+        },
+        {
+          "label": "Attack interval (s)",
+          "after": 1
+        },
+        {
+          "label": "Move speed",
+          "after": 1.04
+        },
+        {
+          "label": "Recruitable",
+          "after": "No"
+        },
+        {
+          "label": "Cost (meat)",
+          "after": 0
+        },
+        {
+          "label": "Bounty (gold)",
+          "after": 7
+        },
+        {
+          "label": "Keep damage",
+          "after": 1
+        },
+        {
+          "label": "Attack type",
+          "after": "Magic"
+        },
+        {
+          "label": "Defense type",
+          "after": "Mystical"
+        }
+      ]
+    },
+    {
+      "section": "Units",
+      "label": "Mimic",
+      "avatar": "avatars/mimic",
+      "kind": "Added",
+      "stats": [
+        {
+          "label": "Health",
+          "after": 60
+        },
+        {
+          "label": "Damage",
+          "after": 0
+        },
+        {
+          "label": "Range (tiles)",
+          "after": 0
+        },
+        {
+          "label": "Attack interval (s)",
+          "after": 1
+        },
+        {
+          "label": "Move speed",
+          "after": 0.8
+        },
+        {
+          "label": "Recruitable",
+          "after": "No"
+        },
+        {
+          "label": "Cost (meat)",
+          "after": 0
+        },
+        {
+          "label": "Bounty (gold)",
+          "after": 16
+        },
+        {
+          "label": "Keep damage",
+          "after": 2
+        },
+        {
+          "label": "Attack type",
+          "after": "Blunt"
+        },
+        {
+          "label": "Defense type",
+          "after": "Armor"
+        }
+      ]
+    },
+    {
+      "section": "Units",
+      "label": "Stone Elemental",
+      "avatar": "avatars/stone_elemental",
+      "kind": "Added",
+      "stats": [
+        {
+          "label": "Health",
+          "after": 360
+        },
+        {
+          "label": "Damage",
+          "after": 0
+        },
+        {
+          "label": "Range (tiles)",
+          "after": 0
+        },
+        {
+          "label": "Attack interval (s)",
+          "after": 1
+        },
+        {
+          "label": "Move speed",
+          "after": 0.56
+        },
+        {
+          "label": "Recruitable",
+          "after": "No"
+        },
+        {
+          "label": "Cost (meat)",
+          "after": 0
+        },
+        {
+          "label": "Bounty (gold)",
+          "after": 25
+        },
+        {
+          "label": "Keep damage",
+          "after": 3
+        },
+        {
+          "label": "Attack type",
+          "after": "Blunt"
+        },
+        {
+          "label": "Defense type",
+          "after": "Armor"
+        }
+      ]
+    },
+    {
+      "section": "Tower upgrades",
+      "label": "Longbow",
+      "icon": "icons/skill-75",
+      "tower": {
+        "id": "watchtower",
+        "label": "Watchtower",
+        "avatar": "archer"
+      },
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Cost (gold)",
+          "before": 20,
+          "after": 15
+        }
+      ]
+    },
+    {
+      "section": "Tower upgrades",
+      "label": "Eagle eye",
+      "icon": "icons/skill-31",
+      "tower": {
+        "id": "watchtower",
+        "label": "Watchtower",
+        "avatar": "archer"
+      },
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Cost (gold)",
+          "before": 40,
+          "after": 30
+        }
+      ]
+    },
+    {
+      "section": "Tower upgrades",
+      "label": "Barbed arrows",
+      "icon": "icons/skill-90",
+      "tower": {
+        "id": "watchtower",
+        "label": "Watchtower",
+        "avatar": "archer"
+      },
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Cost (gold)",
+          "before": 25,
+          "after": 20
+        }
+      ]
+    },
+    {
+      "section": "Tower upgrades",
+      "label": "Heavy draw",
+      "icon": "icons/skill-105",
+      "tower": {
+        "id": "watchtower",
+        "label": "Watchtower",
+        "avatar": "archer"
+      },
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Cost (gold)",
+          "before": 55,
+          "after": 35
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Sky · Wave 6",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Enemies",
+          "before": "12 × Snake, 6 × Spider, 4 × Bee, 4 × Gnoll, 4 × Torch Goblin",
+          "after": "6 × Snake, 6 × Slime, 6 × Spider, 4 × Bee, 4 × Gnoll, 4 × Torch Goblin"
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Sky · Wave 8",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 1.9,
+          "after": 2.06
+        },
+        {
+          "label": "Enemies",
+          "before": "12 × Goblin Lancer, 10 × Skull, 6 × Shaman",
+          "after": "12 × Goblin Lancer, 6 × Skull, 4 × Mimic, 6 × Shaman"
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Sky · Wave 9",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2,
+          "after": 2.32
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Sky · Wave 10",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2,
+          "after": 2.48
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Sky · Wave 11",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.1,
+          "after": 2.74
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Sky · Wave 12",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.2,
+          "after": 3
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Sky · Wave 13",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.3,
+          "after": 3.26
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Sky · Wave 14",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.4,
+          "after": 3.52
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Sky · Wave 15",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.4,
+          "after": 3.68
+        },
+        {
+          "label": "Enemies",
+          "before": "6 × Ogre, 6 × Stone Golem",
+          "after": "6 × Ogre, 3 × Stone Golem, 3 × Stone Elemental"
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Sky · Wave 16",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.5,
+          "after": 3.94
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Sky · Wave 17",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.6,
+          "after": 4.2
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Sky · Wave 18",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.7,
+          "after": 4.46
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Sky · Wave 19",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.8,
+          "after": 4.72
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Sky · Wave 20",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 3,
+          "after": 5.08
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Volcano · Wave 6",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Enemies",
+          "before": "12 × Snake, 10 × Spider, 4 × Gnoll, 4 × Torch Goblin",
+          "after": "6 × Snake, 6 × Slime, 10 × Spider, 4 × Gnoll, 4 × Torch Goblin"
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Volcano · Wave 8",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 1.9,
+          "after": 2.06
+        },
+        {
+          "label": "Enemies",
+          "before": "12 × Goblin Lancer, 10 × Skull, 6 × Pyromancer",
+          "after": "12 × Goblin Lancer, 6 × Skull, 4 × Mimic, 6 × Pyromancer"
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Volcano · Wave 9",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2,
+          "after": 2.32
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Volcano · Wave 10",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2,
+          "after": 2.48
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Volcano · Wave 11",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.1,
+          "after": 2.74
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Volcano · Wave 12",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.2,
+          "after": 3
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Volcano · Wave 13",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.3,
+          "after": 3.26
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Volcano · Wave 14",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.4,
+          "after": 3.52
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Volcano · Wave 15",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.4,
+          "after": 3.68
+        },
+        {
+          "label": "Enemies",
+          "before": "6 × Ogre, 6 × Stone Golem",
+          "after": "6 × Ogre, 3 × Stone Golem, 3 × Stone Elemental"
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Volcano · Wave 16",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.5,
+          "after": 3.94
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Volcano · Wave 17",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.6,
+          "after": 4.2
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Volcano · Wave 18",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.7,
+          "after": 4.46
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Volcano · Wave 19",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.8,
+          "after": 4.72
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Volcano · Wave 20",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 3,
+          "after": 5.08
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Ocean · Wave 6",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Enemies",
+          "before": "14 × Snake, 8 × Paddle Fish, 4 × Boom Fish, 8 × Lizard",
+          "after": "8 × Snake, 6 × Slime, 8 × Paddle Fish, 4 × Boom Fish, 8 × Lizard"
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Ocean · Wave 8",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 1.9,
+          "after": 2.11
+        },
+        {
+          "label": "Enemies",
+          "before": "12 × Lizardman, 6 × Turtle, 6 × Shaman",
+          "after": "8 × Lizardman, 4 × Mimic, 6 × Turtle, 6 × Shaman"
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Ocean · Wave 9",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2,
+          "after": 2.42
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Ocean · Wave 10",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2,
+          "after": 2.63
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Ocean · Wave 11",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.1,
+          "after": 2.94
+        },
+        {
+          "label": "Enemies",
+          "before": "12 × Turtle, 3 × Stone Golem, 10 × Harpoon Fish",
+          "after": "12 × Turtle, 1 × Stone Golem, 2 × Stone Elemental, 10 × Harpoon Fish"
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Ocean · Wave 12",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.2,
+          "after": 3.25
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Ocean · Wave 13",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.3,
+          "after": 3.56
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Ocean · Wave 14",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.4,
+          "after": 3.87
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Ocean · Wave 15",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.4,
+          "after": 4.08
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Ocean · Wave 16",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.5,
+          "after": 4.39
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Ocean · Wave 17",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.6,
+          "after": 4.7
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Ocean · Wave 18",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.7,
+          "after": 5.01
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Ocean · Wave 19",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.8,
+          "after": 5.32
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Ocean · Wave 20",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 3,
+          "after": 5.73
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Highlands · Wave 6",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Enemies",
+          "before": "14 × Gnoll, 8 × Satyr Archer",
+          "after": "14 × Gnoll, 4 × Satyr Archer, 4 × Slime"
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Highlands · Wave 8",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 1.8,
+          "after": 1.98
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Highlands · Wave 9",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 1.9,
+          "after": 2.26
+        },
+        {
+          "label": "Enemies",
+          "before": "10 × Centaur, 12 × Satyr Archer, 10 × Gnoll",
+          "after": "10 × Centaur, 12 × Satyr Archer, 6 × Gnoll, 4 × Mimic"
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Highlands · Wave 10",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2,
+          "after": 2.54
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Highlands · Wave 11",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.1,
+          "after": 2.82
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Highlands · Wave 12",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.2,
+          "after": 3.1
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Highlands · Wave 13",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.3,
+          "after": 3.38
+        },
+        {
+          "label": "Enemies",
+          "before": "4 × Stone Golem, 16 × Dwarf, 8 × Bear",
+          "after": "2 × Stone Golem, 2 × Stone Elemental, 16 × Dwarf, 8 × Bear"
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Highlands · Wave 14",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.4,
+          "after": 3.66
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Highlands · Wave 15",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.4,
+          "after": 3.84
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Highlands · Wave 16",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.5,
+          "after": 4.12
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Highlands · Wave 17",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.6,
+          "after": 4.4
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Highlands · Wave 18",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.7,
+          "after": 4.68
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Highlands · Wave 19",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 2.8,
+          "after": 4.96
+        }
+      ]
+    },
+    {
+      "section": "Campaign waves",
+      "label": "Highlands · Wave 20",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Wave health multiplier",
+          "before": 3,
+          "after": 5.34
+        }
+      ]
+    },
+    {
+      "section": "Combat balance",
+      "label": "Airship raids",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "Base speed multiplier",
+          "before": 1.15,
+          "after": 1
+        },
+        {
+          "label": "Speed growth per wave",
+          "before": 0.025,
+          "after": 0.02
+        },
+        {
+          "label": "Maximum speed bonus",
+          "before": 0.75,
+          "after": 0.6
+        }
+      ]
+    }
+  ]
+}

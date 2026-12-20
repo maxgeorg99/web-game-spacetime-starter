@@ -1,11 +1,11 @@
 @font-face {
   font-family: Fira;
-  src: url('/art/FiraSans-Regular.ttf');
+  src: url('/art/FiraSans-Regular.woff2') format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: Fira;
-  src: url('/art/FiraSans-Bold.ttf');
+  src: url('/art/FiraSans-Bold.woff2') format('woff2');
   font-weight: 700;
   font-display: swap;
 }
@@ -467,8 +467,8 @@ dialog {
 }
 .skill-image > img {
   display: block;
-  width: 36px;
-  height: 36px;
+  width: 42px;
+  height: 42px;
   border-radius: 5px;
   image-rendering: pixelated;
 }
@@ -2739,11 +2739,6 @@ details[open] > .disclosure-summary::after {
   gap: 4px;
   margin-bottom: 8px;
 }
-#opponent-label {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--paper-muted);
-}
 #opponent,
 #opponent-value {
   min-width: 0;
@@ -2953,5 +2948,113 @@ details[open] > .disclosure-summary::after {
   .action-card.chosen {
     border-style: double;
     border-width: 3px;
+  }
+}
+
+/* One desktop row for towers. Keep the tabs stationary as players switch to
+   the two short rows of passengers or choose a discovery. */
+@media (min-width: 701px) and (min-height: 551px) {
+  body:not(.compact-layout) .bottom-hud {
+    width: min(clamp(650px, calc(100vw - 704px), 844px), calc(100% - 32px));
+    bottom: 18px;
+  }
+  body:not(.compact-layout) .action-dock {
+    padding: 8px 10px 10px;
+  }
+  body:not(.compact-layout) .dock-tabs {
+    padding-bottom: 5px;
+    margin-bottom: 6px;
+  }
+  body:not(.compact-layout) #build-tray {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+  }
+  body:not(.compact-layout) #build-tray .action-card {
+    padding: 6px;
+    gap: 5px;
+    justify-content: center;
+  }
+  body:not(.compact-layout) #build-tray .portrait {
+    width: clamp(46px, calc(8vw - 56px), 72px);
+    height: 76px;
+  }
+  body:not(.compact-layout) .action-dock > #send-tray {
+    display: grid !important;
+    grid-template-columns: minmax(144px, 1.4fr) minmax(0, 4fr);
+    grid-template-rows: repeat(2, minmax(52px, 1fr));
+    gap: 5px 8px;
+  }
+  body:not(.compact-layout) .expedition-target {
+    margin: 0;
+  }
+  body:not(.compact-layout) #opponent {
+    min-height: 52px;
+    padding: 2px 6px;
+    gap: 4px;
+  }
+  body:not(.compact-layout) #opponent-value b {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    line-height: 1.05;
+  }
+  body:not(.compact-layout) #opponent-value small {
+    margin-top: 1px;
+  }
+  body:not(.compact-layout) #send-cards {
+    grid-area: 1 / 2 / span 2;
+    grid-template-rows: repeat(2, 1fr);
+    gap: 5px;
+  }
+  body:not(.compact-layout) #send-cards .recruit-card {
+    min-height: 52px;
+    padding: 3px;
+    gap: 2px;
+  }
+  body:not(.compact-layout) #send-cards .recruit-card .avatar {
+    width: clamp(28px, calc(6vw - 50px), 44px);
+    height: 40px;
+  }
+  body:not(.compact-layout) .recruit-card-body {
+    gap: 2px;
+  }
+  body:not(.compact-layout) .send-footer {
+    display: grid;
+    gap: 0;
+    margin: 0;
+  }
+  body:not(.compact-layout) .send-footer button {
+    margin: 0;
+    padding: 1px;
+    max-inline-size: 100%;
+    text-align: start;
+    min-height: 23px;
+  }
+  body:not(.compact-layout) #send-capacity {
+    margin: 0;
+  }
+  body:not(.compact-layout) #draft .draft-card {
+    display: grid;
+    grid-template-columns: 52px 1fr;
+    grid-template-rows: auto auto 1fr;
+    align-items: center;
+    align-content: center;
+    gap: 2px 5px;
+    padding: 6px;
+    text-align: start;
+  }
+  body:not(.compact-layout) #draft .tile-preview {
+    grid-area: 1 / 1 / span 3;
+    width: 50px;
+    align-self: center;
+  }
+  body:not(.compact-layout) #draft .draft-description {
+    line-height: 1.2;
+  }
+  body:not(.compact-layout) .discovery-label {
+    position: absolute;
+    left: 8px;
+    bottom: 7px;
   }
 }
