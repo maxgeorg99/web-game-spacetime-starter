@@ -57,7 +57,7 @@ export const unitSpritePresentation: Record<string, UnitSpritePresentation> = {
   brute: { frameSize: 320, topY: 116 / 320, groundY: 208 / 320, scale: 0.275 },
   slime: { frameSize: 128, topY: 28 / 128, groundY: 110 / 128, scale: 0.49 },
   mimic: { frameSize: 128, topY: 2 / 128, groundY: 110 / 128, scale: 0.48 },
-  stone_elemental: { frameSize: 128, topY: 12 / 128, groundY: 110 / 128, scale: 0.68 },
+  stone_elemental: { frameSize: 256, topY: 76 / 256, groundY: 177 / 256, scale: 0.66 },
   bee: { frameSize: 192, topY: 46 / 192, groundY: 153 / 192, scale: 0.458333 },
   bat: { frameSize: 192, topY: 47 / 192, groundY: 143 / 192, scale: 0.458333 },
   imp: { frameSize: 192, topY: 54 / 192, groundY: 152 / 192, scale: 0.458333 },

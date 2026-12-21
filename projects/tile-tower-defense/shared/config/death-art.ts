@@ -435,7 +435,7 @@ export const deathImpacts: Partial<Record<string, DeathImpact>> = {
   'death/slingshot_gnome': { frame: 6, x: -4, y: -3, kind: 'dust', hold: 140, fade: 300 },
   'death/slime': { frame: 5, x: 0, y: -4, kind: 'dust', hold: 20, fade: 120 },
   'death/mimic': { frame: 4, x: 0, y: -8, kind: 'pollen', hold: 100, fade: 230 },
-  'death/stone_elemental': { frame: 5, x: 0, y: -5, kind: 'dust', hold: 160, fade: 290 },
+  'death/stone_elemental': { frame: 4, x: 0, y: -5, kind: 'dust', hold: 160, fade: 290 },
   'death/bat': { frame: 3, x: 0, y: -2, kind: 'dust', hold: 140, fade: 300 },
   'death/bee': { frame: 7, x: 0, y: -3, kind: 'pollen', hold: 35, fade: 180 },
   'death/imp': { frame: 7, x: 24, y: -10, kind: 'blast', hold: 0, fade: 155 },

@@ -1613,3 +1613,10 @@ opt-in. Production services have not been upgraded.
 - The release gate passed 186 tests and built the production client. The world and coordinator compiled against 2.19.0. All three freshly generated binding sets matched the checked-in files.
 - Four isolated server tests and the coordinator integration passed with the merged dependencies. A two-client browser match verified both islands, allied construction and returning flights.
 - Release handoff. The v0.74 notes cover the co-op mode alongside the new enemies, balance and loading changes. The release workflow publishes the coordinator, Vercel game and itch.io build. Check the run for each destination's status.
+
+### Combat playback and enemy art — 2026-12-21
+
+- All lanes now share a client playback clock. It interpolates between confirmed combat updates, allowing one 100 ms tick plus up to another tick for jitter. Input, building previews and the HUD use the latest state. Reduced motion bypasses interpolation. No server, schema or balance changes.
+- Corrected the Stone Elemental's eight 256 px walk frames, ground anchor, health bar and last-frame dust effect. Chromium verified its five death frames and all three new portraits in the enemy guide and wave previews. All came from the preloaded pack.
+- The local gate passed 191 tests and the production build. Four isolated SpacetimeDB tests passed. Chromium exercised free-for-all, reduced motion and two clients in 2v2 and 8v8 with simulated delays. Both co-op comparisons showed fewer repeated unit positions during movement.
+- Handoff for the next release. Check a cross-Atlantic match on real devices, especially a late wave with speed votes and raids. The local comparison measured visual pauses. Command confirmations still depend on the network round trip.

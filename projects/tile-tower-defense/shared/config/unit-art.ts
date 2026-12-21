@@ -162,7 +162,7 @@ export const unitSheets = {
   },
   'units/slime': { size: 128, frames: 8 },
   'units/mimic': { size: 128, frames: 8 },
-  'units/stone_elemental': { size: 128, frames: 8 },
+  'units/stone_elemental': { size: 256, frames: 8 },
   'units/bee': { size: 192, frames: 8 },
   'units/bat': { size: 192, frames: 4 },
   'units/imp': { size: 192, frames: 6 },

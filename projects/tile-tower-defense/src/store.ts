@@ -16,6 +16,7 @@ export interface WorldDestination {
 export class GameStore {
   state: State = fresh();
   world?: WorldState;
+  worldTime = 0;
   destination?: WorldDestination;
   ownSlot: number | null = null;
   status = t('session.chooseSession');
@@ -48,6 +49,7 @@ export class GameStore {
     this.connection = undefined;
     this.destination = undefined;
     this.world = undefined;
+    this.worldTime = 0;
     this.state = fresh();
     this.ownSlot = null;
     this.ready = false;
@@ -112,6 +114,7 @@ export class GameStore {
             }
             biomeDef(world.biome);
             this.world = world;
+            this.worldTime = Number(row.updated.microsSinceUnixEpoch) / 1000;
             const seat = world.seats.find((seat) => seat.owner === identity.toHexString());
             this.ownSlot = seat?.slot ?? null;
             this.state = seat

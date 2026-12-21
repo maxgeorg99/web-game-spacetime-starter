@@ -15,6 +15,7 @@ import { draftOffers } from '../shared/game/drafting';
 import { discoveries } from '../shared/config/drafting';
 import { placementEffect } from '../shared/game/rules';
 import { existsSync, readFileSync } from 'node:fs';
+import sharp from 'sharp';
 import { deathArt, deathImpacts, deathOffsets, deathSheets } from '../shared/config/death-art';
 import { unitSheets } from '../shared/config/unit-art';
 import { unitSpritePresentation } from '../shared/config/unit-sprites';
@@ -477,8 +478,11 @@ describe('enemy sprite strips', () => {
     'boom_fish',
     'slingshot_gnome',
   ] as const) {
-    test(`${id} uses complete movement and death strips`, () => {
+    test(`${id} uses complete movement and death strips`, async () => {
       const movement = `units/${id}` as const;
+      const unit = unitDef(id);
+      expect(unit.art).toBe(movement);
+      expect(unit.avatar).toBe(`avatars/${id}`);
       const death = deathArt[movement];
       expect(death).toBe(`death/${id}`);
       for (const [key, sheet] of [
@@ -491,8 +495,31 @@ describe('enemy sprite strips', () => {
         // PNG IHDR stores width and height at bytes 16 and 20.
         expect(png.readUInt32BE(16)).toBe(sheet.size * sheet.frames);
         expect(png.readUInt32BE(20)).toBe(sheet.size);
+        if (key === movement) {
+          // A replacement may have the right grid but different transparent padding.
+          const { data, info } = await sharp(png)
+            .ensureAlpha()
+            .raw()
+            .toBuffer({ resolveWithObject: true });
+          let top = sheet.size;
+          let ground = 0;
+          for (let y = 0; y < sheet.size; y++) {
+            for (let x = 0; x < info.width; x++) {
+              if (data[(y * info.width + x) * 4 + 3]) {
+                top = Math.min(top, y);
+                if (x < sheet.size) {
+                  ground = y + 1;
+                }
+                break;
+              }
+            }
+          }
+          expect(unitSpritePresentation[id].topY).toBe(top / sheet.size);
+          expect(unitSpritePresentation[id].groundY).toBe(ground / sheet.size);
+        }
       }
       if (id !== 'boom_fish') {
+        expect(deathImpacts[death]?.frame).toBeGreaterThanOrEqual(0);
         expect(deathImpacts[death]?.frame).toBeLessThan(deathSheets[death].frames);
       }
       if (deathOffsets[death]) {

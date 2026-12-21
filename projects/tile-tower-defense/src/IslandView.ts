@@ -33,16 +33,17 @@ import type { Side } from '../shared/config/teams';
 import { crewOrigin, pickTile, projectTile } from './island-projection';
 import { worldIslands } from '../shared/config/world';
 import Phaser from 'phaser';
-import { balance, holyBoltArt, tileDef, towerDef, unitDef } from '../shared/config';
+import { holyBoltArt, tileDef, towerDef, unitDef } from '../shared/config';
 import { distance, effectiveStats, expansionCells, position, sameCell } from '../shared/game/rules';
-import type { Point } from '../shared/game/model';
-import type { State } from '../shared/game/model';
+import type { Point, Projectile, State } from '../shared/game/model';
+import type { CombatFrame } from './combat-playback';
 
 type Actor = {
+  from: Point;
+  to?: Point;
   sprite: Phaser.GameObjects.Sprite;
   bar: Phaser.GameObjects.Graphics;
   barY: number;
-  motion?: { from: Point; to: Point; start: number };
   heal?: Phaser.GameObjects.Sprite;
   healMark?: Phaser.GameObjects.Graphics;
   castObserved?: boolean;
@@ -50,11 +51,16 @@ type Actor = {
   burn?: { badge: Phaser.GameObjects.Container; count: Phaser.GameObjects.Text };
 };
 
+type ShotPose = Point & { rotation?: number };
+type FlyingShot = { sprite: Phaser.GameObjects.Image; from: ShotPose; to: ShotPose };
+
 export class IslandView {
   selected?: Point;
 
   private land!: Phaser.GameObjects.Container;
-  private projectiles = new Map<number, Phaser.GameObjects.Image>();
+  private projectiles = new Map<number, FlyingShot>();
+  private displayed?: State;
+  private destination?: State;
   private highlight!: Phaser.GameObjects.Graphics;
   private actors = new Map<number, Actor>();
   private bodies = new Set<Phaser.GameObjects.Sprite>();
@@ -77,7 +83,7 @@ export class IslandView {
   constructor(
     private scene: Phaser.Scene,
     public state: State,
-    private classicOrigin: Point,
+    private classicOrigin: Point & { slot: number },
     private faction: Faction,
   ) {
     this.origin = classicOrigin;
@@ -120,6 +126,8 @@ export class IslandView {
     this.highlight.clear();
   }
   private clearBattlefield() {
+    this.displayed = undefined;
+    this.destination = undefined;
     for (const body of this.bodies) {
       this.removeBody(body);
     }
@@ -134,8 +142,7 @@ export class IslandView {
       this.removeActorOverlays(actor);
     }
     this.actors.clear();
-    for (const sprite of this.projectiles.values()) {
-      this.tweens.killTweensOf(sprite);
+    for (const { sprite } of this.projectiles.values()) {
       sprite.destroy();
     }
     this.projectiles.clear();
@@ -211,7 +218,7 @@ export class IslandView {
   }
   private animateDeath(sprite: Phaser.GameObjects.Sprite, point: Point) {
     const key = deathArt[sprite.texture.key];
-    if (!key || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!key || this.reducedMotion.matches) {
       sprite.destroy();
       return;
     }
@@ -813,7 +820,7 @@ export class IslandView {
       g.lineStyle(2, 0xffecab, 0.7).strokeEllipse(p.x, p.y, range * 130, range * 65);
     }
   }
-  update(time: number, topLeft: Point, bottomRight: Point) {
+  update(topLeft: Point, bottomRight: Point, frame?: CombatFrame) {
     const bounds = this.landBounds;
     if (bounds) {
       this.land.setVisible(
@@ -823,25 +830,70 @@ export class IslandView {
           bounds.y - bounds.height / 2 <= bottomRight.y,
       );
     }
-    for (const actor of this.actors.values()) {
-      const motion = actor.motion;
-      if (!motion) {
-        continue;
+    if (this.state.phase === 'lost') {
+      return;
+    }
+    const slot = this.classicOrigin.slot;
+    const from = frame?.from.seats[slot]?.state ?? this.state;
+    const to = frame?.to.seats[slot]?.state ?? from;
+    if (this.displayed !== from) {
+      this.renderCombat(from);
+      this.displayed = this.destination = from;
+    }
+    if (!frame || from === to) {
+      return;
+    }
+    // Project the next poses once per tick. Fighters, shots and overlays all use
+    // the same fraction, including when several network messages arrive together.
+    if (this.destination !== to) {
+      this.destination = to;
+      for (const fighters of [to.enemies, to.recruits]) {
+        for (const fighter of fighters) {
+          const actor = this.actors.get(fighter.id);
+          if (actor) {
+            actor.to = this.project(position(fighter.progress, to));
+          }
+        }
       }
-      const progress = Phaser.Math.Clamp(
-        (time - motion.start) / (balance.tickSeconds * 1000),
-        0,
-        1,
-      );
-      this.placeActor(
-        actor,
-        Phaser.Math.Linear(motion.from.x, motion.to.x, progress),
-        Phaser.Math.Linear(motion.from.y, motion.to.y, progress),
-      );
-      if (progress === 1) {
-        actor.motion = undefined;
+      for (const death of to.deaths ?? []) {
+        const actor = this.actors.get(death.id);
+        if (actor) {
+          actor.to = this.project(death);
+        }
+      }
+      for (const shot of to.projectiles) {
+        const projectile = this.projectiles.get(shot.id);
+        if (projectile) {
+          projectile.to = this.projectShot(shot);
+        }
       }
     }
+    const t = frame.progress;
+    for (const actor of this.actors.values()) {
+      if (actor.to) {
+        this.placeActor(
+          actor,
+          Phaser.Math.Linear(actor.from.x, actor.to.x, t),
+          Phaser.Math.Linear(actor.from.y, actor.to.y, t),
+        );
+      }
+    }
+    for (const shot of this.projectiles.values()) {
+      const { sprite, from, to } = shot;
+      sprite.setPosition(Phaser.Math.Linear(from.x, to.x, t), Phaser.Math.Linear(from.y, to.y, t));
+      if (from.rotation !== undefined && to.rotation !== undefined) {
+        sprite.setRotation(Phaser.Math.Linear(from.rotation, to.rotation, t));
+      }
+    }
+  }
+
+  private projectShot(shot: Projectile, ground = this.project(shot)): ShotPose {
+    const height = 12 + (shot.launchHeight - 12) * Math.max(0, 1 - shot.age * 2);
+    return {
+      x: ground.x,
+      y: ground.y - height,
+      rotation: shot.art === 'rock' ? shot.age * 10 : undefined,
+    };
   }
 
   private placeActor(actor: Actor, x: number, y: number) {
@@ -985,6 +1037,15 @@ export class IslandView {
     if (defeated) {
       return;
     }
+    const selectionKey = s.phase === 'draft' ? `draft:${s.lives}` : s.phase;
+    if (landChanged || selectionKey !== this.selectionKey) {
+      this.selectionKey = selectionKey;
+      this.drawSelection();
+    }
+  }
+
+  private renderCombat(s: State) {
+    const reducedMotion = this.reducedMotion.matches;
     // Snapshot cooldown is authoritative: advancing frames never advances combat.
     for (const tower of s.towers) {
       const sprite = this.catapults.get(tower.id);
@@ -993,7 +1054,7 @@ export class IslandView {
       }
       const faction =
         tower.builder === undefined ? this.faction : worldIslands[tower.builder].faction;
-      const cooldown = effectiveStats(tower, this.state).cooldown;
+      const cooldown = effectiveStats(tower, s).cooldown;
       const duration = Math.min(1.1, cooldown);
       const elapsed = Math.max(0, cooldown - tower.cooldown);
       if (tower.cooldown > 0 && elapsed < duration && !reducedMotion) {
@@ -1042,7 +1103,7 @@ export class IslandView {
           if (!reducedMotion) {
             sprite.play(art);
           }
-          actor = { sprite, bar: this.add.graphics(), barY };
+          actor = { sprite, bar: this.add.graphics(), barY, from: p };
           this.actors.set(f.id, actor);
         }
         const target = opponents.find((opponent) => distance(opponent.cell, cell) <= def.range);
@@ -1056,16 +1117,8 @@ export class IslandView {
         actor.sprite.setDepth(500 + p.y / 10);
         actor.heal?.setDepth(601 + p.y / 10);
         actor.healMark?.setDepth(705 + p.y / 10);
-        if (reducedMotion) {
-          actor.motion = undefined;
-          this.placeActor(actor, p.x, p.y);
-        } else {
-          const from = { x: actor.sprite.x, y: actor.sprite.y };
-          const previousTarget = actor.motion?.to ?? from;
-          if (!sameCell(previousTarget, p)) {
-            actor.motion = { from, to: p, start: this.scene.time.now };
-          }
-        }
+        actor.from = p;
+        actor.to = undefined;
         const casting = hasAbility(f, 'monk') && (f.ability?.cast ?? 0) > 0;
         if (casting && !actor.castObserved) {
           actor.castUntil = this.scene.time.now + recruitEffectPresentation.heal.castMilliseconds;
@@ -1178,7 +1231,7 @@ export class IslandView {
         } else {
           actor.burn?.badge.setVisible(false);
         }
-        this.placeActor(actor, actor.sprite.x, actor.sprite.y);
+        this.placeActor(actor, p.x, p.y);
       }
     }
     for (const [id, actor] of this.actors) {
@@ -1196,13 +1249,13 @@ export class IslandView {
     const flying = new Set<number>();
     for (const projectile of s.projectiles) {
       flying.add(projectile.id);
-      const point = this.project(projectile);
+      const ground = this.project(projectile);
+      const point = this.projectShot(projectile, ground);
       const target = this.project(projectile.aim);
-      const height = 12 + (projectile.launchHeight - 12) * Math.max(0, 1 - projectile.age * 2);
-      const x = point.x,
-        y = point.y - height;
-      let sprite = this.projectiles.get(projectile.id);
-      if (!sprite) {
+      const aim = { x: target.x, y: target.y - 12 };
+      const { x, y } = point;
+      let shot = this.projectiles.get(projectile.id);
+      if (!shot) {
         const size = projectile.magic
           ? projectile.magic.overcharge
             ? 32
@@ -1210,33 +1263,33 @@ export class IslandView {
           : projectile.art === 'rock'
             ? 22
             : 42;
-        sprite = this.add.image(x, y, projectile.art).setDepth(1000);
+        const sprite = this.add.image(x, y, projectile.art).setDepth(1000);
         if (projectile.art === holyBoltArt) {
           sprite.setDisplaySize(48, 24);
         } else {
           sprite.setDisplaySize(size, size);
         }
-        this.projectiles.set(projectile.id, sprite);
+        shot = { sprite, from: point, to: aim };
+        this.projectiles.set(projectile.id, shot);
+      } else {
+        // A shot removed in the next snapshot finishes at its last confirmed aim.
+        // Surviving shots get the next in-flight pose in update().
+        shot.from = point;
+        shot.to = aim;
       }
-      this.tweens.killTweensOf(sprite);
-      this.tweens.add({ targets: sprite, x, y, duration: 100, ease: 'Linear' });
+      const sprite = shot.sprite.setPosition(x, y);
       // Arrows follow their projected travel heading. Launch elevation should not
       // pitch them sharply downward as the remaining target distance gets small.
       if (projectile.art === 'arrow') {
-        if (Math.hypot(target.x - point.x, target.y - point.y) > 1) {
-          sprite.setRotation(Math.atan2(target.y - point.y, target.x - point.x));
+        if (Math.hypot(target.x - ground.x, target.y - ground.y) > 1) {
+          sprite.setRotation(Math.atan2(target.y - ground.y, target.x - ground.x));
         }
       } else {
-        sprite.setRotation(
-          projectile.art === 'rock'
-            ? projectile.age * 10
-            : Math.atan2(target.y - 12 - y, target.x - x),
-        );
+        sprite.setRotation(point.rotation ?? Math.atan2(aim.y - y, aim.x - x));
       }
     }
-    for (const [id, sprite] of this.projectiles) {
+    for (const [id, { sprite }] of this.projectiles) {
       if (!flying.has(id)) {
-        this.tweens.killTweensOf(sprite);
         sprite.destroy();
         this.projectiles.delete(id);
       }
@@ -1407,11 +1460,6 @@ export class IslandView {
           onComplete: () => flash.destroy(),
         });
       }
-    }
-    const selectionKey = s.phase === 'draft' ? `draft:${s.lives}` : s.phase;
-    if (landChanged || selectionKey !== this.selectionKey) {
-      this.selectionKey = selectionKey;
-      this.drawSelection();
     }
   }
 }

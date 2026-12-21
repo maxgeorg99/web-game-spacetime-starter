@@ -18,7 +18,7 @@ import type { PreparedArt } from './preload';
 import { factionArt } from '../shared/config/factions';
 import Phaser from 'phaser';
 import type { Point } from '../shared/game/model';
-import type { Flight } from '../shared/game/world';
+import type { Flight, WorldState } from '../shared/game/world';
 import { unitDef } from '../shared/config';
 import { fresh, expansionCells, sameCell } from '../shared/game/rules';
 import { worldBalance } from '../shared/config/world';
@@ -26,6 +26,7 @@ import { worldIslands } from './i18n/content';
 import type { GameStore } from './store';
 import { images, sheets } from './art';
 import { IslandView } from './IslandView';
+import { CombatPlayback } from './combat-playback';
 import { flightLift } from './island-projection';
 import { IslandAtmosphere } from './IslandAtmosphere';
 
@@ -54,6 +55,9 @@ export class IslandScene extends Phaser.Scene {
   onInspect: (slot: number) => void = () => {};
   private views: IslandView[] = [];
   private activeViews = new Set<IslandView>();
+  private playback = new CombatPlayback();
+  private renderedWorld?: WorldState;
+  private reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   private castleLabel?: Phaser.GameObjects.Text;
   private castleSlot?: number;
   private castlePinned = false;
@@ -665,6 +669,12 @@ export class IslandScene extends Phaser.Scene {
     });
   }
   private render() {
+    // Pending/acknowledged input also notifies the HUD, without a new snapshot.
+    const world = this.store.world;
+    if (world && world === this.renderedWorld) {
+      return;
+    }
+    this.renderedWorld = world;
     const biome = this.store.world?.biome ?? campaignBiome(this.store.state.campaign);
     if (this.atmosphere && this.atmosphere.biome !== biome) {
       this.atmosphere.destroy();
@@ -702,6 +712,12 @@ export class IslandScene extends Phaser.Scene {
       this.fleets.clear();
       this.departures.clear();
       this.flightSnapshots.clear();
+      this.playback.reset();
+    }
+    if (world && !this.reducedMotion.matches) {
+      this.playback.push(world, this.store.worldTime, performance.now());
+    } else {
+      this.playback.reset();
     }
     for (let slot = 0; slot < this.views.length; slot++) {
       const seat = this.store.world?.seats[slot];
@@ -730,7 +746,6 @@ export class IslandScene extends Phaser.Scene {
         this.overview(this.focusSide);
       }
     }
-    const world = this.store.world;
     if (
       world?.teams &&
       this.focusSlot !== null &&
@@ -790,7 +805,7 @@ export class IslandScene extends Phaser.Scene {
       }
       previous?.container.destroy(true);
       const container = this.add.container(0, 0).setDepth(700);
-      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const reducedMotion = this.reducedMotion.matches;
       const layout = stagingPresentation;
       for (const [index, stack] of stacks.entries()) {
         // Legacy occupied edges may have fewer cells; preserve all stacks without moving saved terrain.
@@ -929,7 +944,7 @@ export class IslandScene extends Phaser.Scene {
           ship.setPosition(home.x, home.y);
           art.setFlipX(this.views[fleet[0]].mirrored).setY(0).setRotation(0);
         };
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches || !ship.visible) {
+        if (this.reducedMotion.matches || !ship.visible) {
           finish();
         } else {
           this.tweens.add({
@@ -1026,7 +1041,7 @@ export class IslandScene extends Phaser.Scene {
     };
   }
   private updateFlights(time: number, delta: number) {
-    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reducedMotion = this.reducedMotion.matches;
     for (const [slot, fleet] of this.fleets) {
       for (const berth of fleet) {
         if (berth.flight !== undefined || berth.returning) {
@@ -1079,12 +1094,13 @@ export class IslandScene extends Phaser.Scene {
       art.setRotation(reducedMotion ? 0 : Math.sin(phase * 0.7) * 0.018);
     }
   }
-  private updateViews(time: number) {
+  private updateViews() {
     const camera = this.cameras.main;
     const topLeft = this.cameraPoint(0, 0);
     const bottomRight = this.cameraPoint(camera.width, camera.height);
+    const frame = this.reducedMotion.matches ? undefined : this.playback.sample(performance.now());
     for (const view of this.activeViews) {
-      view.update(time, topLeft, bottomRight);
+      view.update(topLeft, bottomRight, frame);
     }
   }
 

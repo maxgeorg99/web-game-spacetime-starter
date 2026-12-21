@@ -27,9 +27,11 @@ including damage over time. From wave 5, neutral bounties on these islands
 pay half, rounded up. Raider bounties retain their full value. Catapults
 deal full direct damage and 60% to 20% splash from center to edge.
 
-Slime, Mimic and Stone Elemental are neutral enemies. Their original placeholder
-art includes portraits and eight-frame 128 px movement and death strips. The
-nine Holy Tower icons come from the shared skill library. Replace source PNGs
+Slime, Mimic and Stone Elemental are neutral enemies with 256 px square portraits.
+Slime and Mimic retain eight-frame 128 px movement and death strips. Stone
+Elemental uses eight 256 px walk frames and five 256 px death frames. Its dust
+lands on frame 4 (zero-based), when the arms break apart on the ground.
+The nine Holy Tower icons come from the shared skill library. Replace source PNGs
 under `public/art` and update frame dimensions before rebuilding. Vite packs
 art and sound effects separately, validates the strip grids and crops common
 transparent borders. Phaser uses the original frame size and offset for each
