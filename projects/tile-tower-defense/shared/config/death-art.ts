@@ -293,7 +293,7 @@ export const deathSheets: Record<string, { size: number; frames: number }> = {
   'death/slingshot_gnome': { size: 192, frames: 10 },
   'death/slime': { size: 128, frames: 8 },
   'death/mimic': { size: 128, frames: 8 },
-  'death/stone_elemental': { size: 128, frames: 8 },
+  'death/stone_elemental': { size: 256, frames: 5 },
   'death/bee': { size: 192, frames: 9 },
   'death/bat': { size: 192, frames: 5 },
   'death/imp': { size: 192, frames: 8 },
