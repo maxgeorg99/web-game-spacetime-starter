@@ -1,5 +1,5 @@
 name: Tile Tower Defense desktop
-run-name: Desktop ${{ inputs.publish && 'release' || 'checks' }} · ${{ github.ref_name }}
+run-name: Desktop ${{ inputs.publish && 'release' || 'checks' }} · ${{ inputs.platforms || 'all' }} · ${{ github.ref_name }}
 
 on:
   push:
@@ -12,13 +12,18 @@ on:
       - '.github/workflows/tile-tower-defense-desktop.yml'
   workflow_dispatch:
     inputs:
+      platforms:
+        description: 'Build, test and optionally publish these downloads'
+        type: choice
+        options: [all, windows-linux, macos]
+        default: all
       macos_image:
         description: 'macOS runner pool for Apple silicon and Intel'
         type: choice
         options: [macos-15, macos-26]
         default: macos-15
       publish:
-        description: 'Publish the four tested native builds to itch.io (main only)'
+        description: 'Publish the selected tested native builds to itch.io (main only)'
         type: boolean
         default: false
 
@@ -26,7 +31,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: tile-tower-defense-desktop-${{ github.ref }}
+  group: tile-tower-defense-desktop-${{ github.ref }}-${{ inputs.platforms || 'all' }}
   cancel-in-progress: false
 
 defaults:
@@ -40,6 +45,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       version: ${{ steps.version.outputs.game }}
+      targets: ${{ steps.version.outputs.targets }}
     steps:
       - &checkout
         uses: actions/checkout@v4
@@ -56,7 +62,11 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run check
       - id: version
+        env:
+          PLATFORMS: ${{ inputs.platforms || 'all' }}
+          MAC_IMAGE: ${{ inputs.macos_image || 'macos-15' }}
         run: |
+          echo "targets=$(node desktop/targets.mjs "$PLATFORMS" "$MAC_IMAGE")" >> "$GITHUB_OUTPUT"
           bun run patchnotes:check
           echo "game=$(node -p 'require("./package.json").version')" >> "$GITHUB_OUTPUT"
 
@@ -64,24 +74,7 @@ jobs:
     needs: check
     strategy: &targets
       fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            channel: windows-x64
-            butler: windows-amd64
-            digest: 5902c488b86bb3518ca00bf4e706d7687f229e3f0f28653cd943348ea9ec8878
-          - os: ubuntu-24.04
-            channel: linux-x64
-            butler: linux-amd64
-            digest: 2335971394ef6596f95ded0833e85ee28755e13761716ef4c91d6b11f69162f5
-          - os: ${{ inputs.macos_image == 'macos-26' && 'macos-26' || 'macos-15' }}
-            channel: osx-arm64
-            butler: darwin-arm64
-            digest: f1c460f08c02686b49f8da74344e5578ece9ea1a8bae1779445b5d98e0a794b3
-          - os: ${{ inputs.macos_image == 'macos-26' && 'macos-26-intel' || 'macos-15-intel' }}
-            channel: osx-x64
-            butler: darwin-amd64
-            digest: a92947c9556c9bfb0cc9bdc3814f342b30e0ee7269efc418658894a916ca9584
+      matrix: ${{ fromJSON(needs.check.outputs.targets) }}
     name: Verify ${{ matrix.channel }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
@@ -117,8 +110,12 @@ jobs:
           mkdir -p .local/butler
           curl -fsSL --retry 3 "https://broth.itch.zone/butler/$TARGET/15.32.0/archive/default" -o .local/butler.zip
           node -e "require('node:assert/strict').equal(require('node:crypto').createHash('sha256').update(require('node:fs').readFileSync('.local/butler.zip')).digest('hex'), process.env.DIGEST)"
-          unzip -q .local/butler.zip -d .local/butler
-          if [ "$RUNNER_OS" != Windows ]; then chmod +x .local/butler/butler; fi
+          if [ "$RUNNER_OS" = Windows ]; then
+            pwsh -NoProfile -NonInteractive -Command 'Expand-Archive -LiteralPath .local/butler.zip -DestinationPath .local/butler -Force'
+          else
+            unzip -q .local/butler.zip -d .local/butler
+            chmod +x .local/butler/butler
+          fi
           .local/butler/butler validate desktop/dist/upload
       - name: Save diagnostic screenshots on failure
         if: failure()
@@ -130,13 +127,16 @@ jobs:
           if-no-files-found: ignore
 
   # No public build artifacts in this public repo. Rebuild the same commit
-  # after all platforms pass, then smoke-test the exact files Butler will send.
+  # after all selected platforms pass, then smoke-test the exact files Butler will send.
   publish:
     needs: [check, verify]
     if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
     environment: production
     strategy: *targets
     name: Publish ${{ matrix.channel }}
+    concurrency:
+      group: tiled-desktop-upload-${{ matrix.channel }}
+      cancel-in-progress: false
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
