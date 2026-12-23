@@ -22,6 +22,7 @@ export async function configureWorldReporting(
   database: string,
   sessionId: number,
   authorization: string,
+  desktop = false,
 ) {
   const [target, sender] = await Promise.all([
     databaseIdentity(host, coordinator),
@@ -43,7 +44,9 @@ export async function configureWorldReporting(
     database,
     host === 'https://maincloud.spacetimedb.com'
       ? 'configure_hosted_reporting'
-      : 'configure_reporting',
+      : desktop
+        ? 'configure_desktop_reporting'
+        : 'configure_reporting',
     [identityArgument(target)],
   );
   return true;

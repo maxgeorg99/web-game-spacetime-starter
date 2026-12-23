@@ -4,6 +4,9 @@
   "version": "0.75.0",
   "type": "module",
   "scripts": {
+    "desktop:typecheck": "tsc -p desktop",
+    "desktop:build": "bun run desktop:typecheck && node desktop/build.mjs",
+    "desktop:smoke": "node desktop/smoke.mjs",
     "android:sync": "bun run build && cap sync android",
     "android:open": "cap open android",
     "android:build": "bun run android:sync && cd android && ./gradlew --no-daemon assembleDebug bundleRelease",

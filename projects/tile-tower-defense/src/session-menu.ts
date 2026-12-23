@@ -1,5 +1,7 @@
 import { crewResult } from './crews';
 import { AccountAuth } from './account-auth';
+import { desktop } from './desktop';
+import type { LocalDirectory } from '../shared/desktop';
 import { assetUrl } from './assets';
 import { campaignBiome } from '../shared/config/biomes';
 import { statisticsMarkup } from './statistics';
@@ -13,7 +15,8 @@ import { cleanName } from '../shared/game/names';
 import type { GameStore } from './store';
 import type { GameLoadProgress } from './game-runtime';
 
-const accountsEnabled = import.meta.env.VITE_GUEST_ONLY !== 'true';
+const offline = desktop?.local;
+const accountsEnabled = !desktop && import.meta.env.VITE_GUEST_ONLY !== 'true';
 const coordinatorUri = import.meta.env.VITE_SPACETIME_URI ?? 'ws://127.0.0.1:3106';
 const localCoordinator = /^(?:ws|http)s?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?=[:/]|$)/i.test(
   coordinatorUri,
@@ -44,7 +47,7 @@ export class SessionMenu {
   private readonly sessionsPerPage = 5;
   private slots = new Map<number, Slots>();
   private visited = new Set<number>();
-  private provisioner = import.meta.env.VITE_PROVISIONER_URL as string | undefined;
+  private provisioner = offline ?? (import.meta.env.VITE_PROVISIONER_URL as string | undefined);
   private cleaning = new Set<number>();
   private attempted = new Set<number>();
   private provisioning = new Set<number>();
@@ -57,6 +60,32 @@ export class SessionMenu {
     private game: GameStore,
     private prepareGame: (progress: (value: GameLoadProgress) => void) => Promise<void>,
   ) {
+    if (desktop) {
+      document.getElementById('departure-title')!.hidden = true;
+      const source = document.getElementById('world-source')!;
+      source.hidden = false;
+      for (const mode of ['offline', 'online'] as const) {
+        const button = source.querySelector<HTMLButtonElement>(`[data-source="${mode}"]`)!;
+        button.setAttribute('aria-pressed', String(mode === desktop.source));
+        if (mode !== desktop.source) {
+          button.onclick = () => desktop?.select(mode);
+        }
+      }
+      if (!offline) {
+        // A missing network must never leave the player waiting for a TCP timeout.
+        window.addEventListener('offline', () => {
+          this.generation++;
+          this.connection?.disconnect();
+          this.game.leave();
+          this.failed(Error(t('desktop.noInternet')));
+        });
+        window.addEventListener('online', () => {
+          if (!this.connected && !this.connecting) {
+            this.connect();
+          }
+        });
+      }
+    }
     this.account.onRenewed = () => {
       this.token = this.account.token!;
       if (this.retryAfterRenewal) {
@@ -176,20 +205,27 @@ export class SessionMenu {
     this.connect();
   }
   private connect() {
-    void this.connectAccount();
-  }
-  private async connectAccount() {
-    this.retryAfterRenewal = false;
     const generation = ++this.generation;
-    window.clearTimeout(this.connectionTimeout);
-    this.connectionTimeout = window.setTimeout(() => {
-      if (generation !== this.generation || this.connected) {
-        return;
+    void this.connectAccount(generation).catch((error: unknown) => {
+      if (generation === this.generation) {
+        this.failed(error);
       }
-      this.generation++;
-      this.connection?.disconnect();
-      this.failed(Error(t('loading.connectionTimeout')));
-    }, 30_000);
+    });
+  }
+  private async connectAccount(generation: number) {
+    this.retryAfterRenewal = false;
+    window.clearTimeout(this.connectionTimeout);
+    this.connectionTimeout = window.setTimeout(
+      () => {
+        if (generation !== this.generation || this.connected) {
+          return;
+        }
+        this.generation++;
+        this.connection?.disconnect();
+        this.failed(Error(t('loading.connectionTimeout')));
+      },
+      desktop ? (offline ? 20_000 : 10_000) : 30_000,
+    );
     this.connection?.disconnect();
     this.connected = false;
     this.connecting = true;
@@ -201,13 +237,30 @@ export class SessionMenu {
     this.historyList.replaceChildren();
     this.error = this.account.error;
     this.accountPicture = '';
-    this.status = t('session.connecting');
+    this.status = t(offline ? 'desktop.starting' : 'session.connecting');
     this.render();
-    const uri = coordinatorUri;
-    const database = import.meta.env.VITE_COORDINATOR_DB ?? 'tile-tower-defense-coordinator';
+    const current = () => generation === this.generation;
+    if (desktop && !offline && !navigator.onLine) {
+      this.failed(Error(t('desktop.noInternet')));
+      return;
+    }
+    let local: LocalDirectory | undefined;
+    if (offline) {
+      try {
+        local = await offline.connect();
+      } catch (error) {
+        console.error('Local database startup failed', error);
+        if (current()) {
+          this.failed(Error(t('desktop.startFailed')));
+        }
+        return;
+      }
+    }
+    const uri = local?.uri ?? coordinatorUri;
+    const database =
+      local?.database ?? import.meta.env.VITE_COORDINATOR_DB ?? 'tile-tower-defense-coordinator';
     const captain = new URLSearchParams(location.search).get('captain')?.slice(0, 32) ?? 'default';
     const tokenKey = `tile-td:coordinator:${uri}:${database}:${captain}`;
-    const current = () => generation === this.generation;
     let accountToken: string | undefined;
     try {
       await this.account.ready;
@@ -225,7 +278,7 @@ export class SessionMenu {
     const builder = DbConnection.builder()
       .withUri(uri)
       .withDatabaseName(database)
-      .withToken(accountToken ?? localStorage.getItem(tokenKey) ?? undefined);
+      .withToken(local?.token ?? accountToken ?? localStorage.getItem(tokenKey) ?? undefined);
     if (accountToken) {
       builder.withAutomaticReconnect().withTokenProvider(() => this.account.getToken());
     }
@@ -237,7 +290,7 @@ export class SessionMenu {
         }
         this.token = token;
         this.identity = identity.toHexString();
-        if (!this.account.token) {
+        if (!local && !this.account.token) {
           localStorage.setItem(tokenKey, token);
         }
         const sync = () => {
@@ -247,7 +300,10 @@ export class SessionMenu {
           const profile = conn.db.accountProfile.owner.find(identity);
           this.accountPicture = profile?.picture ?? '';
           this.slots = new Map([...conn.db.slots.iter()].map((row) => [row.sessionId, row]));
-          this.sessions = [...conn.db.session.iter()].sort((a, b) => b.id - a.id);
+          // A desktop save outlives its loopback port. Always use this process's URI.
+          this.sessions = [...conn.db.session.iter()]
+            .map((row) => (local ? { ...row, uri } : row))
+            .sort((a, b) => b.id - a.id);
           this.visited = new Set(
             [...conn.db.membership.iter()]
               .filter((member) => member.owner.toHexString() === this.identity)
@@ -364,20 +420,34 @@ export class SessionMenu {
       ) {
         continue;
       }
-      const url = new URL(this.provisioner, location.href);
-      url.searchParams.set('id', String(row.id));
-      url.searchParams.set('cleanup', '1');
       this.cleaning.add(row.id);
-      void (this.account.token ? this.account.getToken() : Promise.resolve(this.token))
-        .then((token) =>
-          fetch(url, {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${token}` },
-            signal: AbortSignal.timeout(30_000),
-          }),
-        )
+      void this.requestWorld(row.id, true)
         .catch(() => {})
         .finally(() => this.cleaning.delete(row.id));
+    }
+  }
+  private async requestWorld(id: number, cleanup: boolean) {
+    if (!this.provisioner) {
+      return;
+    }
+    if (typeof this.provisioner !== 'string') {
+      await (cleanup ? this.provisioner.cleanup(id) : this.provisioner.provision(id));
+      return;
+    }
+    const token = this.account.token ? await this.account.getToken() : this.token;
+    const url = new URL(this.provisioner, location.href);
+    url.searchParams.set('id', String(id));
+    if (cleanup) {
+      url.searchParams.set('cleanup', '1');
+    }
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(cleanup ? 30_000 : 290_000),
+    });
+    if (!response.ok && !cleanup) {
+      const body = (await response.json()) as { message?: string };
+      throw Error(body.message ?? t('session.creationRetry'));
     }
   }
   private async provision(id: number) {
@@ -389,20 +459,10 @@ export class SessionMenu {
     this.error = '';
     this.render();
     try {
-      const token = this.account.token ? await this.account.getToken() : this.token;
-      const url = new URL(this.provisioner, location.href);
-      url.searchParams.set('id', String(id));
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        signal: AbortSignal.timeout(290_000),
-      });
-      if (!response.ok) {
-        const body = (await response.json()) as { message?: string };
-        throw Error(body.message ?? t('session.creationRetry'));
-      }
+      await this.requestWorld(id, false);
     } catch (error) {
-      this.error = error instanceof Error ? error.message : t('session.creationUnavailable');
+      this.error =
+        !offline && error instanceof Error ? error.message : t('session.creationUnavailable');
     } finally {
       this.provisioning.delete(id);
       this.render();
@@ -410,10 +470,18 @@ export class SessionMenu {
   }
   private failed(error: unknown) {
     window.clearTimeout(this.connectionTimeout);
+    if (desktop) {
+      this.sessions = [];
+    }
     this.connected = false;
     this.connecting = false;
     this.status = t('session.unavailable');
-    this.error = error instanceof Error ? error.message : String(error);
+    this.error =
+      desktop && !offline
+        ? t('desktop.noInternet')
+        : error instanceof Error
+          ? error.message
+          : String(error);
     this.render();
   }
   private async saveName() {
@@ -486,7 +554,7 @@ export class SessionMenu {
         session,
         this.name.value,
         token,
-        !!this.account.token,
+        !!this.account.token || !!offline,
         this.account.token ? () => this.account.getToken() : undefined,
       );
     });
@@ -531,8 +599,8 @@ export class SessionMenu {
       portrait.classList.remove('account-photo');
     };
     const menuStatus = document.getElementById('menu-status')!;
-    menuStatus.textContent = this.status;
-    menuStatus.classList.toggle('is-loading', this.connecting);
+    menuStatus.hidden = !!desktop || this.connecting;
+    menuStatus.textContent = menuStatus.hidden ? '' : this.status;
     document.getElementById('menu-error')!.textContent = this.error;
     const worldStatus = document.getElementById('world-status')!;
     worldStatus.textContent = this.loadingGame
@@ -556,6 +624,7 @@ export class SessionMenu {
       !this.connected || this.busy || this.loadingFailed;
     (document.getElementById('coordinator-retry') as HTMLButtonElement).hidden =
       this.connected || this.connecting;
+    document.getElementById('session-create-open')!.hidden = !this.connected;
     for (const id of ['session-create-open', 'session-create']) {
       (document.getElementById(id) as HTMLButtonElement).disabled = !this.connected || this.busy;
     }
@@ -568,7 +637,9 @@ export class SessionMenu {
     // Progress events can be frequent. Preserve row focus and avoid rebuilding the list.
     const list = document.getElementById('session-list')!;
     list.setAttribute('aria-busy', String(this.connecting));
-    const sessions = this.sessions.filter((session) => session.status !== 'finished');
+    const sessions = this.connecting
+      ? []
+      : this.sessions.filter((session) => session.status !== 'finished');
     const pages = Math.max(1, Math.ceil(sessions.length / this.sessionsPerPage));
     this.sessionPage = Math.min(this.sessionPage, pages - 1);
     const pagination = document.getElementById('session-pagination')!;
@@ -636,7 +707,10 @@ export class SessionMenu {
           : session.status === 'pending'
             ? t(waitingForWorker ? 'session.checkLocalWorker' : 'session.preparingWorld')
             : session.message;
-      details.append(title, info);
+      details.append(title);
+      if (!offline || session.status !== 'ready') {
+        details.append(info);
+      }
       const button = document.createElement('button');
       const retry =
         session.creator.toHexString() === this.identity &&
@@ -680,10 +754,22 @@ export class SessionMenu {
       row.append(details, button);
       list.append(row);
     }
-    if (!sessions.length) {
+    if (this.connecting) {
+      const spinner = document.createElement('div');
+      spinner.className = 'departure-empty';
+      spinner.setAttribute('role', 'status');
+      spinner.setAttribute('aria-label', this.status);
+      spinner.innerHTML = '<span class="loading-spinner" aria-hidden="true"></span>';
+      list.append(spinner);
+    } else if (!sessions.length && (!desktop || this.connected)) {
       const empty = document.createElement('div');
       empty.className = 'departure-empty';
-      empty.innerHTML = `<strong>${th(this.connected ? 'harbor.emptyTitle' : this.connecting ? 'loading.worlds' : 'session.unavailable')}</strong><p>${th(this.connected ? 'harbor.emptyHint' : this.connecting ? 'loading.worldsHint' : 'session.reconnectHint')}</p>`;
+      const hint = this.connected
+        ? offline
+          ? 'desktop.solo'
+          : 'harbor.emptyHint'
+        : 'session.reconnectHint';
+      empty.innerHTML = `<strong>${th(this.connected ? 'harbor.emptyTitle' : 'session.unavailable')}</strong><p>${th(hint)}</p>`;
       list.append(empty);
     }
   }

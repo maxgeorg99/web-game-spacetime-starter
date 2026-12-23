@@ -35,6 +35,7 @@ import {
 
 // Import all reducer arg schemas
 import ActReducer from "./act_reducer";
+import ConfigureDesktopReportingReducer from "./configure_desktop_reporting_reducer";
 import ConfigureHostedReportingReducer from "./configure_hosted_reporting_reducer";
 import ConfigureReportingReducer from "./configure_reporting_reducer";
 import JoinReducer from "./join_reducer";
@@ -79,6 +80,7 @@ const tablesSchema = __schema({
 /** The schema information for all reducers in this module. This is defined the same way as the reducers would have been defined in the server, except the body of the reducer is omitted in code generation. */
 const reducersSchema = __reducers(
   __reducerSchema("act", ActReducer),
+  __reducerSchema("configure_desktop_reporting", ConfigureDesktopReportingReducer),
   __reducerSchema("configure_hosted_reporting", ConfigureHostedReportingReducer),
   __reducerSchema("configure_reporting", ConfigureReportingReducer),
   __reducerSchema("join", JoinReducer),

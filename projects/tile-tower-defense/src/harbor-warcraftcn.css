@@ -1,4 +1,21 @@
 /* Native HTML adaptations of the WarcraftCN Card, Button and Input frames. */
+#world-source:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+  width: fit-content;
+}
+
+#world-source button {
+  min-width: 100px;
+}
+
+#session-menu #world-source button[aria-pressed='true'] {
+  color: var(--warcraft-accent);
+  box-shadow: inset 0 0 0 1px currentColor;
+  cursor: default;
+}
+
 @media not all and (forced-colors: active) {
   body[data-screen='menu'] #session-menu {
     align-items: safe center;
@@ -33,6 +50,11 @@
 
   body[data-screen='menu'] #session-menu .departure-board {
     padding: 23px 24px 24px;
+  }
+
+  #session-menu .loading-spinner {
+    border-color: #e4d7ae45;
+    border-top-color: var(--warcraft-accent);
   }
 
   body[data-screen='menu'] #session-menu .departure-head {

@@ -1,4 +1,6 @@
 import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 
 /** Same release blockers as CI, without publishing or contacting a game server. */
 export function runPushChecks(cwd: string) {
@@ -13,6 +15,7 @@ export function runPushChecks(cwd: string) {
     'format:check',
     'lint',
     'typecheck',
+    ...(existsSync(join(cwd, 'desktop/tsconfig.json')) ? ['desktop:typecheck'] : []),
     'test',
     'patchnotes:check',
     'scripts/build-itch.ts',

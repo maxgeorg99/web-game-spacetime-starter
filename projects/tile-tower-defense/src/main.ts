@@ -1,6 +1,7 @@
 import { localizeDocument, t } from './i18n';
 import { version } from '../package.json';
 import { accountAuth } from '../shared/config/auth';
+import { desktop } from './desktop';
 import './style.css';
 import './responsive.css';
 import './warcraftcn.css';
@@ -8,7 +9,7 @@ import './team.css';
 import './harbor-warcraftcn.css';
 localizeDocument();
 const release = `v${version.replace(/\.0$/, '')}`;
-const notesOrigin = import.meta.env.DEV ? location.origin : accountAuth.productionOrigin;
+const notesOrigin = desktop || import.meta.env.DEV ? location.href : accountAuth.productionOrigin;
 document.querySelectorAll<HTMLAnchorElement>('[data-patch-notes]').forEach((link) => {
   link.href = new URL(`/patch-notes/#${release}`, notesOrigin).href;
   link.querySelector('[data-game-version]')!.textContent = release;

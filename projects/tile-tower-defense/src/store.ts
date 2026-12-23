@@ -63,7 +63,7 @@ export class GameStore {
     destination: WorldDestination,
     name: string,
     coordinatorToken: string,
-    account = false,
+    useCoordinatorToken = false,
     tokenProvider?: () => Promise<string>,
   ) {
     this.leave();
@@ -86,8 +86,12 @@ export class GameStore {
     const builder = DbConnection.builder()
       .withUri(destination.uri)
       .withDatabaseName(destination.database)
-      .withToken(account ? coordinatorToken : (localStorage.getItem(tokenKey) ?? coordinatorToken));
-    if (account && tokenProvider) {
+      .withToken(
+        useCoordinatorToken
+          ? coordinatorToken
+          : (localStorage.getItem(tokenKey) ?? coordinatorToken),
+      );
+    if (useCoordinatorToken && tokenProvider) {
       builder.withAutomaticReconnect().withTokenProvider(tokenProvider);
     }
     this.connection = builder
@@ -96,7 +100,7 @@ export class GameStore {
           conn.disconnect();
           return;
         }
-        if (!account) {
+        if (!useCoordinatorToken) {
           localStorage.setItem(tokenKey, token);
         }
         const sync = () => {

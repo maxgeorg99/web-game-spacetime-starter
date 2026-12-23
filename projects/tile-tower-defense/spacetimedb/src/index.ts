@@ -36,6 +36,9 @@ const clock = table(
   { scheduledId: t.u64().primaryKey().autoInc(), scheduledAt: t.scheduleAt() },
 );
 const visitor = table({ name: 'visitor' }, { connection: t.connectionId().primaryKey() });
+// Only the desktop publisher enables pause-on-leave. Hosted and development
+// worlds retain their own lifecycle even when no player is connected.
+const offline = table({ name: 'offline' }, { id: t.u32().primaryKey() });
 const expiry = table(
   { name: 'expiry' },
   { id: t.u32().primaryKey(), deadline: t.u64(), finished: t.bool() },
@@ -77,6 +80,7 @@ const reportDelivery = table(
 const reportOutbox = coordinator.outbox.receiveRunReports({ name: 'report_outbox' });
 const db = schema({
   visitor,
+  offline,
   expiry,
   reportDelivery,
   reportOutbox,
@@ -105,6 +109,13 @@ function setClock(ctx: Context, interval?: bigint) {
 
 // Only successful gameplay entries count. SQL probes and reporting never extend a save.
 function enterWorld(ctx: Context) {
+  if (ctx.db.offline.id.find(1)) {
+    if (ctx.connectionId && !ctx.db.visitor.connection.find(ctx.connectionId)) {
+      ctx.db.visitor.insert({ connection: ctx.connectionId });
+      setClock(ctx, tickMicros);
+    }
+    return;
+  }
   const policy = ctx.db.expiry.id.find(1);
   if (!policy) {
     if (!ctx.db.reporting.id.find(1)) {
@@ -128,8 +139,19 @@ export const disconnected = db.clientDisconnected((ctx) => {
   if (!ctx.connectionId || !ctx.db.visitor.connection.delete(ctx.connectionId)) {
     return;
   }
+  if (ctx.db.visitor.count() !== 0n) {
+    return;
+  }
+  if (ctx.db.offline.id.find(1)) {
+    // Let terminal reports drain even if the player immediately closes results.
+    const row = ctx.db.world.id.find(1);
+    if (!row || (JSON.parse(row.state) as WorldState).round?.phase !== 'finished') {
+      setClock(ctx);
+    }
+    return;
+  }
   const policy = ctx.db.expiry.id.find(1);
-  if (policy && !policy.finished && ctx.db.visitor.count() === 0n) {
+  if (policy && !policy.finished) {
     ctx.db.expiry.id.update({
       ...policy,
       deadline: ctx.timestamp.microsSinceUnixEpoch + idleWorldMicros,
@@ -143,7 +165,7 @@ export const init = db.init((ctx) => {
 });
 
 // Only the publisher recorded by init can configure the reporting target.
-const configureReporting = (hosted: boolean) =>
+const configureReporting = (mode: 'development' | 'hosted' | 'desktop') =>
   db.reducer({ target: coordinator.identity() }, (ctx, { target }) => {
     if (!ctx.db.reportingAdministrator.id.find(1)?.owner.isEqual(ctx.sender)) {
       throw new SenderError('Reporting publisher only.');
@@ -163,7 +185,11 @@ const configureReporting = (hosted: boolean) =>
       pending: false,
       lastError: '',
     });
-    if (hosted) {
+    if (mode === 'desktop') {
+      ctx.db.offline.insert({ id: 1 });
+      return;
+    }
+    if (mode === 'hosted') {
       ctx.db.expiry.insert({
         id: 1,
         deadline: ctx.timestamp.microsSinceUnixEpoch + idleWorldMicros,
@@ -172,8 +198,9 @@ const configureReporting = (hosted: boolean) =>
     }
     setClock(ctx, tickMicros);
   });
-export const configure_reporting = configureReporting(false);
-export const configure_hosted_reporting = configureReporting(true);
+export const configure_reporting = configureReporting('development');
+export const configure_hosted_reporting = configureReporting('hosted');
+export const configure_desktop_reporting = configureReporting('desktop');
 
 export const on_slot_report = db.reducer(
   { onResult: slotOutbox },

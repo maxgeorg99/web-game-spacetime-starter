@@ -3,6 +3,7 @@ import { databaseIdentity } from './world-reporting.js';
 
 export const host = 'https://maincloud.spacetimedb.com';
 export const coordinator = 'tiled-tower-defense';
+const production = { host, coordinator };
 
 type Session = [number, string, string, [number]];
 
@@ -25,7 +26,11 @@ export function eligibleWorld(
 }
 
 /** Only terminal rows can be removed. Failed deletes leave their directory row for retry. */
-export async function cleanupWorlds(admin: string, sessionId?: number) {
+export async function cleanupWorlds(
+  admin: string,
+  sessionId?: number,
+  { host, coordinator } = production,
+) {
   const identity = await databaseIdentity(host, coordinator);
   const directory = `${host}/v1/database/${identity}`;
   const response = await fetch(`${directory}/sql`, {

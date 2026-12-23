@@ -14,6 +14,14 @@ Open http://127.0.0.1:5175, choose a captain name, then join/resume a world or c
 - On desktop, use the settings menu to return to Sessions. Your world and island stay saved.
 - Mute or adjust music/effects in settings. Audio starts after interaction and pauses in background tabs.
 
+### Desktop downloads
+
+The Windows, Linux and macOS apps open in **Offline**. Pick a captain name, create a world and add computer captains in the lobby. In Team mode, fill the remaining seats with COMs. Returning to the harbor or quitting pauses an unfinished local match. Choose **Resume** to continue.
+
+Use **Online** above the world list to play on the live servers as a separate desktop guest. Return to the harbor to change modes. If the connection drops, reconnect or choose **Offline**. The two profiles, worlds and histories stay separate. Online matches continue on the server and keep the hosted expiration rules.
+
+The [desktop guide](docs/DESKTOP.md) covers save locations, building, release checks and publishing.
+
 ### Play Team mode
 
 In a fresh lobby, the host opens **Mode · 4**, selects **Team mode** and chooses 2v2 through 8v8. Pick a seat from each crew to swap them. Invite players before filling any remaining spaces with COMs. Choose **Done**, pick a biome and start the match. The biome determines the crew names and crests.
@@ -88,7 +96,7 @@ Run `bun run balance:bench` for seeded defense, free-for-all and delayed-opening
 
 ## Push gate
 
-Run `bun run hooks:install` once per clone. The native Git pre-push hook checks only changes to this project or its two CI workflows. It preserves existing hook configurations instead of overwriting them. No hook framework or global Git setting is required.
+Run `bun run hooks:install` once per clone. The native Git pre-push hook checks only changes to this project or its CI workflows. It preserves existing hook configurations instead of overwriting them. No hook framework or global Git setting is required.
 
 Before Git uploads a relevant commit, the hook exports that exact commit into a temporary directory, installs its frozen dependencies, then runs formatting, lint, all TypeScript targets, unit tests and the itch release build (including upload-size limits). Multiple pushed refs are checked separately; ref deletions and unrelated-project changes are skipped. New refs and unknown remote commits are checked conservatively. Temporary files are removed on completion/failure; the working tree and running local game are untouched. Dependency installation may need network access.
 

@@ -38,6 +38,7 @@ try {
         '.github/workflows/tile-tower-defense.yml',
         '.github/workflows/tile-tower-defense-release.yml',
         '.github/workflows/tile-tower-defense-android.yml',
+        '.github/workflows/tile-tower-defense-desktop.yml',
       ]);
       if (!changed) {
         continue;
@@ -67,6 +68,16 @@ try {
       });
       if (install.error || install.status !== 0) {
         throw Error('Dependency installation failed; push blocked. Check the lockfile/network.');
+      }
+      if (exists(`${commit}:${project}/desktop/bun.lock`)) {
+        const desktop = spawnSync(
+          process.execPath,
+          ['install', '--cwd', 'desktop', '--ignore-scripts', '--frozen-lockfile'],
+          { cwd, env, stdio: 'inherit' },
+        );
+        if (desktop.error || desktop.status !== 0) {
+          throw Error('Desktop tool installation failed. Check the lockfile/network.');
+        }
       }
       runPushChecks(cwd);
     } finally {

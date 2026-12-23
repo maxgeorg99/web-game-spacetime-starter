@@ -1,0 +1,151 @@
+name: Tile Tower Defense desktop
+run-name: Desktop ${{ inputs.publish && 'release' || 'checks' }} · ${{ github.ref_name }}
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'projects/tile-tower-defense/patch-notes/releases/*.json'
+  pull_request:
+    paths:
+      - 'projects/tile-tower-defense/desktop/**'
+      - '.github/workflows/tile-tower-defense-desktop.yml'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish the four tested native builds to itch.io (main only)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tile-tower-defense-desktop-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+    working-directory: projects/tile-tower-defense
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.game }}
+    steps:
+      - &checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - &node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - &bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.5.0'
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+      - id: version
+        run: |
+          bun run patchnotes:check
+          echo "game=$(node -p 'require("./package.json").version')" >> "$GITHUB_OUTPUT"
+
+  verify:
+    needs: check
+    strategy: &targets
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            channel: windows-x64
+            butler: windows-amd64
+            digest: 5902c488b86bb3518ca00bf4e706d7687f229e3f0f28653cd943348ea9ec8878
+          - os: ubuntu-24.04
+            channel: linux-x64
+            butler: linux-amd64
+            digest: 2335971394ef6596f95ded0833e85ee28755e13761716ef4c91d6b11f69162f5
+          - os: macos-26
+            channel: osx-arm64
+            butler: darwin-arm64
+            digest: f1c460f08c02686b49f8da74344e5578ece9ea1a8bae1779445b5d98e0a794b3
+          - os: macos-26-intel
+            channel: osx-x64
+            butler: darwin-amd64
+            digest: a92947c9556c9bfb0cc9bdc3814f342b30e0ee7269efc418658894a916ca9584
+    name: Verify ${{ matrix.channel }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - *checkout
+      - *node
+      - *bun
+      - &build
+        name: Build the native app and local modules
+        env:
+          CHANNEL: ${{ matrix.channel }}
+        run: |
+          node -e "require('node:assert/strict').equal(process.env.CHANNEL.split('-').at(-1), process.arch)"
+          bun install --frozen-lockfile
+          bun install --cwd desktop --ignore-scripts --frozen-lockfile
+          bun install --cwd coordinator --frozen-lockfile
+          bun install --cwd spacetimedb --frozen-lockfile
+          bun run desktop:build
+      - &test
+        name: Launch without internet, play, switch and resume a save
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run -a -s '-screen 0 1440x960x24' bun run desktop:smoke
+          else
+            bun run desktop:smoke
+          fi
+      - &butler
+        name: Verify Butler and validate the itch.io launch manifest
+        env:
+          TARGET: ${{ matrix.butler }}
+          DIGEST: ${{ matrix.digest }}
+        run: |
+          mkdir -p .local/butler
+          curl -fsSL --retry 3 "https://broth.itch.zone/butler/$TARGET/15.32.0/archive/default" -o .local/butler.zip
+          node -e "require('node:assert/strict').equal(require('node:crypto').createHash('sha256').update(require('node:fs').readFileSync('.local/butler.zip')).digest('hex'), process.env.DIGEST)"
+          unzip -q .local/butler.zip -d .local/butler
+          if [ "$RUNNER_OS" != Windows ]; then chmod +x .local/butler/butler; fi
+          .local/butler/butler validate desktop/dist/upload
+      - name: Save diagnostic screenshots on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-smoke-${{ matrix.channel }}
+          path: projects/tile-tower-defense/desktop/dist/smoke/*.png
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # No public build artifacts in this public repo. Rebuild the same commit
+  # after all platforms pass, then smoke-test the exact files Butler will send.
+  publish:
+    needs: [check, verify]
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    environment: production
+    strategy: *targets
+    name: Publish ${{ matrix.channel }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - *checkout
+      - *node
+      - *bun
+      - *build
+      - *test
+      - *butler
+      - name: Publish the native channel
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          CHANNEL: ${{ matrix.channel }}
+          GAME_VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          test -n "$BUTLER_API_KEY" || { echo "Configure BUTLER_API_KEY."; exit 1; }
+          .local/butler/butler push desktop/dist/upload "ucfreakyy/tiled-tower-defense:$CHANNEL" --userversion "$GAME_VERSION"

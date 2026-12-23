@@ -31,6 +31,11 @@ export const Island = __t.object("Island", {
 });
 export type Island = __Infer<typeof Island>;
 
+export const Offline = __t.object("Offline", {
+  id: __t.u32(),
+});
+export type Offline = __Infer<typeof Offline>;
+
 export const ReportDelivery = __t.object("ReportDelivery", {
   id: __t.u32(),
   pending: __t.bool(),
