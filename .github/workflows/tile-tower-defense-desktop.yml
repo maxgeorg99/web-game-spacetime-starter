@@ -12,6 +12,11 @@ on:
       - '.github/workflows/tile-tower-defense-desktop.yml'
   workflow_dispatch:
     inputs:
+      macos_image:
+        description: 'macOS runner pool for Apple silicon and Intel'
+        type: choice
+        options: [macos-15, macos-26]
+        default: macos-15
       publish:
         description: 'Publish the four tested native builds to itch.io (main only)'
         type: boolean
@@ -69,11 +74,11 @@ jobs:
             channel: linux-x64
             butler: linux-amd64
             digest: 2335971394ef6596f95ded0833e85ee28755e13761716ef4c91d6b11f69162f5
-          - os: macos-26
+          - os: ${{ inputs.macos_image == 'macos-26' && 'macos-26' || 'macos-15' }}
             channel: osx-arm64
             butler: darwin-arm64
             digest: f1c460f08c02686b49f8da74344e5578ece9ea1a8bae1779445b5d98e0a794b3
-          - os: macos-26-intel
+          - os: ${{ inputs.macos_image == 'macos-26' && 'macos-26-intel' || 'macos-15-intel' }}
             channel: osx-x64
             butler: darwin-amd64
             digest: a92947c9556c9bfb0cc9bdc3814f342b30e0ee7269efc418658894a916ca9584

@@ -98,6 +98,7 @@ await writeFile(
   JSON.stringify({
     name: 'tiled-tower-defense',
     productName: name,
+    author: 'UcFreakyy',
     version,
     main: 'main.cjs',
   }),

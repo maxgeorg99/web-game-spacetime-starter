@@ -39,6 +39,8 @@ The result is `desktop/dist/upload`. The hidden `.itch.toml` selects the game ex
 
 Run [Tile Tower Defense desktop](https://github.com/maxgeorg99/web-game-spacetime-starter/actions/workflows/tile-tower-defense-desktop.yml) on `main`. A manual run builds and verifies the four platforms. Select **Publish** to also upload. A patch notes release on `main` triggers verification only. The existing HTML5 release remains independent.
 
+The `macos_image` input selects a hosted runner pool for both Mac architectures. It defaults to `macos-15` and `macos-15-intel`. If GitHub cannot assign a worker, start a new run with `macos-26` to try the other pool. A rerun of an existing job keeps its original runner label.
+
 All targets must pass before publishing starts. The production jobs build the same commit, test the exact files again, validate the itch.io manifest and push to `ucfreakyy/tiled-tower-defense` via Butler. Only the upload step reads `BUTLER_API_KEY`. The public workflow retains only diagnostic screenshots on failure. The itch.io dashboard controls pricing and access.
 
 | Download            | Butler channel |
