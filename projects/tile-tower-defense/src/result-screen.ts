@@ -1,4 +1,4 @@
-import { crewResult, crest } from './crews';
+import { crewResultMarkup } from './crews';
 import { campaignBiome } from '../shared/config/biomes';
 import { teamResult } from '../shared/game/teams';
 import { statisticsMarkup } from './statistics';
@@ -53,25 +53,29 @@ export class ResultScreen {
       const team = teamResult(store.world!, seat.slot);
       const message = document.getElementById('result-message')!;
       const biome = campaignBiome(seat.state.campaign);
-      message.textContent = team
-        ? crewResult(biome, team)
-        : t(
-            round?.waveLimitReached
-              ? 'result.waveLimit'
-              : finished
-                ? 'result.finished'
-                : 'result.eliminated',
-            { waves: worldBalance.matchWaves },
-          );
+      const report = document.getElementById('result-report')!;
+      const details = dialog.querySelector<HTMLDetailsElement>('.result-report')!;
+      const stats = document.getElementById('result-stats')!;
+      details.open = false;
       if (team) {
-        message.insertAdjacentHTML('afterbegin', crest(biome, team.side));
-        message.insertAdjacentHTML('beforeend', crest(biome, team.side === 'A' ? 'B' : 'A'));
+        message.innerHTML = crewResultMarkup(biome, team, round?.waveLimitReached);
+        report.before(stats);
+      } else {
+        message.textContent = t(
+          round?.waveLimitReached
+            ? 'result.waveLimit'
+            : finished
+              ? 'result.finished'
+              : 'result.eliminated',
+          { waves: worldBalance.matchWaves },
+        );
+        details.before(stats);
       }
-      document.getElementById('result-stats')!.textContent = t('result.stats', {
+      stats.textContent = t('result.stats', {
         waves: seat.cycles * waves.length + seat.state.wave,
         kills: team ? (seat.state.statistics?.kills ?? 0) : seat.state.kills,
       });
-      document.getElementById('result-report')!.innerHTML = statisticsMarkup(seat.state.statistics);
+      report.innerHTML = statisticsMarkup(seat.state.statistics);
       const portrait = document.getElementById('result-portrait') as HTMLImageElement;
       portrait.src = assetUrl(
         `art/${seat.com ? comCaptain(seat.com.captain, seat.slot).portrait : factions[worldIslands[seat.slot].faction].avatar}.png`,

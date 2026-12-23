@@ -101,9 +101,11 @@ The simplified version passed all three TypeScript checks, lint, 31 domain/world
 
 To repeat IDC verification, generate/build both modules, start an isolated server, then run `TEST_IDC_HOST=http://127.0.0.1:<port> bun run test:idc`. The test requires a loopback URL and leaves uniquely named disposable databases in that isolated directory; it skips without the environment variable. `bun run test:server` separately checks the solo flow with `TEST_SPACETIME_URI` and `TEST_SPACETIME_DB` pointing to a disposable database.
 
-### Local co-op verification — 2026-12-20
+### Local Team mode verification
 
-Fresh worlds advertise `supportsTeams`. Existing saves without that flag retain their original free-for-all behavior. The host can set the mode and swap seats before the match starts. Co-op results include the crew, size and both health totals in the existing report JSON. The coordinator validates these fields and the outcome. Classic reports omit them. No table or reducer signature changed.
+Fresh worlds advertise `supportsTeams`. Existing saves without that flag retain their original free-for-all behavior. The host can set the mode and swap seats before the match starts. Team mode results include the crew, size and both health totals in the existing report JSON. The coordinator validates these fields and the outcome. Classic reports omit them. No table or reducer signature changed.
+
+The saved sides remain `A` and `B`, and the mode command still uses `coop`. New modules advertise `supportsRescueChoices` on new worlds and when players join an existing team-capable world. The client offers only archers on older modules. A legacy `reinforce` command with an empty or omitted `kind` still deploys archers. The existing `count` field identifies the target road's current wave.
 
 Use two empty, disposable worlds running the current game module on an isolated local server. Both tests play real matches that consume their lobbies. Choose fresh database names for each run. For example, with a server on port 3197, run
 
@@ -114,4 +116,4 @@ TEST_SPACETIME_URI=ws://127.0.0.1:3197 TEST_SPACETIME_DB=classic-check TEST_SPAC
 TEST_IDC_HOST=http://127.0.0.1:3197 bun run test:idc
 ```
 
-Without `TEST_SPACETIME_TEAM_DB`, the additional co-op test skips. It connects sixteen captains and a spectator, checks build contention and rescue races, rejects friendly raids and reconnects a captain. The IDC test also checks the acceptance of classic and co-op reports and rejection of invalid team results.
+Without `TEST_SPACETIME_TEAM_DB`, the additional Team mode test skips. It connects sixteen captains and a spectator, checks build contention and competing rescue choices, rejects friendly raids and reconnects a captain. The IDC test also checks the acceptance of classic and team reports and rejection of invalid team results.

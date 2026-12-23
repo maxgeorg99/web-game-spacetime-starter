@@ -4,6 +4,7 @@ import { damageMatrix } from '../../shared/config/damage';
 import { balance } from '../../shared/config/island';
 import { recruitEffects } from '../../shared/config/recruit-effects';
 import { skillTrees } from '../../shared/config/skills';
+import { rescueSquads, teamBalance } from '../../shared/config/teams';
 import { towers } from '../../shared/config/towers';
 import { units } from '../../shared/config/units';
 import { worldBalance } from '../../shared/config/world';
@@ -181,7 +182,16 @@ export function captureBalance(): BalanceSnapshot {
       }),
       opening: entry('Match opening', {
         'Starting gold': balance.startGold,
-        'First shared draft (s)': worldBalance.openingDraftSeconds,
+        'First shared draft (s)': worldBalance.draftSeconds,
+      }),
+      rescues: entry('Team mode rescues', {
+        'Maximum duration (s)': teamBalance.rescue.seconds,
+        ...Object.fromEntries(
+          rescueSquads.map(({ unit, count, cost }) => [
+            `${count} × ${name('units', unit)} (meat)`,
+            cost,
+          ]),
+        ),
       }),
       raids: entry('Airship raids', {
         ...Object.fromEntries(

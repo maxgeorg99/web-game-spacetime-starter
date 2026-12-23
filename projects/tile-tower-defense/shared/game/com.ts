@@ -1,4 +1,4 @@
-import { activeCaptain, canDefend, canRaid, rescueBlocked, underPressure } from './teams';
+import { activeCaptain, canDefend, canRaid, comRescue } from './teams';
 import { recruitmentCells } from './recruitment';
 import { campaignWaves } from '../config/campaigns';
 import { balance, towers, tileDef, treeDef } from '../config';
@@ -50,7 +50,7 @@ export function chooseComAction(
   world: WorldState,
   seat: WorldSeat,
   allowRaids = true,
-  towerCounts?: readonly number[],
+  defenses?: readonly { towers: number; lives: number }[],
 ): WorldAction | undefined {
   const home = seat.state;
   const phase = world.round?.phase;
@@ -67,13 +67,16 @@ export function chooseComAction(
       .filter((s) => s.slot !== seat.slot && canDefend(world, seat.slot, s.slot))
       .sort((a, b) => a.state.lives - b.state.lives || a.slot - b.slot);
     if (phase === 'combat') {
-      const help = allies.find(
-        (ally) =>
-          underPressure(ally.state) &&
-          !rescueBlocked(world, seat.slot, ally.slot, ally.state.wave + 1),
-      );
-      if (help) {
-        return { type: 'reinforce', target: help.slot, count: help.state.wave + 1 };
+      for (const ally of allies) {
+        const squad = comRescue(world, seat.slot, ally);
+        if (squad) {
+          return {
+            type: 'reinforce',
+            kind: squad.unit,
+            target: ally.slot,
+            count: ally.state.wave + 1,
+          };
+        }
       }
     }
     const weak = allies[0];
@@ -141,6 +144,9 @@ export function chooseComAction(
       return;
     }
     const choices = opponents.map((opponent) => {
+      const defense = defenses?.[opponent.slot];
+      const lives = defense?.lives ?? opponent.state.lives;
+      const towers = defense?.towers ?? opponent.state.towers.length;
       const capacity = stagingCapacity(world, seat, opponent.slot);
       const batch = Math.max(1, profile.raidPassengers - Math.floor(roll(seed, 99) * 2));
       const count = Math.min(batch, remaining, capacity, Math.floor(s.meat / unit.meatCost));
@@ -153,9 +159,8 @@ export function chooseComAction(
         value: { type: 'send' as const, target: opponent.slot, kind: unit.id, count },
         score:
           count > 0
-            ? (retaliation *
-                (1 + profile.targetWeakness * (1 - opponent.state.lives / balance.keepHealth))) /
-              (1 + (towerCounts?.[opponent.slot] ?? opponent.state.towers.length) * 0.12)
+            ? (retaliation * (1 + profile.targetWeakness * (1 - lives / balance.keepHealth))) /
+              (1 + towers * 0.12)
             : 0,
       };
     });
@@ -257,9 +262,11 @@ export function stepComs(world: WorldState, allowRaids = true): boolean {
   if (!world.round || ['lobby', 'finished'].includes(world.round.phase)) {
     return changed;
   }
-  // Both teams see the same start-of-tick defenses when choosing raid targets.
+  // Both teams see the same defenses before this tick's builds or relic healing.
   // Within a team, keep resolving purchases in order to respect contested cells and rescue limits.
-  const towerCounts = world.teams ? world.seats.map((s) => s.state.towers.length) : undefined;
+  const defenses = world.teams
+    ? world.seats.map(({ state }) => ({ towers: state.towers.length, lives: state.lives }))
+    : undefined;
   for (const slot of world.seats
     .filter((seat) => seat.com && activeCaptain(world, seat))
     .map((seat) => seat.slot)) {
@@ -272,7 +279,7 @@ export function stepComs(world: WorldState, allowRaids = true): boolean {
     if (agent.decisionIn > 0.000001) {
       continue;
     }
-    const action = chooseComAction(world, seat, allowRaids, towerCounts);
+    const action = chooseComAction(world, seat, allowRaids, defenses);
     agent.seed = nextComSeed(agent.seed!);
     agent.decisionIn = profile.decisionSeconds * (0.75 + roll(agent.seed, 101) * 0.5);
     if (!action) {

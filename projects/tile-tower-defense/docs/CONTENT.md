@@ -197,9 +197,9 @@ sell towers while waiting, while drafting, and during combat.
 
 ### Shared rounds in new sessions
 
-`worldBalance.openingDraftSeconds` gives captains 25 seconds to place their first
-discovery and build. `worldBalance.draftSeconds` sets the ten-second window for
-later waves. The host starts with 2–16 players within the selected 4/8/16-seat
+`worldBalance.draftSeconds` gives captains 20 seconds before every wave in
+free-for-all and Team mode, including the opening and rounds after the last
+road extension. The host starts with 2–16 players within the selected 4/8/16-seat
 capacity. Each wave starts when the draft timer expires. Missing draft
 input selects the first saved offer and first valid expansion cell. Captains
 can switch between Land, Build and Recruit during the draft. Tower construction,
@@ -418,11 +418,13 @@ sheets preserve the same pixel scale and use measured ground anchors. Reduced
 motion disables idle playback and mooring bob. Full frontend refresh loads the
 new sheets. Manual visual verification of the edge layout is pending.
 
-### Co-op islands and crew art — 2026-12-20
+### Team mode and crew art
 
-- `shared/config/teams.ts` defines equal teams of two through eight, road geometry, six land drafts, opening raid capacity and rescue cost. The opening lasts 35 seconds. Later planning windows last ten seconds, including after road expansion stops. Each road starts seven rows deep and five columns wide. Each extension adds two rows. The captain chooses the way in and the discovery. Adjacent strips share one island grid.
+- `shared/config/teams.ts` defines equal teams of two through eight, road geometry, six land drafts, opening raid capacity and rescue squads. Each road starts seven rows deep and five columns wide. Each extension adds two rows. The captain chooses the way in and the discovery. Adjacent strips share one island grid.
 - `shared/game/teams.ts` determines friendly roads, legal targets, rescue eligibility and results. Construction on a teammate's road spends the builder's gold. Only that builder upgrades or sells the tower. Kills count for the builder. Bounties and land income stay with the road's captain. Displaced captains earn base income and can still build, raid, reinforce and vote.
 - The server steps each island together. `Battlefield` caches positions for the current step. A tower uses one cooldown across the island and prioritizes the least distance left to a keep. IDs are local to a road. Carry the target road and the source road through projectile impacts, chain lightning and damage over time. Do not persist the cache.
-- A crew can stage 12, 18, 24, 32 and 40 raiders per enemy road for the first five departures, then 48. There is no tower count limit. A rescue costs four meat and sends two archers for up to eight seconds. Each captain can send one and receive one per wave.
-- `shared/config/crews.ts` maps stable save IDs to colors and original 16×16 transparent PNGs under `public/art/crews`. Localize `crew.*` in the UI catalogs. Sky Islands uses Moon Fleet and Sun Fleet, Deep Ocean uses Pirates and Navy, Volcano uses Ash Legion and Ember Guard, and Highlands uses Wolf Clan and Eagle Clan. The art pack loads all eight before play. Only co-op displays them. History uses the saved campaign.
+- When a keep falls, remove every tower on its road, every tower built by its captain elsewhere and their outstanding shots. Keep earned statistics and grant no sale proceeds. Apply this once at defeat so a displaced captain's new towers on surviving roads stay in play.
+- A crew can stage 12, 18, 24, 32 and 40 raiders per enemy road for the first five departures, then 48. There is no tower count limit. Both sides' COMs evaluate raid targets using the health and tower counts at the start of the same tick, before relic healing and purchases.
+- `rescueSquads` offers two archers for 4 meat, one shield-bearing warrior for 6 or one swordsman for 3. Use player unit IDs with faction portraits and sprites. Attack overrides apply only to rescue fighters. The warrior can hold unarmed enemies. Squads march from the friendly keep immediately and stay for up to eight simulation seconds. A captain may send and receive one squad per wave. Opening the picker locks the suggested target until the player changes it or closes the picker.
+- `shared/config/crews.ts` maps stable save IDs to colors and original 16×16 transparent PNGs under `public/art/crews`. Localize `crew.*` in the UI catalogs. Sky Islands uses Moon Fleet and Sun Fleet, Deep Ocean uses Pirates and Navy, Volcano uses Stone Legion and Ember Guard, and Highlands uses Wolf Clan and Eagle Clan. The art pack loads all eight before play. Team results use the saved campaign. A last-keep win shows the winning crest, name and remaining HP. A wave-limit result compares both totals, with the local crew on the left.
 - Run `bun run balance:teams 3` for three seeds across the four biomes and seven sizes. Each pairing runs twice with sides reversed and fails on score or activity differences. Add `opening` after the seed count to measure focused and distributed first-wave raids for each recruit. These commands produce one JSON record per run. Simulation timings exclude database and network costs.

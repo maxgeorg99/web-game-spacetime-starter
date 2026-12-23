@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test';
-import { balance, towerDef, treeDef } from '../shared/config';
+import { balance, towerDef, treeDef, unitDef } from '../shared/config';
 import { airshipPresentation } from '../shared/config/presentation';
-import { sides, teamBalance, teamMap, teamSizes } from '../shared/config/teams';
+import { rescueSquads, sides, teamBalance, teamMap, teamSizes } from '../shared/config/teams';
 import { worldBalance } from '../shared/config/world';
 import { Battlefield } from '../shared/game/battlefield';
-import { chooseComAction } from '../shared/game/com';
+import { chooseComAction, stepComs } from '../shared/game/com';
 import { stepIsland } from '../shared/game/combat';
 import { magicSpell } from '../shared/game/magic';
 import type { Fighter, State, Tower } from '../shared/game/model';
@@ -16,7 +16,15 @@ import { recruitmentCells } from '../shared/game/recruitment';
 import { income, placementEffect, position, sameCell } from '../shared/game/rules';
 import { combatSpeed } from '../shared/game/speed';
 import { towerSource } from '../shared/game/statistics';
-import { canRaid, readyToStart, teamMembers, teamScore } from '../shared/game/teams';
+import {
+  canRaid,
+  comRescue,
+  readyToStart,
+  rescueOptions,
+  rescueTarget,
+  teamMembers,
+  teamScore,
+} from '../shared/game/teams';
 import {
   freshWorld,
   joinWorld,
@@ -123,7 +131,7 @@ test('fresh opt-in teams from 2v2 to 8v8 have contiguous, disjoint land through 
   }
 });
 
-test('both co-op shores face inward, stay apart at full size and pick the right tile', () => {
+test('both team shores face inward, stay apart at full size and pick the right tile', () => {
   for (const n of teamSizes) {
     const world = lobby(n);
     const left = crewOrigin('A', n),
@@ -406,7 +414,78 @@ test('concentrated attacks share a per-road opening budget, then return to the n
   });
 });
 
-test('rescue is atomic and bounded, unarmed neutrals pass, survivors expire and do not hold the next wave', () => {
+test('all team planning windows last 20 seconds, including the opening and after the last tile', () => {
+  const w = start();
+  for (let wave = 0; wave <= teamMap.drafts; wave++) {
+    expect(w.round).toEqual({ phase: 'draft', remaining: 20 });
+    expect(w.seats[0].state.phase).toBe(wave < teamMap.drafts ? 'draft' : 'prepare');
+    for (let tick = 1; tick < 20 / balance.tickSeconds; tick++) {
+      advanceWorld(w);
+    }
+    expect(w.round?.phase).toBe('draft');
+    advanceWorld(w);
+    expect(w.round?.phase).toBe('combat');
+    for (const seat of w.seats) {
+      seat.state.queue = [];
+    }
+    advanceWorld(w);
+  }
+});
+
+test('losing a keep removes local and remote towers and shots once, without a sale or a refund', () => {
+  let w = combat(3);
+  const [lost, ally, other, rival] = w.seats.map((s) => s.state);
+  tower(lost, 0);
+  tower(lost, 1).id = 2;
+  const doomed = tower(ally, 0);
+  const kept = tower(ally, 1);
+  kept.id = 2;
+  kept.x = ally.district!.x + 1;
+  kept.y = -1;
+  tower(other, 0);
+  tower(rival, 3);
+  lost.lives = 1;
+  lost.enemies = [enemy(70, lost.path!.length - 1)];
+  ally.enemies = [enemy(70, 0, 1000)];
+  for (const [source, target] of [
+    [doomed, ally],
+    [kept, lost],
+    [kept, ally],
+  ] as const) {
+    launch(
+      ally,
+      source,
+      target.enemies[0],
+      { art: 'arrow', speed: 1 },
+      10,
+      0,
+      true,
+      48,
+      undefined,
+      'pierce',
+      towerSource(source, ally),
+      target,
+    );
+  }
+  const gold = lost.gold;
+  stepWorld(w);
+  expect(lost.phase).toBe('lost');
+  expect(lost.towers).toHaveLength(0);
+  expect(ally.towers).toEqual([kept]);
+  expect(other.towers).toHaveLength(0);
+  expect(rival.towers).toHaveLength(1);
+  expect(ally.projectiles.length).toBeGreaterThan(0);
+  expect(ally.projectiles.every((p) => p.source?.builder === 1 && p.targetLane === 1)).toBeTrue();
+  expect(lost.gold).toBe(gold);
+  expect(lost.statistics!.saleGold).toBe(0);
+  expect(ally.statistics!.saleGold).toBe(0);
+  expect(() => order(w, { type: 'sell', tower: doomed.id, target: 1 })).toThrow();
+  w = order(w, { type: 'build', target: 1, kind: 'watchtower', x: doomed.x, y: doomed.y });
+  stepWorld(w);
+  expect(w.seats[1].state.towers.map((t) => t.builder)).toEqual([1, 0]);
+});
+
+test('rescue is atomic and bounded, unarmed neutrals pass archers, survivors expire and do not hold the next wave', () => {
   let w = combat(3);
   const lane = w.seats[1].state;
   lane.enemies = [enemy(1, 0)];
@@ -419,7 +498,7 @@ test('rescue is atomic and bounded, unarmed neutrals pass, survivors expire and 
   w = order(w, help);
   expect(() => order(w, help, 2)).toThrow();
   expect(() => order(w, help)).toThrow();
-  expect(w.seats[0].state.meat).toBe(balance.startMeat - teamBalance.rescue.cost);
+  expect(w.seats[0].state.meat).toBe(balance.startMeat - 4);
   expect(w.seats[1].sequence).toBe(0);
   expect(w.seats[0].state.statistics!.sent).toBe(0);
   expect(w.seats[0].state.statistics!.rescues).toBe(1);
@@ -440,6 +519,141 @@ test('rescue is atomic and bounded, unarmed neutrals pass, survivors expire and 
   stepWorld(w);
   expect(w.round!.phase).toBe('draft');
   expect(w.round!.rescues).toBeUndefined();
+});
+
+test('rescue suggestions favor imminent leaks and low health, skipping clear or covered roads', () => {
+  const w = combat(4);
+  const [captain, clear, far, close] = w.seats.map((s) => s.state);
+  captain.lives = 1;
+  clear.lives = 2;
+  far.lives = 3;
+  far.enemies = [enemy(1, 0)];
+  close.enemies = [enemy(1, close.path!.length - 2)];
+  expect(rescueTarget(w, 0)?.slot).toBe(3);
+  expect(rescueTarget(w, 0, 2)?.slot).toBe(2);
+  expect(rescueTarget(w, 0, 4)?.slot).toBe(3);
+  far.enemies[0].progress = far.path!.length - 2;
+  expect(rescueTarget(w, 0)?.slot).toBe(2);
+  w.round!.rescues = [{ from: 1, to: 2 }];
+  expect(rescueTarget(w, 0)?.slot).toBe(3);
+  fall(close);
+  fall(far);
+  fall(clear);
+  expect(rescueTarget(w, 0)).toBeUndefined();
+});
+
+test('displaced helpers use the surviving road’s wave and can still send a squad', () => {
+  const w = combat(3);
+  fall(w.seats[0].state);
+  const ally = w.seats[2].state;
+  ally.wave = 9;
+  ally.enemies = [enemy(1, 2)];
+  const suggested = rescueTarget(w, 0)!;
+  expect(suggested.slot).toBe(2);
+  const help = { type: 'reinforce', target: suggested.slot, kind: 'warrior' } as const;
+  expect(() => order(w, { ...help, count: 1 })).toThrow('combat');
+  const next = order(w, { ...help, count: suggested.state.wave + 1 });
+  expect(next.seats[2].state.recruits[0].kind).toBe('warrior');
+});
+
+test('legacy worlds show only archers until an upgraded server advertises squad selection', () => {
+  const w = combat();
+  delete w.supportsRescueChoices;
+  expect(rescueOptions(w).map((s) => s.unit)).toEqual(['archer']);
+  const updated = joinWorld(w, 'host');
+  expect(rescueOptions(updated).map((s) => s.unit)).toEqual(['archer', 'warrior', 'swordsman']);
+  expect(updated.seats).toEqual(w.seats);
+  expect(joinWorld(updated, 'host')).toBe(updated);
+});
+
+test('COMs use affordable defenders for immediate threats and respect the shared limit', () => {
+  const w = combat();
+  const ally = w.seats[1];
+  const end = ally.state.path!.length - 1;
+  ally.state.enemies = [enemy(1, 0)];
+  expect(comRescue(w, 0, ally)).toBeUndefined();
+  ally.state.enemies[0].progress = end - 3;
+  expect(comRescue(w, 0, ally)?.unit).toBe('archer');
+  ally.state.enemies.push(enemy(2, end - 2));
+  expect(comRescue(w, 0, ally)?.unit).toBe('warrior');
+  w.seats[0].state.meat = 3;
+  expect(comRescue(w, 0, ally)?.unit).toBe('swordsman');
+  w.round!.rescues = [{ from: 0, to: 1 }];
+  expect(comRescue(w, 0, ally)).toBeUndefined();
+});
+
+test('each rescue charges its own cost, survives reconnect and shares both wave limits', () => {
+  for (const squad of rescueSquads) {
+    let w = combat(3);
+    const help = { type: 'reinforce', target: 1, count: 1, kind: squad.unit } as const;
+    w.seats[1].state.enemies = [enemy(1, 7)];
+    w.seats[2].state.enemies = [enemy(1, 7)];
+    w.seats[0].state.meat = squad.cost - 1;
+    expect(() => order(w, help)).toThrow('meat');
+    w.seats[0].state.meat++;
+    w = joinWorld(JSON.parse(JSON.stringify(order(w, help))), 'host');
+    expect(w.seats[0].state.meat).toBe(0);
+    expect(w.seats[0].state.statistics).toMatchObject({
+      meatSpent: squad.cost,
+      rescues: 1,
+      sent: 0,
+    });
+    expect(w.round?.rescues).toEqual([{ from: 0, to: 1, unit: squad.unit }]);
+    expect(w.seats[1].state.recruits).toHaveLength(squad.count);
+    for (const fighter of w.seats[1].state.recruits) {
+      expect(fighter).toMatchObject({
+        kind: squad.unit,
+        rescue: { from: 0, remaining: teamBalance.rescue.seconds },
+      });
+    }
+    expect(() => order(w, { ...help, target: 2, kind: 'archer' })).toThrow('sent');
+    expect(() => order(w, { ...help, kind: 'warrior' }, 2)).toThrow('received');
+  }
+});
+
+test('unsupported help cannot spend meat, old orders still send archers and squad size respects capacity', () => {
+  const w = combat();
+  const lane = w.seats[1].state;
+  lane.enemies = [enemy(1, 0)];
+  const help = { type: 'reinforce', target: 1, count: 1 } as const;
+  for (const kind of ['knight', 'dragon', 'watchtower', 'constructor', '__proto__']) {
+    expect(() => order(w, { ...help, kind })).toThrow('Unknown reinforcement');
+  }
+  expect(w.seats[0].state.meat).toBe(balance.startMeat);
+  expect(order(w, { ...help, kind: '' }).seats[1].state.recruits.map((r) => r.kind)).toEqual([
+    'archer',
+    'archer',
+  ]);
+  lane.recruits = Array.from({ length: balance.maxRecruits - 1 }, (_, i) => enemy(i + 2, 1));
+  expect(() => order(w, help)).toThrow('full');
+  expect(order(w, { ...help, kind: 'warrior' }).seats[1].state.recruits).toHaveLength(
+    balance.maxRecruits,
+  );
+});
+
+test('rescue warriors hold unarmed enemies only until expiry, swordsmen strike quickly and ordinary units stay unchanged', () => {
+  for (const kind of ['warrior', 'swordsman'] as const) {
+    let w = combat();
+    const end = w.seats[1].state.path!.length - 1;
+    w.seats[1].state.enemies = [enemy(1, end - 0.3, 5000)];
+    w = order(w, { type: 'reinforce', target: 1, count: 1, kind });
+    const lane = w.seats[1].state;
+    stepWorld(w);
+    expect(lane.enemies[0].health).toBeLessThan(5000);
+    if (kind === 'warrior') {
+      for (let i = 1; i < teamBalance.rescue.seconds / balance.tickSeconds; i++) {
+        stepWorld(w);
+      }
+      expect(lane.recruits).toHaveLength(0);
+      expect(lane.enemies[0].progress).toBe(end - 0.3);
+      stepWorld(w);
+      expect(lane.enemies[0].progress).toBeGreaterThan(end - 0.3);
+    } else {
+      expect(lane.recruits[0].cooldown).toBe(0.5);
+      expect(lane.enemies[0].progress).toBeGreaterThan(end - 0.3);
+    }
+    expect(unitDef(kind).damage).toBe(kind === 'warrior' ? 20 : 0);
+  }
 });
 
 test('a displaced captain can play, pay, vote, earn base income and win with a surviving teammate', () => {
@@ -503,6 +717,23 @@ test('same-step wipe draws and wave cap compares total HP including lost teammat
   }
 });
 
+test('a same-tick relic heal cannot change the opposing COM’s raid target based on seat order', () => {
+  const w = start();
+  const defender = w.seats[0];
+  const attacker = w.seats[2];
+  defender.state.lives = 17;
+  defender.state.offers = ['relic'];
+  defender.com = { captain: 'ivo', seed: 42, decisionIn: 0, raidIn: 9 };
+  attacker.state.phase = 'prepare';
+  attacker.state.offers = [];
+  tower(attacker.state, attacker.slot);
+  attacker.com = { captain: 'rook', seed: 5, decisionIn: 0, raidIn: 0 };
+  expect(chooseComAction(w, attacker)).toMatchObject({ type: 'send', target: defender.slot });
+  stepComs(w);
+  expect(w.seats[0].state.lives).toBe(20);
+  expect(w.seats[2].staging?.[0].target).toBe(defender.slot);
+});
+
 test('COMs keep playing without surviving human roads and only target opposing captains', () => {
   const w = order(order(lobby(8), { type: 'fill-coms' }), { type: 'begin' });
   fall(w.seats[0].state);
@@ -511,7 +742,8 @@ test('COMs keep playing without surviving human roads and only target opposing c
       s.com.raidIn = 0;
     }
   }
-  for (let i = 0; i < 500; i++) {
+  const firstLandings = worldBalance.draftSeconds + worldBalance.flightSeconds + 1;
+  for (let i = 0; i < firstLandings / balance.tickSeconds; i++) {
     advanceWorld(w);
     for (const seat of w.seats) {
       for (const t of seat.staging ?? []) {

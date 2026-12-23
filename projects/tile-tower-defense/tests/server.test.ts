@@ -228,7 +228,7 @@ test('server purchases mage branches, rejects a locked capstone and replicates s
 const teamDatabase = process.env.TEST_SPACETIME_TEAM_DB;
 const teamTest = teamDatabase ? test : test.skip;
 teamTest(
-  '16 co-op clients race for land and rescues, reject friendly raids and reconnect',
+  '16 Team mode clients race for land and rescues, reject friendly raids and reconnect',
   async () => {
     const clients: Awaited<ReturnType<typeof connect>>[] = [];
     try {
@@ -302,25 +302,37 @@ teamTest(
       ).toEqual([0, 12]);
       await until(() => snapshot().round?.phase === 'combat', 45_000);
       expect(snapshot().flights.length).toBe(17);
+      expect(snapshot().supportsRescueChoices).toBeTrue();
+      await rejected(act(0, 'reinforce', { target: 2, count: 1, kind: 'dragon' }));
       const concurrent = await Promise.allSettled([
-        act(0, 'reinforce', { target: 2, count: 1 }),
-        act(1, 'reinforce', { target: 2, count: 1 }),
+        act(0, 'reinforce', { target: 2, count: 1, kind: 'warrior' }),
+        act(1, 'reinforce', { target: 2, count: 1, kind: 'swordsman' }),
         act(2, 'build', { target: 2, x: snapshot().seats[2].state.district!.x - 2, y: 0 }),
       ]);
       expect(concurrent[2].status).toBe('fulfilled');
       expect(concurrent.slice(0, 2).filter((r) => r.status === 'fulfilled')).toHaveLength(1);
-      await until(() => snapshot(clients[15]).seats[2].state.recruits.length === 2);
+      await until(() => snapshot(clients[15]).seats[2].state.recruits.length === 1);
+      await until(() => snapshot().seats[2].state.recruits.length === 1);
       const helper = concurrent.findIndex((r) => r.status === 'fulfilled');
-      expect(snapshot().seats[helper].state.meat).toBe(8);
+      const unit = helper === 0 ? 'warrior' : 'swordsman';
+      expect(snapshot().seats[helper].state.meat).toBe(helper === 0 ? 6 : 9);
       expect(snapshot().seats[1 - helper].state.meat).toBe(12);
+      await rejected(act(1 - helper, 'reinforce', { target: 2, count: 1, kind: '' }));
+      await act(1 - helper, 'reinforce', { target: 5, count: 1, kind: '' });
+      await until(() => snapshot().seats[5].state.recruits.length === 2);
+      expect(snapshot().seats[5].state.recruits.map((r) => r.kind)).toEqual(['archer', 'archer']);
       clients[2].conn.disconnect();
       const restored = await enter(2, clients[2].token);
       await until(() => !!restored.conn.db.world.id.find(1));
       const resumed = snapshot(restored);
       expect(resumed.seats[2].owner).toBe(restored.conn.identity!.toHexString());
-      expect(resumed.round!.rescues).toEqual([{ from: helper, to: 2 }]);
+      expect(resumed.round!.rescues).toEqual([
+        { from: helper, to: 2, unit },
+        { from: 1 - helper, to: 5, unit: 'archer' },
+      ]);
       expect(resumed.seats[2].state.towers[0].builder).toBe(2);
       expect(resumed.seats[2].state.recruits[0].rescue?.from).toBe(helper);
+      expect(resumed.seats[2].state.recruits[0].kind).toBe(unit);
       await until(
         () =>
           snapshot(restored).seats.every((s) =>

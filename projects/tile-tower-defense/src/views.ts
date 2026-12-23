@@ -9,7 +9,7 @@ import {
   waveBounty,
   scaledRecruitStats,
 } from '../shared/game/unit-balance';
-import { teamBalance } from '../shared/config/teams';
+import { rescueSquads, teamBalance, type RescueSquad } from '../shared/config/teams';
 import { worldBalance } from '../shared/config/world';
 import { combatBalance } from '../shared/config/combat-balance';
 import { biomeDef, campaignBiome } from '../shared/config/biomes';
@@ -350,25 +350,33 @@ export function catalogContent(
   campaign?: CampaignId,
   recruitWave = 1,
   expanding = false,
+  team?: { faction: Faction; squads: readonly RescueSquad[] },
 ) {
   switch (section) {
     case 'teams': {
+      const { faction, squads = rescueSquads } = team ?? {};
       const blocks = [
         [icon('health'), th('team.mode'), th('team.guide.roads')],
         [portrait(towerDef('watchtower').avatar), th('common.build'), th('team.guide.build')],
         [
-          avatar(unitDef('archer')),
+          avatar(unitDef('archer'), faction),
           th('common.recruit'),
           th('team.guide.raids', {
             start: teamBalance.openingRaidSlots[0],
             max: worldBalance.maxIncomingUnits,
             wave: teamBalance.openingRaidSlots.length + 1,
-          }) +
-            ' ' +
-            th('team.rescueHint', {
-              cost: teamBalance.rescue.cost,
-              seconds: teamBalance.rescue.seconds,
-            }),
+          }),
+        ],
+        [
+          avatar(unitDef(squads[0].unit), faction),
+          th('team.rescue'),
+          th('team.rescueHint', { seconds: teamBalance.rescue.seconds }) +
+            squads
+              .map(
+                ({ unit, count, cost }) =>
+                  `<span class="guide-squad">${avatar(unitDef(unit), faction)} ${count} × ${escapeHtml(unitDef(unit).name)} · ${th(`team.help.${unit}`)} ${icon('meat')} ${cost}</span>`,
+              )
+              .join(''),
         ],
         [
           icon('defense'),

@@ -417,9 +417,33 @@
         ><button id="world-overview"><span data-i18n="world.overview">World view</span></button>
       </div>
       <section class="bottom-hud">
-        <button id="dock-toggle" aria-expanded="true" aria-controls="action-dock">
-          <span data-i18n="layout.hideActions">Hide actions</span>
-        </button>
+        <div class="dock-controls">
+          <aside id="rescue" aria-label="Reinforcements" data-i18n-aria-label="team.rescue" hidden>
+            <button id="rescue-toggle" aria-expanded="false" aria-controls="rescue-panel">
+              <span id="rescue-label" role="status"></span>
+              <span id="rescue-detail"></span>
+            </button>
+            <div id="rescue-panel" role="group" aria-labelledby="rescue-target" hidden>
+              <div class="rescue-heading">
+                <div>
+                  <strong id="rescue-target"></strong>
+                  <span id="rescue-prompt"></span>
+                </div>
+                <button
+                  id="rescue-close"
+                  aria-label="Close reinforcements"
+                  data-i18n-aria-label="team.help.close"
+                >
+                  ×
+                </button>
+              </div>
+              <div id="rescue-options"></div>
+            </div>
+          </aside>
+          <button id="dock-toggle" aria-expanded="true" aria-controls="action-dock">
+            <span data-i18n="layout.hideActions">Hide actions</span>
+          </button>
+        </div>
         <div id="action-dock" class="action-dock paper-panel">
           <div class="dock-tabs">
             <div
@@ -582,7 +606,7 @@
       <p id="result-message"></p>
       <p id="result-stats"></p>
       <details class="result-report">
-        <summary data-i18n="stats.report">Match report</summary>
+        <summary class="disclosure-summary" data-i18n="stats.report">Match report</summary>
         <div id="result-report"></div>
       </details>
       <div class="result-actions">

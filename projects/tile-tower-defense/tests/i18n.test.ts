@@ -12,10 +12,10 @@ import {
 import { towers, units, waves, tiles, skillTrees } from '../shared/config';
 import { biomeIds } from '../shared/config/biomes';
 import { crews } from '../shared/config/crews';
-import { sides } from '../shared/config/teams';
+import { rescueSquads, sides } from '../shared/config/teams';
 import { images } from '../src/art';
-import { crewName, crewResult } from '../src/crews';
-import { buildCards } from '../src/views';
+import { crewName, crewResult, crewResultMarkup } from '../src/crews';
+import { buildCards, catalogContent } from '../src/views';
 import { localizeSkillTree } from '../src/i18n/content';
 
 describe('localization', () => {
@@ -38,8 +38,60 @@ describe('localization', () => {
     expect(crests.size).toBe(2 * biomeIds.length);
     expect(names.size).toBe(2 * biomeIds.length);
     const result = { size: 2, side: 'B', A: 0, B: 20 } as const;
-    expect(crewResult('sky', result)).toBe('2v2 · Sun Fleet 20 – 0 Moon Fleet');
-    expect(crewResult('ocean', result)).toBe('2v2 · Navy 20 – 0 Pirates');
+    expect(crewResult('sky', result)).toBe('2v2 · Sun Fleet 20 HP – 0 HP Moon Fleet');
+    expect(crewResult('ocean', result)).toBe('2v2 · Navy 20 HP – 0 HP Pirates');
+    expect(crewResult('volcano', result)).toBe('2v2 · Ember Guard 20 HP – 0 HP Stone Legion');
+  });
+
+  test('a last-keep win shows the winning crest and remaining HP to both teams', () => {
+    const result = { size: 8, side: 'A', A: 0, B: 112 } as const;
+    const defeat = crewResultMarkup('volcano', result);
+    const victory = crewResultMarkup('volcano', { ...result, side: 'B' });
+    for (const summary of [defeat, victory]) {
+      expect(summary).toContain('Ember Guard wins');
+      expect(summary).toContain('112 HP remaining');
+      expect(summary).toContain('data-crew="ember"');
+      expect(summary).not.toContain('data-crew="stone"');
+      expect(summary).not.toContain(' – ');
+    }
+    expect(victory).toBe(defeat);
+  });
+
+  test('wave 20 compares both HP totals with the local crew first, including ties', () => {
+    const result = { size: 8, side: 'A', A: 73, B: 112 } as const;
+    const defeat = crewResultMarkup('volcano', result, true);
+    const victory = crewResultMarkup('volcano', { ...result, side: 'B' }, true);
+    for (const summary of [defeat, victory]) {
+      expect(summary).toContain('Ember Guard wins');
+      expect(summary).toContain('Remaining HP');
+      expect(summary).toContain('data-crew="stone"');
+      expect(summary).toContain('data-crew="ember"');
+    }
+    expect(defeat).toContain('73 – 112');
+    expect(victory).toContain('112 – 73');
+    const draw = crewResultMarkup('volcano', { ...result, A: 12, B: 12 }, true);
+    expect(draw).toContain('The teams tied');
+    expect(draw).not.toContain('wins');
+    expect(draw).toContain('12 – 12');
+    expect(crewResultMarkup('volcano', { ...result, A: 0, B: 0 })).toContain('The teams tied');
+  });
+
+  test('the Team mode guide uses player portraits for all three squads', () => {
+    const guide = catalogContent('teams', undefined, 1, true, {
+      faction: 'purple',
+      squads: rescueSquads,
+    });
+    expect(guide).toContain('Team mode');
+    for (const unit of ['warrior', 'swordsman', 'archer']) {
+      expect(guide).toContain(`factions/purple/avatars/${unit}.png`);
+    }
+    expect(guide).not.toContain('avatars/knight');
+    const legacy = catalogContent('teams', undefined, 1, true, {
+      faction: 'blue',
+      squads: [rescueSquads[0]],
+    });
+    expect(legacy).toContain('factions/blue/avatars/archer.png');
+    expect(legacy).not.toContain('avatars/warrior');
   });
 
   test('troop counts select zero, one, and other without caller branches', () => {

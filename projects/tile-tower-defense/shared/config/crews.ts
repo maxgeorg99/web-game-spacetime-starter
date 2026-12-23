@@ -13,7 +13,7 @@ export const crews = {
     B: { id: 'navy', art: 'crews/navy', accent: '#9feaff', banner: '#154469' },
   },
   volcano: {
-    A: { id: 'ash', art: 'crews/ash', accent: '#d3c5ff', banner: '#433666' },
+    A: { id: 'stone', art: 'crews/stone', accent: '#c4dfef', banner: '#314459' },
     B: { id: 'ember', art: 'crews/ember', accent: '#ffad66', banner: '#7d2a20' },
   },
   highlands: {

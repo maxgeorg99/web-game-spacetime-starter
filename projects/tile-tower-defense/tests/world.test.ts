@@ -65,7 +65,7 @@ test('solo COMs draft, pay for towers and upgrades, and send paid expeditions on
   world = worldCommand(world, 'alice', 1, { type: 'begin' });
   let spentMeat = 0;
   let raids = 0;
-  for (let tick = 0; tick < worldBalance.openingDraftSeconds / balance.tickSeconds; tick++) {
+  for (let tick = 0; tick < worldBalance.draftSeconds / balance.tickSeconds; tick++) {
     const stagedBefore = world.seats[1].staging?.length ?? 0;
     stepComs(world);
     for (const troop of (world.seats[1].staging ?? []).slice(stagedBefore)) {
@@ -311,12 +311,12 @@ test('construction stays open as all players draft, auto-place and launch togeth
   const build = { type: 'build', kind: 'watchtower', x: 0, y: -1 } as const;
   expect(() => worldCommand(world, 'a', 0, build)).toThrow('not active');
   world = worldCommand(world, 'a', 0, { type: 'begin' });
-  expect(world.round?.remaining).toBe(worldBalance.openingDraftSeconds);
+  expect(world.round?.remaining).toBe(20);
   world = worldCommand(world, 'a', 1, build);
   expect(world.seats[0].state.towers).toHaveLength(1);
   expect(world.seats[0].state.phase).toBe('draft');
   const lengths = world.seats.map((s) => s.state.tiles.length);
-  for (let tick = 1; tick < worldBalance.openingDraftSeconds / balance.tickSeconds; tick++) {
+  for (let tick = 1; tick < worldBalance.draftSeconds / balance.tickSeconds; tick++) {
     stepWorld(world);
   }
   expect(world.round?.phase).toBe('draft');
@@ -916,13 +916,13 @@ test('combat speed never consumes planning time, and the next wave starts withou
     seat.state.queue = [];
   }
   advanceWorld(world);
-  expect(world.round).toEqual({ phase: 'draft', remaining: 10 });
+  expect(world.round).toEqual({ phase: 'draft', remaining: 20 });
   expect(combatSpeed(world).multiplier).toBe(1);
   expect(() => worldCommand(world, 'a', 1, { type: 'speed-vote', count: 1 })).toThrow(
     'not available',
   );
   advanceWorld(world);
-  expect(world.round.remaining).toBeCloseTo(9.9);
+  expect(world.round.remaining).toBeCloseTo(19.9);
   world.round.remaining = 0;
   advanceWorld(world);
   expect(world.round).toEqual({ phase: 'combat', remaining: 0 });

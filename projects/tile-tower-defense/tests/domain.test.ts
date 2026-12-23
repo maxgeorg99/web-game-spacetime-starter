@@ -192,12 +192,15 @@ describe('shared combat', () => {
     expect(s.gold).toBe(gold + 14);
   });
   test('defeat beats victory and freezes simulation', () => {
-    const s = fresh();
+    const s = command(fresh(), { type: 'build', kind: 'watchtower', x: 0, y: -1 });
     s.phase = 'combat';
     s.lives = 1;
     s.enemies = [{ id: 1, kind: 'brute', progress: 12, health: 300, maxHealth: 300, cooldown: 0 }];
     step(s);
     expect(String(s.phase)).toBe('lost');
+    expect(s.towers).toHaveLength(0);
+    expect(s.statistics!.towers.watchtower?.built).toBe(1);
+    expect(s.statistics!.saleGold).toBe(0);
     const copy = JSON.stringify(s);
     step(s);
     expect(JSON.stringify(s)).toBe(copy);

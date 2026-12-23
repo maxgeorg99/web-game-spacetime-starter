@@ -1,5 +1,5 @@
 {
-  "version": "0.74.0",
+  "version": "0.75.0",
   "balance": {
     "Towers": {
       "watchtower": {
@@ -2357,7 +2357,16 @@
         "label": "Match opening",
         "stats": {
           "Starting gold": 210,
-          "First shared draft (s)": 25
+          "First shared draft (s)": 20
+        }
+      },
+      "rescues": {
+        "label": "Team mode rescues",
+        "stats": {
+          "Maximum duration (s)": 8,
+          "2 × Archer (meat)": 4,
+          "1 × Warrior (meat)": 6,
+          "1 × Swordsman (meat)": 3
         }
       },
       "raids": {

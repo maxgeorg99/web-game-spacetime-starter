@@ -1,0 +1,49 @@
+{
+  "version": "0.75.0",
+  "highlights": [
+    "You now have 20 seconds to plan before every wave in both modes, even after your road stops growing.",
+    "Look for Team mode in the lobby. On Volcano, the Stone Legion faces the Ember Guard under a new stone crest.",
+    "Use Rescue during combat to send two archers for ranged fire, a shield-bearing warrior to hold enemies back, or a swordsman for fast attacks. On mobile, Rescue sits beside Actions.",
+    "Rescue suggests a threatened ally. Tap a friendly keep number to change the target. Each captain can send and receive one squad per wave.",
+    "When a keep falls, all towers on its road and all towers built by its captain disappear. You can still build new towers on surviving friendly roads.",
+    "The result screen shows the winning crest and remaining HP. A wave 20 decision compares both teams' HP. Open the centered match report for your personal stats.",
+    "COM captains now see the same keep health when choosing raid targets during a relic heal."
+  ],
+  "changes": [
+    {
+      "section": "Combat balance",
+      "label": "Match opening",
+      "kind": "Changed",
+      "stats": [
+        {
+          "label": "First shared draft (s)",
+          "before": 25,
+          "after": 20
+        }
+      ]
+    },
+    {
+      "section": "Combat balance",
+      "label": "Team mode rescues",
+      "kind": "Added",
+      "stats": [
+        {
+          "label": "Maximum duration (s)",
+          "after": 8
+        },
+        {
+          "label": "2 × Archer (meat)",
+          "after": 4
+        },
+        {
+          "label": "1 × Warrior (meat)",
+          "after": 6
+        },
+        {
+          "label": "1 × Swordsman (meat)",
+          "after": 3
+        }
+      ]
+    }
+  ]
+}

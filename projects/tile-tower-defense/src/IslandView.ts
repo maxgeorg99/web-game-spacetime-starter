@@ -33,7 +33,8 @@ import type { Side } from '../shared/config/teams';
 import { crewOrigin, pickTile, projectTile } from './island-projection';
 import { worldIslands } from '../shared/config/world';
 import Phaser from 'phaser';
-import { holyBoltArt, tileDef, towerDef, unitDef } from '../shared/config';
+import { holyBoltArt, tileDef, towerDef } from '../shared/config';
+import { fighterDef } from '../shared/game/teams';
 import { distance, effectiveStats, expansionCells, position, sameCell } from '../shared/game/rules';
 import type { Point, Projectile, State } from '../shared/game/model';
 import type { CombatFrame } from './combat-playback';
@@ -400,22 +401,16 @@ export class IslandView {
             ? 'road'
             : tile.kind;
       this.land.add(tileImage(this.scene, biome, surface, tile, point));
-      const building = s.towers.find((t) => sameCell(t, tile));
       const core = sameCell(tile, keep);
       if (defeated) {
-        if (core || building) {
+        if (core) {
           const g = this.add.graphics();
-          if (core) {
-            this.drawRuinedKeep(g, x, y);
-          } else {
-            g.fillStyle(ruinedIsland.cliffLeft).fillEllipse(x, y, 34, 17);
-            g.fillStyle(ruinedIsland.stone).fillRect(x - 7, y - 3, 10, 6);
-            g.fillStyle(ruinedIsland.rubble).fillRect(x + 6, y + 1, 7, 4);
-          }
+          this.drawRuinedKeep(g, x, y);
           this.land.add(g);
         }
         continue;
       }
+      const building = s.towers.find((t) => sameCell(t, tile));
       if (recruitment) {
         continue;
       }
@@ -1080,7 +1075,7 @@ export class IslandView {
     ] as const) {
       for (const { fighter: f, cell } of fighters) {
         live.add(f.id);
-        const def = unitDef(f.kind),
+        const def = fighterDef(f),
           p = this.project(cell);
         const visual = unitSpritePresentation[f.kind];
         const bodyHeight = (visual.groundY - visual.topY) * visual.frameSize * visual.scale;

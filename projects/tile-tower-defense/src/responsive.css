@@ -133,12 +133,8 @@
   }
   #dock-toggle {
     display: block;
-    margin: 0 0 6px auto;
     font-size: 12px;
     padding: 6px 12px;
-  }
-  .dock-collapsed .bottom-hud > :not(#dock-toggle) {
-    display: none;
   }
   .action-dock {
     padding: 8px 10px 12px;
@@ -289,11 +285,6 @@
     max-height: 48dvh;
     overflow: auto;
     overscroll-behavior: contain;
-  }
-  #dock-toggle {
-    position: sticky;
-    top: 0;
-    z-index: 2;
   }
   #wave-preview {
     max-height: 60px;
@@ -539,17 +530,27 @@
 .compact-layout #dock-tablist {
   flex: 1 1 auto;
 }
-.compact-layout #dock-toggle {
-  display: block;
+.compact-layout .dock-controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
   position: sticky;
   top: 0;
   z-index: 2;
-  margin: 0 0 6px auto;
+  margin-bottom: 6px;
+  pointer-events: none;
+}
+.compact-layout .dock-controls > * {
+  pointer-events: auto;
+}
+.compact-layout #dock-toggle {
+  display: block;
+  flex-shrink: 0;
 }
 .compact-layout.dock-collapsed .bottom-hud {
   width: auto;
 }
-.compact-layout.dock-collapsed .bottom-hud > :not(#dock-toggle) {
+.compact-layout.dock-collapsed #action-dock {
   display: none;
 }
 .compact-layout .selection-panel {

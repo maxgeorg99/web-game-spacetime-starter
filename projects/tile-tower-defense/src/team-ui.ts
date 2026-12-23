@@ -1,15 +1,11 @@
 import { crews } from '../shared/config/crews';
+import { RescueUI } from './rescue-ui';
+import { unitDef } from './i18n/content';
 import { crewName, crest } from './crews';
 import { balance } from '../shared/config';
 import { lobbyCapacities, worldBalance } from '../shared/config/world';
-import { teamBalance, teamSizes, sides, type Side } from '../shared/config/teams';
-import {
-  canDefend,
-  rescueBlocked,
-  teamScore,
-  teamMembers,
-  underPressure,
-} from '../shared/game/teams';
+import { teamSizes, sides, type Side } from '../shared/config/teams';
+import { canDefend, teamScore, teamMembers, underPressure } from '../shared/game/teams';
 import type { WorldState } from '../shared/game/world';
 import type { GameStore } from './store';
 import type { IslandScene } from './IslandScene';
@@ -22,14 +18,16 @@ const blocked = (disabled: boolean) => (disabled ? 'disabled' : '');
 /** Team selection and mid-wave help share the same seat numbers as the map and roster. */
 export class TeamUI {
   private swap?: number;
-  private ally?: number;
+  private ally?: { slot: number; wave: number };
   private database?: string;
   private lastSetup = '';
   private lastStrip = '';
+  private rescue: RescueUI;
   constructor(
     private store: GameStore,
     private scene: IslandScene,
   ) {
+    this.rescue = new RescueUI(store);
     id('match-modes').onclick = (event) => {
       const mode = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-mode]');
       const world = store.world;
@@ -83,7 +81,7 @@ export class TeamUI {
       if (!button || button.disabled) {
         return;
       }
-      const { keep, side, help, wave } = button.dataset;
+      const { keep, side } = button.dataset;
       if (side) {
         scene.overview(side as Side);
       }
@@ -91,13 +89,15 @@ export class TeamUI {
         scene.focusIsland(Number(keep));
         this.selectAlly(Number(keep));
       }
-      if (help !== undefined) {
-        void store.send({ type: 'reinforce', target: Number(help), count: Number(wave) });
-      }
     };
   }
   selectAlly(slot: number) {
-    this.ally = slot === this.store.ownSlot ? undefined : slot;
+    const { world, ownSlot } = this.store;
+    this.ally =
+      world?.teams && ownSlot !== null && slot !== ownSlot && canDefend(world, ownSlot, slot)
+        ? { slot, wave: world.seats[slot].state.wave }
+        : undefined;
+    this.rescue.select(this.ally?.slot);
     this.render();
   }
   render() {
@@ -107,6 +107,7 @@ export class TeamUI {
       this.ally = undefined;
       this.lastSetup = '';
       this.lastStrip = '';
+      this.rescue.close();
       this.database = destination?.database;
     }
     const setup = id('team-setup'),
@@ -117,6 +118,17 @@ export class TeamUI {
     setup.hidden = !lobby || !world?.teams;
     strip.hidden = !world?.teams || lobby || world.round?.phase === 'finished';
     document.body.classList.toggle('team-match', !strip.hidden);
+    // A previous wave's choice should not mask the next keep in danger.
+    if (
+      this.ally &&
+      (!world?.teams ||
+        ownSlot === null ||
+        !canDefend(world, ownSlot, this.ally.slot) ||
+        world.seats[this.ally.slot].state.wave !== this.ally.wave)
+    ) {
+      this.ally = undefined;
+    }
+    this.rescue.render(this.ally?.slot);
     if (!world) {
       return;
     }
@@ -146,31 +158,12 @@ export class TeamUI {
     const side = ownSlot === null ? undefined : world.teams[ownSlot];
     const allies = side ? teamMembers(world, side) : [];
     const score = sides.map((s) => teamScore(world, s));
-    const picks = allies
-      .filter((s) => s.slot !== ownSlot && canDefend(world, ownSlot!, s.slot))
-      .sort(
-        (a, b) =>
-          Number(underPressure(b.state)) - Number(underPressure(a.state)) ||
-          a.state.lives - b.state.lives,
-      );
-    const wave = world.seats[0].state.wave + 1;
-    const helper =
-      picks.find((s) => s.slot === this.ally) ??
-      picks.find((s) => !rescueBlocked(world, ownSlot!, s.slot, wave)) ??
-      picks[0];
-    const reason = helper ? rescueBlocked(world, ownSlot!, helper.slot, wave) : undefined;
     const key = JSON.stringify([
       score,
       world.biome,
       side,
       ownSlot,
       this.ally,
-      pending,
-      ready,
-      world.round?.phase,
-      wave,
-      helper?.slot,
-      reason,
       allies.map((s) => [
         s.slot,
         s.state.lives,
@@ -205,22 +198,19 @@ export class TeamUI {
           }),
           danger && th('team.alert'),
           incoming && th('team.flight'),
-          help && th('team.covered', { from: help.from + 1, to: help.to + 1 }),
+          help &&
+            th('team.covered', {
+              from: help.from + 1,
+              to: help.to + 1,
+              unit: unitDef(help.unit ?? 'archer').name,
+            }),
         ]
           .filter(Boolean)
           .join(' · ');
-        return `<button data-keep="${s.slot}" class="team-keep${danger ? ' danger' : ''}${incoming ? ' incoming' : ''}${help ? ' reinforced' : ''}${s.slot === ownSlot ? ' home' : ''}" title="${title}" aria-label="${title}" aria-pressed="${s.slot === this.ally}">${s.state.lives ? s.slot + 1 : '×'}<span style="width:${(100 * s.state.lives) / balance.keepHealth}%"></span></button>`;
+        return `<button data-keep="${s.slot}" class="team-keep${danger ? ' danger' : ''}${incoming ? ' incoming' : ''}${help ? ' reinforced' : ''}${s.slot === ownSlot ? ' home' : ''}" title="${title}" aria-label="${title}" aria-pressed="${s.slot === this.ally?.slot}">${s.state.lives ? s.slot + 1 : '×'}<span style="width:${(100 * s.state.lives) / balance.keepHealth}%"></span></button>`;
       })
       .join('');
-    let support = '';
-    if (world.round?.phase === 'combat' && helper) {
-      const text =
-        reason && reason !== 'meat'
-          ? th(`team.help.${reason}`, { number: helper.slot + 1 })
-          : `${th('team.help', { number: helper.slot + 1 })} ${icon('meat')} ${teamBalance.rescue.cost}`;
-      support = `<button data-help="${helper.slot}" data-wave="${wave}" ${blocked(!ready || pending || !!reason)} title="${th('team.rescueHint', { cost: teamBalance.rescue.cost, seconds: teamBalance.rescue.seconds })}">${text}</button>`;
-    }
-    strip.innerHTML = total('A', score[0]) + keeps + total('B', score[1]) + support;
+    strip.innerHTML = total('A', score[0]) + keeps + total('B', score[1]);
   }
   private setup(world: WorldState, disabled: boolean) {
     const size = world.seats.length / 2;

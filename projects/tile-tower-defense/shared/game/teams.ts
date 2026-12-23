@@ -1,6 +1,15 @@
-import { balance } from '../config';
-import { districtWidth, sides, teamMap, teamSizes, teamBalance, type Side } from '../config/teams';
-import type { State } from './model';
+import { balance, unitDef } from '../config';
+import {
+  districtWidth,
+  sides,
+  teamMap,
+  teamSizes,
+  teamBalance,
+  rescueSquads,
+  type RescueSquad,
+  type Side,
+} from '../config/teams';
+import type { Fighter, State } from './model';
 import type { WorldSeat, WorldState } from './world';
 
 export function sameIsland(world: WorldState, a: number, b: number) {
@@ -99,13 +108,39 @@ export function setDistrict(state: State, slot: number, index: number, size: num
   state.expansions = 0;
 }
 export function underPressure(state: State) {
-  return state.enemies.some(
-    (e) =>
-      e.health > 0 &&
-      (state.path?.length ?? 0) - 1 - e.progress <= teamBalance.rescue.warningDistance,
+  return state.enemies.some((e) => nearKeep(state, e));
+}
+function nearKeep(state: State, enemy: Fighter) {
+  return (
+    enemy.health > 0 &&
+    (state.path?.length ?? 0) - 1 - enemy.progress <= teamBalance.rescue.warningDistance
   );
 }
-export function rescueBlocked(world: WorldState, from: number, to: number, wave: number) {
+/** Older clients omit the choice or send the transport's empty string. */
+export function rescueSquad(kind = '') {
+  const squad = rescueSquads.find((option) => option.unit === (kind === '' ? 'archer' : kind));
+  if (!squad) {
+    throw Error('Unknown reinforcement squad.');
+  }
+  return squad;
+}
+
+export function fighterDef(fighter: Fighter) {
+  const def = unitDef(fighter.kind);
+  return fighter.rescue ? { ...def, ...rescueSquad(fighter.kind).attack } : def;
+}
+
+export function rescueOptions(world: WorldState): readonly RescueSquad[] {
+  return world.supportsRescueChoices ? rescueSquads : [rescueSquads[0]];
+}
+
+export function rescueBlocked(
+  world: WorldState,
+  from: number,
+  to: number,
+  wave: number,
+  squad: RescueSquad,
+) {
   const captain = world.seats[from];
   const lane = world.seats[to];
   if (!world.teams || from === to || !canDefend(world, from, to)) {
@@ -127,10 +162,44 @@ export function rescueBlocked(world: WorldState, from: number, to: number, wave:
   ) {
     return 'clear';
   }
-  if (captain.state.meat < teamBalance.rescue.cost) {
+  if (captain.state.meat < squad.cost) {
     return 'meat';
   }
-  if (lane.state.recruits.length + teamBalance.rescue.count > balance.maxRecruits) {
+  if (lane.state.recruits.length + squad.count > balance.maxRecruits) {
     return 'full';
   }
+}
+
+/** Prioritize keeps that can still receive a squad, then imminent leaks and low HP.
+ * A fallen captain's wave freezes, so use each defending road's current wave. */
+export function rescueTarget(world: WorldState, from: number, selected?: number) {
+  const targets = world.seats
+    .filter((seat) => seat.slot !== from && canDefend(world, from, seat.slot))
+    .sort(
+      (a, b) =>
+        Number(underPressure(b.state)) - Number(underPressure(a.state)) ||
+        a.state.lives - b.state.lives ||
+        a.slot - b.slot,
+    );
+  return (
+    targets.find((seat) => seat.slot === selected) ??
+    targets.find((seat) =>
+      rescueOptions(world).some(
+        (squad) => !rescueBlocked(world, from, seat.slot, seat.state.wave + 1, squad),
+      ),
+    ) ??
+    targets[0]
+  );
+}
+
+export function comRescue(world: WorldState, from: number, lane: WorldSeat) {
+  const nearby = lane.state.enemies.filter((enemy) => nearKeep(lane.state, enemy)).length;
+  if (!nearby) {
+    return;
+  }
+  const choices = rescueOptions(world).filter(
+    (squad) => !rescueBlocked(world, from, lane.slot, lane.state.wave + 1, squad),
+  );
+  // Hold a pack at the keep. Prefer ranged fire against isolated threats.
+  return choices.find((squad) => squad.unit === (nearby > 1 ? 'warrior' : 'archer')) ?? choices[0];
 }

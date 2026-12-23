@@ -1,4 +1,4 @@
-import { activeCaptain, readyToStart, canDefend } from '../shared/game/teams';
+import { activeCaptain, readyToStart, canDefend, rescueOptions } from '../shared/game/teams';
 import { worldIslands } from '../shared/config/world';
 import { neutralWaveHealth, recruitDepartureWave } from '../shared/game/unit-balance';
 import { combatSpeed } from '../shared/game/speed';
@@ -216,6 +216,7 @@ export class UI {
           this.store.state.campaign,
           wave,
           !!(this.store.state.path || world?.round),
+          world && { faction: this.store.faction, squads: rescueOptions(world) },
         );
         menu.hidden = true;
         content.hidden = false;

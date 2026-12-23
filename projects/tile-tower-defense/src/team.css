@@ -90,7 +90,29 @@
 #result-message .crest {
   width: 24px;
   height: 24px;
-  margin-inline: 5px;
+}
+.result-winner {
+  font-size: clamp(16px, 5vw, 19px);
+}
+.result-winner,
+.result-hp,
+.result-score {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.result-hp {
+  margin-top: 6px;
+  flex-wrap: wrap;
+  color: var(--warcraft-muted);
+  font-size: 15px;
+}
+.result-score {
+  color: var(--warcraft-ink);
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }
 .crew-pair,
 .crew-pair span {
@@ -293,30 +315,16 @@
   background: #ff985b;
   transform: rotate(45deg);
 }
-#team-strip [data-help] {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 50%;
-  transform: translateX(-50%);
+.guide-squad {
   display: flex;
   align-items: center;
-  justify-content: center;
+  flex-wrap: wrap;
   gap: 6px;
-  white-space: nowrap;
-  height: 36px;
-  padding: 0 12px;
-  background: var(--warcraft-well, #14233c);
-  border: 1px solid var(--warcraft-accent);
-  color: var(--warcraft-accent);
+  margin-top: 5px;
 }
-#team-strip [data-help]:disabled {
-  opacity: 0.88;
-  color: var(--warcraft-muted);
-  border-color: var(--warcraft-rule);
-}
-#team-strip [data-help] img {
-  width: 20px;
-  height: 20px;
+.guide-squad .avatar {
+  width: 32px;
+  height: 32px;
 }
 .team-guide {
   display: grid;
@@ -397,7 +405,7 @@
   visibility: hidden;
 }
 @media (hover: none) {
-  /* A touch on Start can otherwise leave the speed hint covering the rescue controls. */
+  /* A touch on Start can otherwise leave the speed hint covering the keep shortcuts. */
   .team-match #start:not(:focus-visible) + #speed-tooltip {
     visibility: hidden;
   }
@@ -464,5 +472,240 @@
   }
   .team-total .stat-icon {
     display: none;
+  }
+}
+
+/* Share the normal HUD button style. Only imminent leaks get the keep warning color. */
+#rescue {
+  position: fixed;
+  right: var(--hud-inline-inset);
+  bottom: 76px;
+  z-index: 7;
+  font-variant-numeric: tabular-nums;
+}
+#rescue-toggle,
+#rescue-detail {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+#rescue-toggle {
+  padding: 6px 12px;
+  font-size: 13px;
+  min-height: 36px;
+  gap: 8px;
+}
+#rescue-detail {
+  font-size: 12px;
+}
+#rescue-detail img {
+  width: 16px;
+  height: 16px;
+}
+#rescue-toggle[aria-expanded='true'] {
+  border-color: var(--warcraft-accent);
+  background: var(--warcraft-selected);
+}
+#rescue[data-state='danger'] #rescue-toggle:enabled {
+  background: #8c3026;
+  border-color: #ffc5ac;
+}
+#rescue[data-state='sent'] #rescue-toggle {
+  opacity: 0.85;
+}
+#rescue-panel {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  right: 0;
+  width: min(340px, calc(100vw - var(--edge-left, 12px) - var(--edge-right, 12px)));
+  padding: 9px;
+  border-radius: var(--warcraft-radius);
+  border: 2px solid var(--warcraft-trim);
+  color: var(--warcraft-ink);
+  background: linear-gradient(var(--warcraft-surface), var(--warcraft-well));
+  box-shadow:
+    0 4px 16px #0008,
+    inset 0 0 0 2px var(--warcraft-well);
+}
+.rescue-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 7px 4px;
+}
+.rescue-heading > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+#rescue-target {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  color: var(--warcraft-accent);
+  font-size: 16px;
+}
+#rescue-prompt {
+  color: var(--warcraft-muted);
+  font-size: 13px;
+}
+#rescue-close {
+  padding: 0;
+  width: 38px;
+  min-height: 36px;
+  font-size: 22px;
+}
+#rescue-options {
+  display: flex;
+  gap: 5px;
+}
+#rescue-options button {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 1px;
+  font-size: 13px;
+}
+#rescue-options strong {
+  font-size: clamp(11px, 3.35vw, 13px);
+}
+#rescue-options button:hover:enabled {
+  background: var(--warcraft-selected);
+  border-color: var(--warcraft-accent);
+}
+.rescue-avatar {
+  position: relative;
+}
+.rescue-avatar .avatar {
+  display: block;
+  width: 48px;
+  height: 48px;
+}
+.rescue-avatar b {
+  position: absolute;
+  bottom: 0;
+  right: -9px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--warcraft-well);
+  color: var(--warcraft-accent);
+}
+#rescue-options small {
+  color: var(--warcraft-muted);
+  font-size: 12px;
+  line-height: 1.2;
+  margin-bottom: 2px;
+  font-weight: normal;
+}
+.rescue-cost {
+  display: flex;
+  align-items: center;
+  background: var(--warcraft-well);
+  padding: 1px 9px;
+  border-radius: 4px;
+  gap: 5px;
+  margin-top: auto;
+}
+.rescue-cost .stat-icon {
+  width: 20px;
+  height: 20px;
+}
+.team-match:not(.compact-layout):has(#rescue:not([hidden])) .selection-panel {
+  max-height: calc(100dvh - 260px);
+}
+@media (max-width: 1259px) {
+  .team-match:not(.compact-layout) .selection-panel {
+    top: 144px;
+    max-height: calc(100dvh - 310px);
+  }
+}
+@media (max-width: 1050px) {
+  .team-match:not(.compact-layout) #world-controls {
+    top: 144px;
+  }
+  .team-match:not(.compact-layout) #rescue {
+    bottom: 222px;
+  }
+}
+@media (max-width: 1050px) and (max-height: 650px) {
+  .team-match:not(.compact-layout) #rescue-panel {
+    top: calc(100% + 6px);
+    bottom: auto;
+  }
+}
+@media (max-width: 850px) {
+  .team-match:not(.compact-layout) #world-controls {
+    top: 184px;
+  }
+}
+/* The rescue and Actions buttons share one row above the scrollable build cards.
+   Open the chooser over the cards, or upward when the tray is collapsed. */
+.compact-layout.team-match .bottom-hud {
+  max-height: calc(100dvh - var(--edge-top) - var(--edge-bottom) - 104px);
+}
+.compact-layout .bottom-hud:has(#rescue:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  z-index: 6;
+}
+.compact-layout #rescue:not([hidden]) ~ #dock-toggle,
+.compact-layout #rescue-toggle {
+  height: 44px;
+  font-size: 12px;
+  padding: 4px 10px;
+}
+.compact-layout .bottom-hud:has(#rescue:not([hidden])) #action-dock {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.compact-layout #rescue {
+  position: static;
+}
+.compact-layout #rescue-panel {
+  bottom: calc(100% + 6px);
+  max-height: calc(100dvh - var(--edge-top) - var(--edge-bottom) - 160px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.compact-layout:not(.dock-collapsed) #rescue-panel {
+  top: calc(100% + 6px);
+  bottom: auto;
+}
+.compact-layout #rescue-close {
+  width: 44px;
+  min-height: 44px;
+}
+.compact-layout:has(.settings[open]) #rescue {
+  visibility: hidden;
+}
+@media (max-width: 380px) {
+  .compact-layout.team-match .bottom-hud {
+    max-height: calc(100dvh - var(--edge-top) - var(--edge-bottom) - 154px);
+  }
+}
+@media (max-height: 410px) {
+  .compact-layout #rescue-panel {
+    padding: 4px;
+  }
+  .compact-layout .rescue-heading {
+    margin-bottom: 2px;
+  }
+  .compact-layout .rescue-avatar .avatar {
+    width: 28px;
+    height: 28px;
+  }
+  .compact-layout #rescue-options button {
+    gap: 1px;
+    padding-block: 2px;
+  }
+  .compact-layout .rescue-cost .stat-icon {
+    width: 16px;
+    height: 16px;
   }
 }

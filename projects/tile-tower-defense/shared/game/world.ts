@@ -1,10 +1,11 @@
-import { sides, teamBalance, type Side } from '../config/teams';
+import { sides, teamBalance, type RescueSquad, type Side } from '../config/teams';
 import {
   activeCaptain,
   canDefend,
   canRaid,
   readyToStart,
   rescueBlocked,
+  rescueSquad,
   setDistrict,
   teamMembers,
   teamScore,
@@ -71,6 +72,8 @@ export interface Flight {
 export interface WorldState {
   /** Only fresh modules advertise the new lobby actions. Missing teams means classic play. */
   supportsTeams?: true;
+  /** Older modules ignore the squad choice and only deploy archers. */
+  supportsRescueChoices?: true;
   teams?: Side[];
   biome?: BiomeId;
   version: 1;
@@ -88,7 +91,7 @@ export interface WorldState {
     /** Unaccelerated scheduler time, reset with each combat phase. */
     combatElapsed?: number;
     speedVotes?: number[];
-    rescues?: { from: number; to: number }[];
+    rescues?: { from: number; to: number; unit?: RescueSquad['unit'] }[];
     /** Fractional fixed-step credit, persisted across server restarts. */
     stepRemainder?: number;
   };
@@ -98,7 +101,7 @@ export type WorldAction =
   | { type: 'set-mode'; kind: 'ffa' | 'coop'; count: number }
   | { type: 'swap-teams'; target: number; count: number }
   | { type: 'fill-coms' }
-  | { type: 'reinforce'; target: number; count: number }
+  | { type: 'reinforce'; target: number; count: number; kind?: string }
   | { type: 'speed-vote'; count: number }
   | { type: 'set-biome'; kind: string }
   | { type: 'set-capacity'; count: number }
@@ -226,6 +229,7 @@ export function freshWorld(seed = 1, capacity: LobbyCapacity = 4): WorldState {
   return {
     version: 1,
     supportsTeams: true,
+    supportsRescueChoices: true,
     seed: seed >>> 0,
     seats: worldIslands.slice(0, capacity).map((island) => vacantSeat(island.slot)),
     flights: [],
@@ -240,6 +244,9 @@ export function joinWorld(
   name?: string,
   picture?: string,
 ): WorldState {
+  if (world.supportsTeams && !world.supportsRescueChoices) {
+    world = { ...world, supportsRescueChoices: true };
+  }
   const existing = world.seats.find((seat) => seat.owner === owner);
   if (existing) {
     if (
@@ -486,10 +493,7 @@ export function applyWorldCommand(
         next.teams ? 'Fill both teams before starting.' : 'Wait for at least two players.',
       );
     }
-    beginDraft(
-      next,
-      next.teams ? teamBalance.openingDraftSeconds : worldBalance.openingDraftSeconds,
-    );
+    beginDraft(next);
     seat.sequence++;
     return next;
   }
@@ -505,18 +509,18 @@ export function applyWorldCommand(
     }
   }
   if (action.type === 'reinforce') {
-    const reason = rescueBlocked(next, seat.slot, action.target, action.count);
+    const squad = rescueSquad(action.kind);
+    const reason = rescueBlocked(next, seat.slot, action.target, action.count, squad);
     if (reason) {
       throw Error('Reinforcement unavailable: ' + reason);
     }
     const lane = next.seats[action.target].state;
-    const squad = teamBalance.rescue;
     const unit = unitDef(squad.unit);
     seat.state.meat -= squad.cost;
     const stats = statistics(seat.state);
     stats.meatSpent += squad.cost;
     stats.rescues = (stats.rescues ?? 0) + 1;
-    (next.round!.rescues ??= []).push({ from: seat.slot, to: action.target });
+    (next.round!.rescues ??= []).push({ from: seat.slot, to: action.target, unit: squad.unit });
     for (let i = 0; i < squad.count; i++) {
       lane.recruits.push({
         id: lane.nextId++,
@@ -525,7 +529,7 @@ export function applyWorldCommand(
         maxHealth: unit.health,
         progress: lane.path!.length - 1,
         cooldown: 0,
-        rescue: { from: seat.slot, remaining: squad.seconds },
+        rescue: { from: seat.slot, remaining: teamBalance.rescue.seconds },
       });
     }
   } else if (
@@ -666,6 +670,11 @@ export function stepWorld(world: WorldState): boolean {
   }
   let changed = false;
   for (const seat of world.seats) {
+    // Older snapshots kept the ruined road's towers indefinitely.
+    if (seat.state.phase === 'lost' && seat.state.towers.length) {
+      seat.state.towers = [];
+      changed = true;
+    }
     changed = migrateMages(seat.state) || changed;
   }
   for (const flight of world.flights) {
@@ -833,8 +842,8 @@ export function stepWorld(world: WorldState): boolean {
   }
   return changed;
 }
-function beginDraft(world: WorldState, seconds: number = worldBalance.draftSeconds) {
-  world.round = { phase: 'draft', remaining: seconds };
+function beginDraft(world: WorldState) {
+  world.round = { phase: 'draft', remaining: worldBalance.draftSeconds };
   for (const seat of world.seats) {
     if (!seat.owner || seat.state.phase === 'lost') {
       continue;

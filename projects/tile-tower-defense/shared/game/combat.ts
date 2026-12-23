@@ -1,4 +1,5 @@
 import { Battlefield, type Target } from './battlefield';
+import { fighterDef } from './teams';
 import { tickRecruitAbilities, recruitSpeedMultiplier } from './recruit-effects';
 import { neutralWaveHealth, waveBounty } from './unit-balance';
 import { campaignWaves } from '../config/campaigns';
@@ -69,6 +70,17 @@ function runCombat(
   }
   for (const s of field.lanes) {
     moveFighters(s, dt, onLeak, automaticCompletion);
+    // The field only includes roads that were alive at the start of this tick.
+    // A displaced captain can build again on a surviving road after this loss.
+    if (s.phase === 'lost' && s.district) {
+      const owner = s.district.slot;
+      for (const road of field.lanes) {
+        road.towers = road.towers.filter((tower) => tower.builder !== owner);
+        road.projectiles = road.projectiles.filter(
+          (shot) => shot.source?.builder !== owner && shot.targetLane !== owner,
+        );
+      }
+    }
   }
 }
 
@@ -146,7 +158,7 @@ function moveFighters(
     if (f.health <= 0 || (f.freeze ?? 0) > 0) {
       return;
     }
-    const def = unitDef(f.kind);
+    const def = fighterDef(f);
     const speed = (f.raidSpeed ?? def.speed) * recruitSpeedMultiplier(f);
     f.cooldown = Math.max(0, f.cooldown - dt);
     const movement = direction * speed * dt * (1 - (f.chill?.strength ?? 0));
@@ -160,8 +172,8 @@ function moveFighters(
     let nearest = def.range;
     let blocked = false;
     for (const opponent of opponents) {
-      // Unarmed neutrals must never stall on a temporary rescue squad.
-      if (opponent.health <= 0 || (opponent.rescue && !def.damage)) {
+      // Only a rescue warrior can hold unarmed enemies. Its lifetime bounds the block.
+      if (opponent.health <= 0 || (opponent.rescue && opponent.kind !== 'warrior' && !def.damage)) {
         continue;
       }
       if (Math.abs(opponent.progress - f.progress) < 0.4) {
@@ -253,6 +265,7 @@ function moveFighters(
   );
   if (s.lives <= 0) {
     s.phase = 'lost';
+    s.towers = [];
     if (s.district) {
       s.enemies = [];
       s.recruits = [];

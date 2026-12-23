@@ -1,6 +1,6 @@
 # Tiled Tower Defense — Tile Tower Defense
 
-Phaser + TypeScript + SpacetimeDB. Persistent worlds with individual islands in free-for-all or two shared islands in co-op. Upgrade towers, draft land and send eight kinds of soldiers by airship.
+Phaser + TypeScript + SpacetimeDB. Persistent worlds with individual islands in free-for-all or two shared islands in Team mode. Upgrade towers, draft land and send eight kinds of soldiers by airship.
 
 ## Play
 
@@ -9,16 +9,20 @@ Open http://127.0.0.1:5175, choose a captain name, then join/resume a world or c
 - Choose **Learn to play** in the harbor for a guided first match. In a world, open **? Match guide** and choose **Learn to play** to resume the walkthrough.
 - Build towers on empty meadow and select them to purchase skill ranks.
 - Recruit one of eight soldiers, choose an opponent and send an airship.
-- Defend a 20-wave campaign. The preview stays beneath resources. Draft land after victories. In free-for-all, every captain tied for the most remaining keep health after wave 20 wins.
+- Plan for 20 seconds before every wave. Choose land while your road can grow. You can keep building during combat. In free-for-all, every captain tied for the most remaining keep health after wave 20 wins.
 - Drag or use arrow keys to pan, scroll to zoom, and use island/Home/World view shortcuts.
 - On desktop, use the settings menu to return to Sessions. Your world and island stay saved.
 - Mute or adjust music/effects in settings. Audio starts after interaction and pauses in background tabs.
 
-### Play co-op
+### Play Team mode
 
-In a fresh lobby, the host opens **Mode · 4**, selects **Co-op** and chooses 2v2 through 8v8. Pick a seat from each crew to swap them. Invite players before filling any remaining spaces with COMs. Choose **Done**, pick a biome and start the match. The biome determines the crew names and crests.
+In a fresh lobby, the host opens **Mode · 4**, selects **Team mode** and chooses 2v2 through 8v8. Pick a seat from each crew to swap them. Invite players before filling any remaining spaces with COMs. Choose **Done**, pick a biome and start the match. The biome determines the crew names and crests.
 
-Each captain drafts a road and defends a keep. Spend your gold on any friendly road. Towers can shoot across roads. Only the builder can upgrade or sell a tower. Tap a crest to see the island or a keep number to focus on an ally. During combat you can send that ally a pair of archers. Losing your keep leaves you free to build on surviving roads and raid opponents. Destroy the last enemy keep or lead on total keep health after wave 20. Equal totals are a draw.
+Each captain drafts a road and defends a keep. Spend your gold on any friendly road. Towers can shoot across roads. Only the builder can upgrade or sell a tower. Tap a crest to see the island or a keep number to focus on an ally.
+
+During combat, **Rescue** suggests a threatened ally. On mobile it sits beside **Actions**. Tap another friendly keep number to change the target. Pick a squad to spend meat and deploy immediately. Two archers provide ranged fire for 4 meat, a warrior blocks enemies for 6, and a swordsman strikes quickly for 3. Each captain can send and receive one squad per wave. Help lasts up to eight seconds.
+
+When a keep falls, its road loses all towers. The captain's towers on other roads also disappear. There are no refunds. The captain still earns base income and can rebuild on friendly roads, reinforce allies, raid and vote. Destroy the last enemy keep or lead on total keep health after wave 20. Equal totals are a draw.
 
 ## Run locally
 
