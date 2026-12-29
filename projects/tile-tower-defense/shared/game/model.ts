@@ -20,6 +20,7 @@ export interface Tower extends Point {
   id: number;
   kind: TowerId;
   ranks: Record<string, number>;
+  constructionTicks?: number;
   cooldown: number;
   spent: number;
 }

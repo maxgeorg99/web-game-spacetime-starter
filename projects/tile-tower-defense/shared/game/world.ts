@@ -31,7 +31,7 @@ import {
 } from '../config/world';
 import { draftOffers } from './drafting';
 import { fresh, command, expansionCells, finishWave, payWave, applyTowerOrder } from './rules';
-import { step, stepIsland } from './combat';
+import { advanceConstruction, step, stepIsland } from './combat';
 import type { Command, State, Fighter } from './model';
 
 export interface StagedTroop {
@@ -653,7 +653,7 @@ function reachedWaveLimit(seat: WorldSeat): boolean {
 }
 
 /** Advance every occupied island, including unattended defenses, with one authoritative clock. */
-export function stepWorld(world: WorldState): boolean {
+export function stepWorld(world: WorldState, tickConstruction = true): boolean {
   if (world.round?.phase === 'lobby' || world.round?.phase === 'finished') {
     return false;
   }
@@ -676,6 +676,9 @@ export function stepWorld(world: WorldState): boolean {
       changed = true;
     }
     changed = migrateMages(seat.state) || changed;
+    if (tickConstruction && seat.owner) {
+      changed = advanceConstruction(seat.state) || changed;
+    }
   }
   for (const flight of world.flights) {
     changed = true;
@@ -769,7 +772,7 @@ export function stepWorld(world: WorldState): boolean {
         seat.state.enemies.length ||
         seat.state.projectiles.length
       ) {
-        step(seat.state, true, onLeak, !world.round);
+        step(seat.state, true, onLeak, !world.round, false);
         if (!world.round) {
           continueCampaign(seat);
         }

@@ -24,6 +24,9 @@ export function recruitmentCells(state: State): Point[] {
       !state.tiles.some((tile) => same(tile, cell) && tile.kind !== 'meadow'),
   );
 }
+export function farmStagingCells(cells: Point[]): Point[] {
+  return cells.slice(recruitableUnits.length);
+}
 export function isRecruitmentCell(state: State, point: Point): boolean {
   return recruitmentCells(state).some((cell) => same(cell, point));
 }

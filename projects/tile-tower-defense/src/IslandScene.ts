@@ -1,3 +1,4 @@
+import { pawnSheets } from '../shared/config/pawn-art';
 import { crewName } from './crews';
 import { canDefend, homeDefense } from '../shared/game/teams';
 import { teamMap, type Side } from '../shared/config/teams';
@@ -127,7 +128,7 @@ export class IslandScene extends Phaser.Scene {
       this.anims.create({
         key,
         frames: this.anims.generateFrameNumbers(key, { start: 0, end: sheet.frames - 1 }),
-        frameRate: 7,
+        frameRate: pawnSheets[key]?.rate ?? 7,
         repeat: -1,
       });
     }
@@ -735,7 +736,12 @@ export class IslandScene extends Phaser.Scene {
         (this.store.world?.teams?.length ?? 0) / 2,
       );
       this.views[slot].state = this.store.online ? (seat?.state ?? fresh()) : this.store.state;
-      this.views[slot].render();
+      const round = world?.round;
+      const stagedSlots =
+        seat && round && round.phase !== 'lobby' && round.phase !== 'finished'
+          ? recruitmentStacks(seat).map(({ slot }) => slot)
+          : [];
+      this.views[slot].render(stagedSlots);
     }
     this.refreshCastleName();
     if (!this.focused && (!this.store.online || this.store.world)) {
@@ -1094,13 +1100,13 @@ export class IslandScene extends Phaser.Scene {
       art.setRotation(reducedMotion ? 0 : Math.sin(phase * 0.7) * 0.018);
     }
   }
-  private updateViews() {
+  private updateViews(_time: number, delta: number) {
     const camera = this.cameras.main;
     const topLeft = this.cameraPoint(0, 0);
     const bottomRight = this.cameraPoint(camera.width, camera.height);
     const frame = this.reducedMotion.matches ? undefined : this.playback.sample(performance.now());
     for (const view of this.activeViews) {
-      view.update(topLeft, bottomRight, frame);
+      view.update(topLeft, bottomRight, delta, frame);
     }
   }
 

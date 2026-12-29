@@ -74,6 +74,30 @@ describe('commands are atomic and constrained', () => {
     s.gold = 0;
     expect(() => command(s, { type: 'build', kind: 'catapult', x: 2, y: 0 })).toThrow();
   });
+  test('saved construction reserves land and prevents shots until the tower is ready', () => {
+    const ordered = command(fresh(), { type: 'build', kind: 'watchtower', x: 0, y: -1 });
+    step(ordered);
+    const s = restoreState(JSON.stringify(ordered));
+    expect(s.towers[0].constructionTicks).toBe(balance.constructionTicks - 1);
+    s.phase = 'combat';
+    s.enemies.push({
+      id: 99,
+      kind: 'raider',
+      progress: 2,
+      health: 100,
+      maxHealth: 100,
+      cooldown: 0,
+    });
+    for (let i = 0; i < balance.constructionTicks - 2; i++) {
+      s.enemies[0].progress = 2;
+      step(s);
+      expect(s.projectiles).toHaveLength(0);
+    }
+    s.enemies[0].progress = 2;
+    step(s);
+    expect(s.towers[0].constructionTicks).toBeUndefined();
+    expect(s.projectiles).toHaveLength(1);
+  });
   test('skill prerequisites, cap, cost and additive stats apply per tower', () => {
     let s = command(fresh(), { type: 'build', kind: 'watchtower', x: 0, y: -1 });
     s.gold = 1000;
@@ -305,6 +329,9 @@ describe('projectiles and presentation data', () => {
     const stats = effectiveStats(state.towers[0], state);
     expect(stats.damage).toBeCloseTo(65);
     expect(stats.splash).toBeCloseTo(1.05);
+    for (let i = 0; i < balance.constructionTicks; i++) {
+      step(state);
+    }
 
     state.phase = 'combat';
     const target: Fighter = {

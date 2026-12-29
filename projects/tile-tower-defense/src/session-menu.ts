@@ -22,6 +22,42 @@ const localCoordinator = /^(?:ws|http)s?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(
   coordinatorUri,
 );
 
+const captainGivenNames = ['Alden', 'Bryn', 'Finn', 'Mira', 'Rowan', 'Sable', 'Tessa', 'Wren'];
+const captainSurnames = [
+  'Cloudwake',
+  'Emberfall',
+  'Ironwood',
+  'Mistvale',
+  'Skyward',
+  'Stonebrook',
+  'Swiftwind',
+  'Windward',
+];
+const worldAdjectives = [
+  'Amber',
+  'Cloudbound',
+  'Copper',
+  'Emerald',
+  'Misty',
+  'Moonlit',
+  'Silver',
+  'Stormy',
+];
+const worldPlaces = [
+  'Archipelago',
+  'Frontier',
+  'Haven',
+  'Highlands',
+  'Isles',
+  'Reach',
+  'Ridge',
+  'Skies',
+];
+
+function suggestedName(first: readonly string[], second: readonly string[]) {
+  return `${first[Math.floor(Math.random() * first.length)]} ${second[Math.floor(Math.random() * second.length)]}`;
+}
+
 /** The coordinator remains connected while the game connects to one independent world. */
 export class SessionMenu {
   private connection?: DbConnection;
@@ -60,6 +96,8 @@ export class SessionMenu {
     private game: GameStore,
     private prepareGame: (progress: (value: GameLoadProgress) => void) => Promise<void>,
   ) {
+    this.name.placeholder = suggestedName(captainGivenNames, captainSurnames);
+    this.sessionName.placeholder = suggestedName(worldAdjectives, worldPlaces);
     if (desktop) {
       document.getElementById('departure-title')!.hidden = true;
       const source = document.getElementById('world-source')!;
@@ -148,7 +186,7 @@ export class SessionMenu {
       createForm.hidden = !open;
       createToggle.setAttribute('aria-expanded', String(open));
       if (open) {
-        this.sessionName.focus();
+        createForm.focus();
       }
     };
     createToggle.onclick = () => showCreate(createForm.hidden);
@@ -159,11 +197,16 @@ export class SessionMenu {
     createForm.onsubmit = (event) => {
       event.preventDefault();
       void this.run(async () => {
-        const worldName = cleanName(this.sessionName.value, t('form.sessionName'), 40);
+        const worldName = cleanName(
+          this.sessionName.value.trim() || this.sessionName.placeholder,
+          t('form.sessionName'),
+          40,
+        );
         await this.saveName();
         await this.connection!.reducers.createSession({ name: worldName });
         this.sessionPage = 0;
         this.sessionName.value = '';
+        this.sessionName.placeholder = suggestedName(worldAdjectives, worldPlaces);
         showCreate(false);
         createToggle.focus();
       });
@@ -487,7 +530,7 @@ export class SessionMenu {
   private async saveName() {
     let name: string;
     try {
-      name = cleanName(this.name.value, t('form.captainName'));
+      name = cleanName(this.name.value.trim() || this.name.placeholder, t('form.captainName'));
     } catch {
       this.name.setAttribute('aria-invalid', 'true');
       this.name.focus();
