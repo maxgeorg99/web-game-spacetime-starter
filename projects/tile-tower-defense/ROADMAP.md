@@ -1635,3 +1635,45 @@ opt-in. Production services have not been upgraded.
 - [Desktop builds](docs/DESKTOP.md) bundle Electron, SpacetimeDB Standalone and both modules. The harbor starts Offline with a single loading spinner. Online uses a separate guest identity. Local worlds pause on leave and do not expire. Hosted policies are unchanged.
 - Apple silicon packaging, local desktop startup without external connectivity, Team play, server shutdown, restart on a different port, blocked save directory recovery and Butler validation passed. A live guest directory check with simulated connection loss returned to the local match without joining an online game. Four isolated server tests and the coordinator integration passed.
 - Handoff. The desktop workflow tests Windows x64, Linux x64 and both Mac architectures before manual publication to four dedicated itch.io channels. Check the Actions run and Butler processing for each release. Windows publisher signing, Apple notarization and desktop account sign-in remain open.
+
+### Island workers and tower construction
+
+Implemented faction-colored workers, grazing sheep, and meat-carrying trips.
+Each island starts with two workers and gains one per four meat income above the
+base rate, up to ten. Tower orders reserve the tile and start a roughly one-second
+construction timer. A worker runs to the foundation and hammers before the tower
+can fire. Construction also advances during drafting and follows the real match
+clock during combat speed-up. Existing towers load ready to fire.
+
+Manual playtest priorities are the visibility of the hammer animation during
+back-to-back builds, sheep and worker placement on expanded islands, and teammate
+builds across district boundaries.
+
+Verification passed for all three TypeScript targets, 205 unit tests, and four
+integration tests on disposable local SpacetimeDB worlds, including completion
+of a teammate's tower during drafting. Browser playtesting is pending.
+
+Playtest follow-up: the sheep herd and farming loop use spare recruitment
+staging cells after the eight soldier slots. This gives classic islands three
+slots and five-column Team districts two. The routes stay off the enemy road
+and the flock stays clear of buildable cells. Distant production still
+contributes to meat income and worker count. Distant towers get a local builder.
+
+The spare staging cells display grass and a small farmer's hut from the start.
+Pawns spawn when the match leaves the lobby.
+Workers carry meat from the flock to the staging edge beside the keep, then
+return by the staging tiles.
+
+Farm workers move more slowly and pause longer after each delivery. Builders
+retain their quick approach and hammering pace.
+
+Nearby combatants and workers now spread slightly at their feet for readability.
+The offsets affect sprite presentation only. Worker routes avoid occupied
+recruit staging tiles and retry deliveries when the way to the keep is blocked.
+
+### First-time captain and world names
+
+The harbor suggests random names for blank captain and world fields. Join and
+Create accept those suggestions unless the player types a name. The suggestions
+hide on input focus, and existing captain profiles still load their saved name.
+Manual verification is pending.

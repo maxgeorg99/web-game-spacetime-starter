@@ -1,3 +1,4 @@
+import { pawnSheets } from '../shared/config/pawn-art';
 import { crews } from '../shared/config/crews';
 import { landmarkArt, uiIcons } from '../shared/config/presentation';
 import { assetUrl } from './assets';
@@ -13,6 +14,7 @@ import {
 /** Measured strips, square frames, no gaps. Rive experiment art + shared Tiny Swords units. */
 export const sheets: Record<string, { size: number; frames: number }> = {
   ...unitSheets,
+  ...pawnSheets,
   raider: { size: 192, frames: 8 },
   swarm: { size: 192, frames: 5 },
   siege: { size: 320, frames: 7 },

@@ -276,6 +276,9 @@ teamTest(
       await until(() => snapshot().seats[1].state.towers.length === 1);
       const built = snapshot().seats[1].state.towers[0];
       expect(built.builder).toBe(winner);
+      expect(built.constructionTicks).toBeGreaterThan(0);
+      await until(() => snapshot().seats[1].state.towers[0]?.constructionTicks === undefined);
+      expect(snapshot().round?.phase).toBe('draft');
       expect(snapshot().seats[1 - winner].state.gold).toBe(balance.startGold);
       expect(snapshot().seats[winner].state.gold).toBe(balance.startGold - 50);
       await rejected(act(1 - winner, 'sell', { target: 1, tower: built.id }));

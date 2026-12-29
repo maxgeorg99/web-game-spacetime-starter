@@ -17,7 +17,7 @@ import { idleTickMicros, idleWorldMicros } from '../../shared/config/lifecycle';
 import { ScheduleAt } from 'spacetimedb';
 import { balance, validateCatalog } from '../../shared/config';
 import { fresh, command } from '../../shared/game/rules';
-import { step } from '../../shared/game/combat';
+import { advanceConstruction, step } from '../../shared/game/combat';
 import type { State } from '../../shared/game/model';
 import coordinator from './remote_bindings/coordinator';
 
@@ -416,6 +416,8 @@ export const tick = db.reducer({ onSchedule: clock }, { timer: clock.rowType }, 
     const s: State = restoreState(row.state);
     if (s.phase === 'combat') {
       step(s);
+      ctx.db.island.owner.update({ ...row, state: JSON.stringify(s), updated: ctx.timestamp });
+    } else if (advanceConstruction(s)) {
       ctx.db.island.owner.update({ ...row, state: JSON.stringify(s), updated: ctx.timestamp });
     } else if (
       ctx.timestamp.microsSinceUnixEpoch - row.updated.microsSinceUnixEpoch >

@@ -1346,6 +1346,10 @@ body[data-screen='game'] .harbor-airship {
   outline: 3px solid #527f86;
   outline-offset: 2px;
 }
+#captain-name:focus::placeholder,
+#session-name:focus::placeholder {
+  opacity: 0;
+}
 #captain-name[aria-invalid='true'] {
   border-color: #a74738;
 }
