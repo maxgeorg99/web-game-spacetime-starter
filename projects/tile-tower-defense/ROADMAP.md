@@ -1660,6 +1660,7 @@ and the flock stays clear of buildable cells. Distant production still
 contributes to meat income and worker count. Distant towers get a local builder.
 
 The spare staging cells display grass and a small farmer's hut from the start.
+Pawns spawn when the match leaves the lobby.
 Workers carry meat from the flock to the staging edge beside the keep, then
 return by the staging tiles.
 

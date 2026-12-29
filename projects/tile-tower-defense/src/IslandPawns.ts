@@ -61,11 +61,13 @@ export class IslandPawns {
     this.sheep.clear();
   }
 
-  sync(state: State, stagedSlots: number[]) {
+  sync(state: State, stagedSlots: number[], spawnPawns: boolean) {
     const road = pathFor(state);
     const keep = road.at(-1)!;
     this.sites = new Map(
-      state.towers.filter((tower) => tower.constructionTicks).map((tower) => [tower.id, tower]),
+      state.towers
+        .filter((tower) => spawnPawns && tower.constructionTicks)
+        .map((tower) => [tower.id, tower]),
     );
     const cells = recruitmentCells(state);
     const spareCells = farmStagingCells(cells);
@@ -143,7 +145,9 @@ export class IslandPawns {
       }
       return true;
     });
-    const targetCount = Math.min(10, 2 + Math.floor((income(state).meat - balance.waveMeat) / 4));
+    const targetCount = spawnPawns
+      ? Math.min(10, 2 + Math.floor((income(state).meat - balance.waveMeat) / 4))
+      : 0;
     let regularCount = this.workers.filter((worker) => !worker.temporary).length;
     for (let i = this.workers.length - 1; regularCount > targetCount && i >= 0; i--) {
       const worker = this.workers[i];

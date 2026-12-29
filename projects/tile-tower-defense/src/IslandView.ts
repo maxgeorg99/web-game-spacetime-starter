@@ -71,7 +71,7 @@ export class IslandView {
   private effects = new Set<Phaser.GameObjects.GameObject>();
   private lastNextId = 0;
   private landKey = '';
-  private stagedSlotsKey = '';
+  private pawnLayoutKey = '';
   private selectionKey = '';
   private landBounds?: ReturnType<IslandView['bounds']>;
   private reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -1022,7 +1022,7 @@ export class IslandView {
     });
   }
 
-  render(stagedSlots: number[] = []) {
+  render(stagedSlots: number[] = [], spawnPawns = true) {
     if (!this.land) {
       return;
     }
@@ -1081,10 +1081,10 @@ export class IslandView {
     if (defeated) {
       return;
     }
-    const stagedSlotsKey = stagedSlots.join(',');
-    if (landChanged || this.stagedSlotsKey !== stagedSlotsKey) {
-      this.stagedSlotsKey = stagedSlotsKey;
-      this.pawns.sync(s, stagedSlots);
+    const pawnLayoutKey = JSON.stringify([spawnPawns, stagedSlots]);
+    if (landChanged || this.pawnLayoutKey !== pawnLayoutKey) {
+      this.pawnLayoutKey = pawnLayoutKey;
+      this.pawns.sync(s, stagedSlots, spawnPawns);
     }
     const selectionKey = s.phase === 'draft' ? `draft:${s.lives}` : s.phase;
     if (landChanged || selectionKey !== this.selectionKey) {

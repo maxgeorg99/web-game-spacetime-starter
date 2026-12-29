@@ -741,7 +741,7 @@ export class IslandScene extends Phaser.Scene {
         seat && round && round.phase !== 'lobby' && round.phase !== 'finished'
           ? recruitmentStacks(seat).map(({ slot }) => slot)
           : [];
-      this.views[slot].render(stagedSlots);
+      this.views[slot].render(stagedSlots, round?.phase !== 'lobby');
     }
     this.refreshCastleName();
     if (!this.focused && (!this.store.online || this.store.world)) {
