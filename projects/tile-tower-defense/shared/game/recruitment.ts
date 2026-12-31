@@ -11,11 +11,20 @@ export function recruitmentCells(state: State): Point[] {
     return [];
   }
   if (state.district) {
-    const x = state.district.x - teamMap.halfWidth;
-    return Array.from({ length: districtWidth * 2 }, (_, i) => ({
-      x: x + (i % districtWidth),
-      y: teamMap.keep + 1 + Math.floor(i / districtWidth),
-    }));
+    const center = state.district.x;
+    const near = teamMap.keep + 1;
+    const far = near + 1;
+    const soldiers = Array.from(
+      { length: districtWidth },
+      (_, i) => center - teamMap.halfWidth + i,
+    ).filter((x) => x !== center);
+    // Eight troop positions flank a private livestock lane leading straight to the keep.
+    return [
+      ...soldiers.map((x) => ({ x, y: near })),
+      ...soldiers.map((x) => ({ x, y: far })),
+      { x: center, y: near },
+      { x: center, y: far },
+    ];
   }
   return recruitmentEdge.filter(
     (cell) =>

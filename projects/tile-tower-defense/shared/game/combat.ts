@@ -13,36 +13,13 @@ import { balance, towerDef, unitDef } from '../config';
 import type { Fighter, State } from './model';
 import { distance, effectiveStats, finishWave, position } from './rules';
 
-/** Construction advances during drafting as well as battle. Older towers have no timer. */
-export function advanceConstruction(s: State): boolean {
-  if (s.phase === 'lost' || s.phase === 'won') {
-    return false;
-  }
-  let changed = false;
-  for (const tower of s.towers) {
-    if (tower.constructionTicks === undefined) {
-      continue;
-    }
-    tower.constructionTicks--;
-    if (tower.constructionTicks <= 0) {
-      delete tower.constructionTicks;
-    }
-    changed = true;
-  }
-  return changed;
-}
-
 /** One fixed simulation step. Both workshop and server call this exact function. */
 export function step(
   s: State,
   defendBetweenWaves = false,
   onLeak?: (enemy: Fighter, damage: number) => void,
   automaticCompletion = true,
-  tickConstruction = true,
 ) {
-  if (tickConstruction) {
-    advanceConstruction(s);
-  }
   if (s.phase === 'prepare' || s.phase === 'combat' || (defendBetweenWaves && s.phase !== 'lost')) {
     statistics(s).seconds += balance.tickSeconds;
   }
@@ -109,9 +86,6 @@ function runCombat(
 
 function fireTowers(s: State, field: Battlefield, dt: number) {
   for (const tower of s.towers) {
-    if (tower.constructionTicks) {
-      continue;
-    }
     tower.cooldown = Math.max(0, tower.cooldown - dt);
     if (tower.cooldown > 0 || (!s.district && !s.enemies.length)) {
       continue;

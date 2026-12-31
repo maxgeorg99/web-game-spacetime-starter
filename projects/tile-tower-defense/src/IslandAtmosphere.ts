@@ -1,268 +1,192 @@
-import Phaser from 'phaser';
-import { skyIslet } from './sky-art';
+import type Phaser from 'phaser';
 import { OceanAtmosphere } from './OceanAtmosphere';
-import { highlandsTextures } from './highlands-art';
-import { volcanoTextures } from './volcano-art';
-import { highlandsScenery, lavaAtmosphere, volcanoScenery } from '../shared/config/presentation';
-import { biomeDef, type BiomeId } from '../shared/config/biomes';
+import type { BiomeId } from '../shared/config/biomes';
 
-/** Presentation only: biome-specific clouds, fireballs or underwater scenery, always behind the islands. */
+const frames = { sky: [0, 0], highlands: [1, 0], ocean: [0, 1], volcano: [1, 1] };
+const lavaFrames = 12;
+
+function backdrop(scene: Phaser.Scene, biome: BiomeId) {
+  const texture = scene.textures.get('biome-skies');
+  const [col, row] = frames[biome];
+  if (!texture.has(biome)) {
+    texture.add(biome, 0, col * 768 + 2, row * 512 + 2, 764, 508);
+  }
+  const image = scene.add.image(0, 0, 'biome-skies', biome);
+  if (biome === 'volcano') {
+    image.setTint(0xdddfee);
+  }
+  return image;
+}
+
+// Only the hot channels in the painting catch the moving highlights. Bake once per game.
+function prepareLava(scene: Phaser.Scene) {
+  if (scene.textures.exists('lava-current')) {
+    return;
+  }
+  const w = 382,
+    h = 254;
+  const atlas = scene.textures.createCanvas('lava-current', w * 4, h * 3)!;
+  const ctx = atlas.context;
+  ctx.drawImage(
+    scene.textures.get('biome-skies').getSourceImage() as HTMLImageElement,
+    770,
+    514,
+    764,
+    508,
+    0,
+    0,
+    w,
+    h,
+  );
+  const source = ctx.getImageData(0, 0, w, h).data;
+  const lit = ctx.createImageData(w, h);
+  for (let f = 0; f < lavaFrames; f++) {
+    for (let i = 0; i < source.length; i += 4) {
+      const heat = Math.max(
+        0,
+        Math.min(1, (source[i] - 175) / 60, (source[i] - source[i + 2] - 80) / 80),
+      );
+      if (!heat) {
+        continue;
+      }
+      const x = (i / 4) % w,
+        y = Math.floor(i / 4 / w);
+      const wave = Math.sin(y * 0.34 + Math.sin(x * 0.17) * 1.8 - (f * 2 * Math.PI) / lavaFrames);
+      lit.data[i] = 255;
+      lit.data[i + 1] = 209;
+      lit.data[i + 2] = 92;
+      lit.data[i + 3] = heat * (1 + wave) * 42;
+    }
+    const x = (f % 4) * w,
+      y = Math.floor(f / 4) * h;
+    ctx.putImageData(lit, x, y);
+    atlas.add(f, 0, x, y, w, h);
+  }
+  atlas.refresh();
+}
+
+function prepareMist(scene: Phaser.Scene) {
+  if (scene.textures.exists('mist')) {
+    return;
+  }
+  const texture = scene.textures.createCanvas('mist', 256, 96)!;
+  const ctx = texture.context;
+  for (const [x, y, r] of [
+    [35, 62, 30],
+    [76, 52, 43],
+    [116, 48, 48],
+    [148, 57, 38],
+    [185, 53, 40],
+    [220, 66, 29],
+  ]) {
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, r);
+    glow.addColorStop(0, '#ffffffdd');
+    glow.addColorStop(1, '#ffffff00');
+    ctx.fillStyle = glow;
+    ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  texture.refresh();
+}
+
 export class IslandAtmosphere {
   private sky: Phaser.GameObjects.Image;
-  private clouds: { image: Phaser.GameObjects.Image; seed: number; layer: number }[] = [];
+  private clouds: Phaser.GameObjects.Image[] = [];
+  private birds: Phaser.GameObjects.Graphics[] = [];
   private drift = 0;
   private ocean?: OceanAtmosphere;
-  private islets: Phaser.GameObjects.Image[] = [];
-  private mountains: Phaser.GameObjects.Image[] = [];
-  private fireballs: {
-    image: Phaser.GameObjects.Image;
-    trail: Phaser.GameObjects.Image[];
-    seed: number;
-  }[] = [];
+  private lava?: Phaser.GameObjects.Image;
   private motion = matchMedia('(prefers-reduced-motion: reduce)');
 
   constructor(
     private scene: Phaser.Scene,
     readonly biome: BiomeId = 'sky',
   ) {
-    const atmosphere = biomeDef(biome).sky;
-    const skyKey = `island-sky-${biome}`;
-    if (!scene.textures.exists(skyKey)) {
-      const texture = scene.textures.createCanvas(skyKey, 8, 256)!;
-      const context = texture.context;
-      const gradient = context.createLinearGradient(0, 0, 0, 256);
-      gradient.addColorStop(0, atmosphere.skyTop);
-      gradient.addColorStop(0.55, atmosphere.skyMiddle);
-      gradient.addColorStop(1, atmosphere.skyBottom);
-      context.fillStyle = gradient;
-      context.fillRect(0, 0, 8, 256);
-      texture.refresh();
-    }
-    for (let variant = 0; variant < (biome === 'sky' || biome === 'highlands' ? 3 : 0); variant++) {
-      const key = `island-cloud-${biome}-${variant}`;
-      if (scene.textures.exists(key)) {
-        continue;
-      }
-      // Small source silhouettes keep the stepped edges at the terrain's pixel scale.
-      const texture = scene.textures.createCanvas(key, 128, 64)!;
-      const context = texture.context;
-      const lobes = [
-        [
-          [23, 38, 14],
-          [44, 29, 20],
-          [69, 25, 23],
-          [93, 36, 17],
-          [109, 42, 10],
-        ],
-        [
-          [19, 41, 11],
-          [38, 34, 17],
-          [61, 24, 22],
-          [84, 31, 20],
-          [105, 41, 13],
-        ],
-        [
-          [20, 37, 13],
-          [43, 28, 22],
-          [67, 35, 18],
-          [88, 30, 20],
-          [108, 40, 12],
-        ],
-      ][variant];
-      for (const [color, offset] of [
-        [atmosphere.cloudShade, 5],
-        [atmosphere.cloudLight, 0],
-      ] as const) {
-        context.fillStyle = color;
-        for (const [x, y, radius] of lobes) {
-          // Horizontal strips produce deliberate pixel steps, without blurred vector edges.
-          for (let dy = -radius; dy < radius; dy += 2) {
-            const half = Math.floor(Math.sqrt(radius * radius - dy * dy) / 2) * 2;
-            context.fillRect(x - half, y + dy + offset, half * 2, 2);
-          }
-        }
-        context.fillRect(22, 38 + offset, 84, 12);
-      }
-      texture.refresh();
-      texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
-    }
-    if (biome === 'sky') {
-      this.islets = [skyIslet(scene).setAlpha(0.68), skyIslet(scene).setAlpha(0.48).setFlipX(true)];
-    }
-    this.sky = scene.add.image(0, 0, skyKey).setDepth(-1000);
-    for (
-      let i = 0;
-      i < (biome === 'sky' || biome === 'highlands' ? atmosphere.cloudCount : 0);
-      i++
-    ) {
-      const layer = i % 3;
-      this.clouds.push({
-        image: scene.add
-          .image(0, 0, `island-cloud-${biome}-${i % 3}`)
-          .setDepth(-900 + layer)
-          .setAlpha([0.22, 0.34, 0.48][layer])
-          .setFlipX(i % 2 === 0),
-        seed: i,
-        layer,
-      });
-    }
-    if (biome === 'volcano') {
-      this.mountains = volcanoTextures(scene).map((key, index) =>
-        scene.add
-          .image(0, 0, key)
-          .setDepth(volcanoScenery.layers[index].depth)
-          .setAlpha(volcanoScenery.layers[index].alpha),
-      );
-      for (let seed = 0; seed < lavaAtmosphere.count; seed++) {
-        const trail = Array.from({ length: lavaAtmosphere.trailCount }, () =>
-          scene.add.image(0, 0, lavaAtmosphere.art).setDepth(-801).setVisible(false),
-        );
-        this.fireballs.push({
-          image: scene.add.image(0, 0, lavaAtmosphere.art).setDepth(-800).setVisible(false),
-          trail,
-          seed,
-        });
-      }
-    }
-    if (biome === 'highlands') {
-      this.mountains = highlandsTextures(scene).map((key, index) =>
-        scene.add
-          .image(0, 0, key)
-          .setDepth(highlandsScenery.layers[index].depth)
-          .setAlpha(highlandsScenery.layers[index].alpha),
-      );
-      for (const { image } of this.clouds) {
-        image.setAlpha(0.12).setDepth(-910);
-      }
-    }
+    this.sky = backdrop(scene, biome).setDepth(-1000);
     if (biome === 'ocean') {
       this.ocean = new OceanAtmosphere(scene);
+    } else {
+      prepareMist(scene);
+      for (let i = 0; i < 8; i++) {
+        this.clouds.push(
+          scene.add
+            .image(0, 0, 'mist')
+            .setDepth(-950)
+            .setTint(biome === 'volcano' ? 0xcb7262 : 0xffffff),
+        );
+      }
+    }
+    if (biome === 'volcano') {
+      prepareLava(scene);
+      this.lava = scene.add.image(0, 0, 'lava-current', 0).setDepth(-990);
+    } else if (biome === 'highlands') {
+      for (let i = 0; i < 3; i++) {
+        this.birds.push(scene.add.graphics().setDepth(-930));
+      }
     }
     this.update(0);
   }
 
-  destroy() {
-    this.sky.destroy();
-    for (const island of this.islets) {
-      island.destroy();
+  update(delta: number) {
+    const reduced = this.motion.matches;
+    if (!reduced && !document.hidden) {
+      this.drift += Math.min(delta, 100) / 1000;
     }
-    this.ocean?.destroy();
-    for (const image of this.mountains) {
-      image.destroy();
+    const time = this.drift;
+    const { width, height, zoom, scrollX, scrollY } = this.scene.cameras.main;
+    const cx = scrollX + width / 2,
+      cy = scrollY + height / 2;
+    const w = width / zoom,
+      h = height / zoom;
+    const pan = reduced ? 0 : Math.tanh((cx - 500) / 1000);
+    // Keep landmarks in frame on portrait screens and allow gentle camera parallax.
+    const bw = Math.min(1.45 * w, Math.max(w * 1.06, h * 1.5));
+    const bh = Math.min(1.26 * h, Math.max(h * 1.04, w / 1.5));
+    this.sky.setPosition(cx - pan * w * 0.025, cy).setDisplaySize(bw, bh);
+    this.ocean?.update(time, reduced);
+    this.lava
+      ?.setPosition(this.sky.x, cy)
+      .setDisplaySize(bw, bh)
+      .setFrame(Math.floor(time * 6) % lavaFrames);
+    for (const [i, cloud] of this.clouds.entries()) {
+      const layer = i % 3;
+      const travel = ((i * 0.382 + time * (0.003 + layer * 0.002) - pan * 0.04 + 1) % 1) - 0.5;
+      const altitude = this.biome === 'volcano' ? 0.26 : ((i * 0.277) % 0.84) - 0.4;
+      cloud
+        .setPosition(cx + travel * 1.8 * w, cy + (altitude + Math.sin(time * 0.16 + i) * 0.035) * h)
+        .setDisplaySize(w * (0.42 + layer * 0.14), h * (this.biome === 'sky' ? 0.24 : 0.13))
+        .setAlpha(this.biome === 'sky' ? 0.46 : 0.28);
     }
-    for (const { image } of this.clouds) {
-      image.destroy();
-    }
-    for (const { image, trail } of this.fireballs) {
-      image.destroy();
-      for (const spark of trail) {
-        spark.destroy();
-      }
+    for (const [i, bird] of this.birds.entries()) {
+      const progress = (0.22 + time / 36 - i * 0.04) % 1;
+      const wing = -4 + Math.sin(time * 6 + i) * Math.max(0, Math.cos(time * 1.4 + i)) * 6;
+      bird
+        .setPosition(
+          cx + (progress - 0.5) * 1.2 * w,
+          cy + (-0.31 + i * 0.042 + Math.sin(progress * 8) * 0.065) * h,
+        )
+        .setScale((1 - i * 0.18) / zoom)
+        .clear()
+        .fillStyle(0x263345, 0.77)
+        .beginPath()
+        .moveTo(-12, wing)
+        .lineTo(-5, wing * 0.7)
+        .lineTo(0, 0)
+        .lineTo(6, wing * 0.7)
+        .lineTo(12, wing)
+        .lineTo(5, wing * 0.7 + 2)
+        .lineTo(0, 3)
+        .lineTo(-6, wing * 0.7 + 2)
+        .closePath()
+        .fillPath();
     }
   }
 
-  update(delta: number) {
-    if (!this.motion.matches && !document.hidden) {
-      this.drift += Math.min(delta, 100) / 1000;
-    }
-    this.ocean?.update(this.drift, this.motion.matches);
-    const camera = this.scene.cameras.main;
-    const { width, height, zoom, scrollX, scrollY } = camera;
-    const left = scrollX + width / 2 - width / (2 * zoom);
-    const top = scrollY + height / 2 - height / (2 * zoom);
-    this.sky
-      .setPosition(scrollX + width / 2, scrollY + height / 2)
-      .setDisplaySize(width / zoom + 4, height / zoom + 4);
-    // Camera-center coordinates stay stable during viewport resize. Each depth plane
-    // translates and scales differently as the player pans or zooms around the world.
-    const centerX = scrollX + width / 2 - 500;
-    const centerY = scrollY + height / 2 - 302;
-    this.islets.forEach((image, i) => {
-      const portrait = height > width;
-      const x = width * (i ? 0.835 : 0.14);
-      const y = height * (portrait ? (i ? 0.21 : 0.77) : i ? 0.31 : 0.61);
-      const size = Math.min(260, Math.max(105, width * (i ? 0.13 : 0.18)));
-      const parallax = this.motion.matches ? 0 : 0.04;
-      image
-        .setPosition(
-          left + (x - centerX * parallax) / zoom,
-          top + (y - (centerY * parallax) / 2) / zoom,
-        )
-        .setDisplaySize(size / zoom, (size * 112) / 144 / zoom);
-    });
-    for (const [index, image] of this.mountains.entries()) {
-      const layer = (this.biome === 'highlands' ? highlandsScenery : volcanoScenery).layers[index];
-      const parallax = this.motion.matches ? 0 : layer.parallax;
-      const scale = this.motion.matches ? 1 : Math.pow(zoom, layer.zoomPower);
-      const screenWidth = Math.max(width, height * 1.4) * layer.width * scale;
-      image
-        .setPosition(
-          left + (width * layer.x - centerX * parallax) / zoom,
-          top + (height * layer.y - centerY * parallax * 0.55) / zoom,
-        )
-        .setDisplaySize(screenWidth / zoom, screenWidth / 2 / zoom);
-    }
-    for (const { image, trail, seed } of this.fireballs) {
-      const duration = lavaAtmosphere.flightSeconds + (seed % 3) * 0.25;
-      const period = duration + lavaAtmosphere.pauseSeconds + (seed % 2) * 0.8;
-      const phase = (this.drift + seed * 1.73) % period;
-      const active = phase < duration && !this.motion.matches;
-      image.setVisible(active);
-      for (const spark of trail) {
-        spark.setVisible(false);
-      }
-      if (!active) {
-        continue;
-      }
-      const startX = width * (0.1 + seed * 0.15) - centerX * 0.16;
-      const baseline = height * (0.88 + (seed % 3) * 0.05) - centerY * 0.08;
-      const rise = Math.min(280, height * (0.24 + (seed % 3) * 0.06));
-      const travel = Math.min(100, width * 0.1) * (seed % 2 ? -1 : 1);
-      // A ballistic arc: rise, pause briefly at the apex, and fall tail-first behind the board.
-      const place = (
-        sprite: Phaser.GameObjects.Image,
-        progress: number,
-        scale: number,
-        alpha: number,
-      ) => {
-        const x = startX + travel * progress;
-        const y = baseline - 4 * rise * progress * (1 - progress);
-        const angle = Math.atan2(-4 * rise * (1 - 2 * progress), travel);
-        const size = lavaAtmosphere.size * (0.8 + (seed % 3) * 0.12) * scale;
-        const fade = Math.min(1, progress * 12, (1 - progress) * 12);
-        sprite
-          .setPosition(left + x / zoom, top + y / zoom)
-          .setDisplaySize(size / zoom, size / zoom)
-          .setRotation(angle)
-          .setAlpha(alpha * fade)
-          .setVisible(true);
-      };
-      const progress = phase / duration;
-      place(image, progress, 1, 0.85);
-      for (let i = 0; i < trail.length; i++) {
-        const previous = progress - (i + 1) * lavaAtmosphere.trailDelay;
-        if (previous > 0) {
-          place(trail[i], previous, 0.6 - i * 0.12, 0.3 - i * 0.07);
-        }
-      }
-    }
-    const wrap = (value: number, span: number) => ((value % span) + span) % span;
-    for (const { image, seed, layer } of this.clouds) {
-      const size =
-        (160 + layer * 95 + (seed % 4) * 24) * Math.min(1.25, Math.max(0.7, width / 1200));
-      const margin = size;
-      const spanX = width + margin * 2;
-      const spanY = height + margin;
-      const parallax = this.motion.matches ? 0 : 0.035 + layer * 0.025;
-      const x =
-        wrap(seed * 431.7 + this.drift * (3 + layer * 3) - scrollX * parallax, spanX) - margin;
-      const y = wrap(seed * 237.3 - scrollY * parallax * 0.5, spanY) - margin / 2;
-      image
-        .setPosition(left + x / zoom, top + y / zoom)
-        .setDisplaySize(
-          (size / zoom) * (this.biome === 'highlands' ? 2.5 : 1),
-          size / ((this.biome === 'highlands' ? 4 : 2) * zoom),
-        );
+  destroy() {
+    this.ocean?.destroy();
+    this.lava?.destroy();
+    this.sky.destroy();
+    for (const item of [...this.birds, ...this.clouds]) {
+      item.destroy();
     }
   }
 }

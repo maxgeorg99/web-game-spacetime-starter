@@ -80,7 +80,6 @@ export const balance = {
   waveGold: 25,
   waveMeat: 7,
   tickSeconds: 0.1,
-  constructionTicks: 10,
   maxRecruits: 12,
   islandRadius: 4,
   maxTiles: 49,

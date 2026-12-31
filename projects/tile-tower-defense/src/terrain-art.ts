@@ -1,29 +1,32 @@
 import Phaser from 'phaser';
+import { paintMeadow } from './meadow-art';
 import { biomeDef, biomeIds, type BiomeId } from '../shared/config/biomes';
 import { tiles, type TileId } from '../shared/config/island';
 import { ruinedIsland } from '../shared/config/presentation';
 import type { Point } from '../shared/game/model';
 
-type Surface = TileId | 'road' | 'staging' | 'ash' | 'ruin';
+type Surface = TileId | 'wild' | 'road' | 'staging' | 'ash' | 'ruin';
 const size = 96;
-const columns = 5;
-const colors = {
-  sky: { dark: '#568448', light: '#d3e884', bloom: '#fff3ae', vein: '#82d9c8' },
-  volcano: { dark: '#3f3844', light: '#a57557', bloom: '#ffbd63', vein: '#ed693c' },
-  ocean: { dark: '#295964', light: '#73b59c', bloom: '#f5ad91', vein: '#64c8c0' },
-  highlands: { dark: '#546440', light: '#bacc76', bloom: '#dbb9fb', vein: '#a4b8c2' },
-};
+const columns = 8;
+const materials = { sky: 0, highlands: 1, ocean: 2, volcano: 3 };
+const variants = 12;
 
 function tint(color: number, shift = 0) {
   const channel = (number: number) => Math.max(0, Math.min(255, number + shift));
   return `rgb(${channel(color >> 16)},${channel((color >> 8) & 255)},${channel(color & 255)})`;
 }
 
-function paintTile(ctx: CanvasRenderingContext2D, biome: BiomeId, kind: Surface, variant: number) {
+function paintTile(
+  ctx: CanvasRenderingContext2D,
+  material: HTMLImageElement,
+  biome: BiomeId,
+  kind: Exclude<Surface, 'wild'>,
+  variant: number,
+) {
   const theme = biomeDef(biome);
   const ruined = kind === 'ash' || kind === 'ruin';
   const rock = ruined ? ruinedIsland : theme;
-  const detail = colors[biome];
+
   const base =
     kind === 'ash'
       ? ruinedIsland.ash
@@ -38,43 +41,61 @@ function paintTile(ctx: CanvasRenderingContext2D, biome: BiomeId, kind: Surface,
     ctx.fillStyle = color;
     ctx.fillRect(x, y, w, h);
   };
-  // Two-pixel steps follow the 2:1 projection. The lip and fractured basalt
-  // are on each tile, so new coastlines never need a separate border pass.
+  // The lower row holds sand, paving, stone and volcanic rock. Sample each
+  // face in strips so the rock follows the stepped isometric silhouette.
+  const cliff = !ruined && biome === 'volcano' ? 3 : 2;
   for (const sign of [-1, 1]) {
     const face = sign === 1 ? rock.cliffRight : rock.cliffLeft;
+    const start = cliff * 443 + 10 + ((variant * 53 + (sign + 1) * 81) % 210);
     for (let i = 0; i < 23; i++) {
       const x = sign === 1 ? i * 2 : -i * 2 - 2;
       const y = 22 - i;
-      const joint = (i + variant * 3) % 9;
-      const drop = 34 + ((Math.floor((i + variant) / 4) * 7 + variant) % 9);
-      dot(tint(face, -38), x, y, 2, drop);
-      dot(tint(face, joint === 0 ? -25 : joint === 1 ? 9 : -9), x, y, 2, drop - 4);
-      dot(tint(face, joint === 0 ? -18 : joint === 1 ? 18 : 4), x, y, 2, 13 + joint);
-      dot(tint(face, -24), x, y, 2, 7 + (joint % 3));
-      dot(tint(base, sign === 1 ? -49 : -32), x, y, 2, 4 + (joint % 3));
-      if (ruined) {
-        continue;
-      }
-      if (joint === 0 && i !== 0) {
-        dot(detail.vein, x, y + 14, 2, 5);
-        dot(detail.vein, x + sign * 2, y + 18, 2, 3);
-      }
-      if (biome === 'volcano' && joint === 0) {
-        dot(detail.bloom, x, y + 11, 2, 4);
-      } else if (biome !== 'volcano' && joint === 4) {
-        dot(detail.dark, x, y + 3, 2, 11 + variant * 2);
-        dot(detail.dark, x - 2, y + 8, 2, 3);
-        dot(detail.light, x, y + 8);
-        dot(detail.dark, x + 2, y + 11, 2, 3);
-      }
+      const block = Math.floor((i + variant) / 4);
+      const drop = 31 + ((block * 7 + variant * 11) % 10);
+      dot(tint(face, -38), x, y, 2, drop + 2);
+      ctx.drawImage(
+        material,
+        start + (sign === 1 ? i : 22 - i) * 9,
+        466 + ((variant * 47) % 180),
+        9,
+        192,
+        x,
+        y,
+        2,
+        drop,
+      );
+      ctx.globalAlpha = ruined ? 0.8 : sign === 1 ? 0.48 : 0.16;
+      dot(tint(face, -26), x, y, 2, drop);
+      ctx.globalAlpha = 1;
+      dot(tint(base, sign === 1 ? -55 : -38), x, y, 2, 3 + (block % 3));
     }
   }
   for (let y = -23; y < 23; y++) {
     const half = 46 - Math.abs(2 * y + 1);
-    dot(tint(base, variant * 2 - 3), -half, y, half * 2, 1);
-    dot(tint(base, y < 0 ? 27 : -22), -half, y, 2, 1);
-    dot(tint(base, y < 0 ? 14 : -34), half - 2, y, 2, 1);
+    dot(tint(base, variant - 5), -half, y, half * 2, 1);
+    dot(tint(base, y < 0 ? 14 : -14), -half, y, 2, 1);
+    dot(tint(base, y < 0 ? 8 : -19), half - 2, y, 2, 1);
   }
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(0, -22);
+  ctx.lineTo(44, 0);
+  ctx.lineTo(0, 22);
+  ctx.lineTo(-44, 0);
+  ctx.closePath();
+  ctx.clip();
+  const path = kind === 'road' || kind === 'ruin';
+  const swatch = path ? 4 : kind === 'staging' ? 5 : ruined ? 6 : materials[biome];
+  const sx = (swatch % 4) * 443 + 12 + (variant % 4) * 68;
+  const sy = Math.floor(swatch / 4) * 443 + 12 + Math.floor(variant / 4) * 125;
+  ctx.globalAlpha = ruined ? 0.2 : kind === 'meadow' ? 0.94 : path ? 0.83 : 0.58;
+  // Blend the meadow artwork toward the local grass palette while retaining its shading.
+  if (swatch === materials.sky || swatch === materials.highlands) {
+    ctx.globalAlpha *= 0.72;
+    ctx.filter = 'saturate(60%)';
+  }
+  ctx.drawImage(material, sx, sy, 213, 162, -46, -23, 92, 46);
+  ctx.globalAlpha = 1;
   if (kind === 'staging') {
     for (const [color, r, offset] of [
       [tint(base, -32), 23, 2],
@@ -89,63 +110,55 @@ function paintTile(ctx: CanvasRenderingContext2D, biome: BiomeId, kind: Surface,
     for (const dx of [-24, 21]) {
       dot('#ffe3a2', dx, -1, 4, 3);
     }
-    return;
   }
-  // Deterministic clusters, never random noise behind moving actors.
-  const path = kind === 'road' || kind === 'ruin';
-  for (let i = 0; i < (path ? 6 : 9); i++) {
-    const a = ((i * 17 + variant * 11) % 34) - 17;
-    const b = ((i * 7 + variant * 19) % 32) - 16;
-    const x = a - b,
-      y = Math.floor((a + b) / 2);
-    const w = path ? 6 + 2 * (i % 3) : 3 + (i % 4);
-    dot(tint(base, path ? -30 : -12), x - 3, y, w, 2);
-    dot(tint(base, path ? 16 : 9), x - 2, y - 1, w - 2, 1);
-  }
-  if (kind !== 'meadow') {
-    return;
-  }
-  for (const sign of [-1, 1]) {
-    const x = sign * (14 + variant * 3),
-      y = (variant - 1) * sign + 1;
-    dot(detail.dark, x - 4, y, 9, 2);
-    dot(detail.dark, x - 4, y - 2, 2, 4);
-    dot(detail.dark, x, y - 5, 2, 5);
-    dot(detail.dark, x + 4, y - 3, 2, 3);
-    dot(detail.light, x - 2, y - 2);
-    dot(detail.light, x + 2, y - 1);
-    if (variant % 2 === 0 && sign === 1) {
-      dot(detail.bloom, x - 1, y - 6, 3, 3);
-      dot(detail.bloom, x + 4, y - 4);
-    }
-  }
+  ctx.restore();
+}
+
+function countFrames(surface: Surface) {
+  return surface === 'road' || surface === 'meadow' || surface === 'staging' || surface === 'wild'
+    ? variants
+    : 1;
 }
 
 function frame(surface: Surface, variant: number) {
-  return surface === 'road' || surface === 'meadow' || surface === 'staging'
-    ? `${surface}-${variant}`
-    : surface;
+  return countFrames(surface) > 1 ? `${surface}-${variant}` : surface;
 }
 
 /** One small atlas per biome. Grass, stones and cliff detail cost one image per cell. */
 export function prepareTerrain(scene: Phaser.Scene) {
-  const surfaces: Surface[] = [...tiles.map((tile) => tile.id), 'road', 'staging', 'ash', 'ruin'];
+  const surfaces: Surface[] = [
+    ...tiles.map((tile) => tile.id),
+    'wild',
+    'road',
+    'staging',
+    'ash',
+    'ruin',
+  ];
+  const material = scene.textures.get('biome-ground').getSourceImage() as HTMLImageElement;
+  const rows = Math.ceil(
+    surfaces.reduce((total, surface) => total + countFrames(surface), 0) / columns,
+  );
   for (const biome of biomeIds) {
     const key = `terrain-${biome}`;
     if (scene.textures.exists(key)) {
       continue;
     }
-    const texture = scene.textures.createCanvas(key, size * columns, size * 5)!;
+    const texture = scene.textures.createCanvas(key, size * columns, size * rows)!;
     const ctx = texture.context;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     let index = 0;
     for (const surface of surfaces) {
-      const count = surface === 'road' || surface === 'meadow' || surface === 'staging' ? 4 : 1;
+      const count = countFrames(surface);
       for (let variant = 0; variant < count; variant++, index++) {
         const x = (index % columns) * size,
           y = Math.floor(index / columns) * size;
         ctx.save();
         ctx.translate(x + 48, y + 24);
-        paintTile(ctx, biome, surface, variant);
+        paintTile(ctx, material, biome, surface === 'wild' ? 'meadow' : surface, variant);
+        if (surface === 'wild') {
+          paintMeadow(ctx, biome, variant);
+        }
         ctx.restore();
         texture.add(frame(surface, variant), 0, x, y, size, size);
       }
@@ -161,7 +174,9 @@ export function tileImage(
   cell: Point,
   point: Point,
 ) {
-  const variant = (cell.x * 7 + cell.y * 3 + cell.x * cell.y) & 3;
+  // Stagger the pattern across rows. Adjacent plots keep their features when one is built on.
+  const seed = cell.x * 5 + cell.y * 7 + Math.floor(cell.x / 2);
+  const variant = ((seed % variants) + variants) % variants;
   return scene.add
     .image(point.x, point.y, `terrain-${biome}`, frame(surface, variant))
     .setOrigin(0.5, 0.25);

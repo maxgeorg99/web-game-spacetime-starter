@@ -23,6 +23,8 @@ export const sheets: Record<string, { size: number; frames: number }> = {
   guardian: { size: 320, frames: 12 },
 };
 export const images = [
+  'biome-skies',
+  'biome-ground',
   ...Object.values(crews).flatMap(({ A, B }) => [A.art, B.art]),
   'keep',
   'archer',

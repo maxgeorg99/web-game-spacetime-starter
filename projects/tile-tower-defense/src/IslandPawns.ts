@@ -1,26 +1,20 @@
-import { spacedSprites } from './sprite-spacing';
 import type Phaser from 'phaser';
 import { balance } from '../shared/config';
 import type { Faction } from '../shared/config/factions';
 import { pawnArt, sheepArt, type PawnPose } from '../shared/config/pawn-art';
-import { worldIslands } from '../shared/config/world';
-import type { Point, State, Tower } from '../shared/game/model';
+import type { Point, State } from '../shared/game/model';
 import { pathFor } from '../shared/game/paths';
 import { farmStagingCells, recruitmentCells } from '../shared/game/recruitment';
 import { income } from '../shared/game/rules';
 
 type Worker = {
   sprite: Phaser.GameObjects.Sprite;
-  faction: Faction;
   cell: Point;
   foot: Point;
-  spacing: number;
   route: Point[];
   task: 'toSheep' | 'harvest' | 'return' | 'rest';
   wait: number;
   speed: number;
-  tower?: number;
-  temporary?: boolean;
 };
 
 const key = (point: Point) => `${point.x},${point.y}`;
@@ -31,18 +25,16 @@ const neighbors = [
   { x: 0, y: -1 },
 ];
 const farmSpeed = 58;
-const minimumBuildSpeed = 100;
 
-/** Client-side workers illustrate the authoritative income and construction timers. */
+/** Client-side workers illustrate the authoritative meat income. */
 export class IslandPawns {
   private workers: Worker[] = [];
   private sheep = new Map<string, Phaser.GameObjects.Sprite>();
-  private ground = new Map<string, Point>();
   private walkable = new Map<string, Point>();
   private hut?: Point;
-  private sites = new Map<number, Tower>();
   private pastures: Point[] = [];
   private homes: Point[] = [];
+  private delivery?: Point;
 
   constructor(
     private scene: Phaser.Scene,
@@ -64,11 +56,6 @@ export class IslandPawns {
   sync(state: State, stagedSlots: number[], spawnPawns: boolean) {
     const road = pathFor(state);
     const keep = road.at(-1)!;
-    this.sites = new Map(
-      state.towers
-        .filter((tower) => spawnPawns && tower.constructionTicks)
-        .map((tower) => [tower.id, tower]),
-    );
     const cells = recruitmentCells(state);
     const spareCells = farmStagingCells(cells);
     const occupied = stagedSlots.flatMap((slot) => {
@@ -76,13 +63,10 @@ export class IslandPawns {
       return cell ? [cell] : [];
     });
     const blocked = new Set([...road.map(key), ...state.towers.map(key), ...occupied.map(key)]);
-    this.ground = new Map(
-      state.tiles.filter((tile) => !blocked.has(key(tile))).map((tile) => [key(tile), tile]),
-    );
     const distanceToKeep = (cell: Point) => Math.abs(cell.x - keep.x) + Math.abs(cell.y - keep.y);
     // Allow short detours onto empty land near the keep, never through an occupied slot.
     this.walkable = new Map(
-      [...this.ground.values(), ...cells]
+      [...state.tiles, ...cells]
         .filter(
           (cell) =>
             !blocked.has(key(cell)) && (distanceToKeep(cell) <= 5 || spareCells.includes(cell)),
@@ -91,6 +75,8 @@ export class IslandPawns {
     );
     this.hut = spareCells.at(-1);
     this.homes = [...this.walkable.values()].filter((cell) => distanceToKeep(cell) === 1);
+    // Stop at the keep threshold, short of the road. Team sheep already graze next to it.
+    this.delivery = state.district ? { x: keep.x, y: keep.y + 0.5 } : undefined;
     this.pastures = spareCells.length > 1 ? spareCells.slice(0, -1) : spareCells;
     const pastureKeys = new Set(this.pastures.map(key));
     for (const [id, sheep] of this.sheep) {
@@ -112,31 +98,18 @@ export class IslandPawns {
     }
 
     this.workers = this.workers.filter((worker) => {
-      if (
-        worker.tower !== undefined &&
-        (!this.sites.has(worker.tower) ||
-          (!worker.temporary &&
-            (blocked.has(key(worker.cell)) || worker.route.some((cell) => blocked.has(key(cell))))))
-      ) {
-        if (worker.temporary) {
-          worker.sprite.destroy();
-          return false;
-        }
-        worker.tower = undefined;
-        worker.route = [];
-        worker.wait = 0;
-        worker.task = 'rest';
-      }
-      if (worker.tower === undefined && !this.walkable.has(key(worker.cell))) {
+      if (!this.walkable.has(key(worker.cell))) {
         worker.sprite.destroy();
         return false;
       }
       const destination = worker.route.at(-1) ?? worker.cell;
       if (
-        worker.tower === undefined &&
-        (worker.route.some((cell) => !this.walkable.has(key(cell))) ||
-          ((worker.task === 'toSheep' || worker.task === 'harvest') &&
-            !pastureKeys.has(key(destination))))
+        worker.route.some(
+          (cell) =>
+            !this.walkable.has(key(cell)) && (!this.delivery || key(cell) !== key(this.delivery)),
+        ) ||
+        ((worker.task === 'toSheep' || worker.task === 'harvest') &&
+          !pastureKeys.has(key(destination)))
       ) {
         worker.foot = this.project(worker.cell);
         worker.route = [];
@@ -148,80 +121,30 @@ export class IslandPawns {
     const targetCount = spawnPawns
       ? Math.min(10, 2 + Math.floor((income(state).meat - balance.waveMeat) / 4))
       : 0;
-    let regularCount = this.workers.filter((worker) => !worker.temporary).length;
-    for (let i = this.workers.length - 1; regularCount > targetCount && i >= 0; i--) {
-      const worker = this.workers[i];
-      if (!worker.temporary && worker.tower === undefined) {
-        worker.sprite.destroy();
-        this.workers.splice(i, 1);
-        regularCount--;
-      }
+    while (this.workers.length > targetCount) {
+      this.workers.pop()!.sprite.destroy();
     }
-    for (let i = regularCount; i < targetCount && this.hut; i++) {
-      this.create(this.hut, this.faction, false, i * 350);
-    }
-
-    for (const [id, tower] of this.sites) {
-      if (this.workers.some((worker) => worker.tower === id)) {
-        continue;
-      }
-      const faction =
-        tower.builder === undefined ? this.faction : worldIslands[tower.builder].faction;
-      const approaches = new Set(
-        neighbors.map(({ x, y }) => key({ x: tower.x + x, y: tower.y + y })),
-      );
-      let assignment: { worker: Worker; route: Point[] } | undefined;
-      for (const worker of this.workers) {
-        if (worker.tower !== undefined || worker.faction !== faction) {
-          continue;
-        }
-        const route = this.findRoute(worker.cell, approaches);
-        if (route && (!assignment || route.length < assignment.route.length)) {
-          assignment = { worker, route };
-        }
-      }
-      if (!assignment) {
-        const start = [...this.ground.values()].find((cell) => approaches.has(key(cell))) ?? tower;
-        assignment = { worker: this.create(start, faction, true, 0), route: [] };
-      }
-      const { worker, route } = assignment;
-      const approach = route.at(-1) ?? worker.cell;
-      // Enter just far enough to reach the foundation with the hammer.
-      const edge = { x: (approach.x + tower.x) / 2, y: (approach.y + tower.y) / 2 };
-      worker.tower = id;
-      worker.route = [...route, edge];
-      const seconds = Math.max(0.12, tower.constructionTicks! * balance.tickSeconds - 0.4);
-      let from = worker.foot;
-      let distance = 0;
-      for (const cell of worker.route) {
-        const to = this.project(cell);
-        distance += Math.hypot(to.x - from.x, to.y - from.y);
-        from = to;
-      }
-      worker.speed = Math.max(minimumBuildSpeed, distance / seconds);
+    while (this.workers.length < targetCount && this.hut) {
+      this.create(this.hut, this.workers.length * 350);
     }
   }
 
-  private create(cell: Point, faction: Faction, temporary: boolean, wait: number) {
+  private create(cell: Point, wait: number) {
     const point = this.project(cell);
     const sprite = this.scene.add
-      .sprite(point.x, point.y + 8, pawnArt(faction, 'idle'), 0)
+      .sprite(point.x, point.y + 8, pawnArt(this.faction, 'idle'), 0)
       .setOrigin(0.5, 135 / 192)
       .setScale(0.48);
     const worker: Worker = {
       sprite,
       cell,
       foot: point,
-      spacing: 0,
-      faction,
-      temporary,
       route: [],
       task: 'rest',
       wait,
       speed: farmSpeed,
     };
     this.workers.push(worker);
-    return worker;
   }
 
   private findRoute(start: Point, goals: Set<string>): Point[] | undefined {
@@ -262,6 +185,12 @@ export class IslandPawns {
     }
     const carrying = worker.task === 'harvest' || worker.task === 'return';
     const pasture = this.pastures[index % this.pastures.length];
+    if (this.delivery && pasture && key(worker.cell) === key(pasture)) {
+      worker.route = [carrying ? this.delivery : pasture];
+      worker.task = carrying ? 'return' : 'toSheep';
+      worker.speed = farmSpeed;
+      return carrying ? 'carry' : 'run';
+    }
     const goals = carrying
       ? this.homes.filter((home) => key(home) !== key(worker.cell))
       : pasture
@@ -294,7 +223,7 @@ export class IslandPawns {
     }
     for (const [index, worker] of this.workers.entries()) {
       const { sprite } = worker;
-      sprite.setVisible(visible);
+      sprite.setVisible(visible).setDepth(280 + worker.foot.y / 100 + 0.1);
       if (!visible || reducedMotion) {
         sprite.anims.stop();
         continue;
@@ -313,39 +242,19 @@ export class IslandPawns {
         worker.foot = { x: worker.foot.x + dx * fraction, y: worker.foot.y + dy * fraction };
         if (step === distance) {
           const arrived = worker.route.shift()!;
-          if (this.walkable.has(key(arrived)) || this.ground.has(key(arrived))) {
+          if (this.walkable.has(key(arrived))) {
             worker.cell = arrived;
           }
         }
-        pose =
-          worker.tower !== undefined ? 'hammer-run' : worker.task === 'return' ? 'carry' : 'run';
-        if (!worker.route.length && worker.task === 'return' && worker.tower === undefined) {
+        pose = worker.task === 'return' ? 'carry' : 'run';
+        if (!worker.route.length && worker.task === 'return') {
           worker.task = 'rest';
           worker.wait = 1700 + (index % 4) * 300;
         }
-      } else if (worker.tower !== undefined) {
-        const tower = this.sites.get(worker.tower)!;
-        sprite.setFlipX(this.project(tower).x < worker.foot.x);
-        pose = 'hammer';
       } else {
         pose = this.farm(worker, index, delta);
       }
-      sprite.play(pawnArt(worker.faction, pose), true);
-    }
-    if (visible) {
-      const points = spacedSprites(
-        this.workers.map((worker) => worker.foot),
-        23,
-        9,
-      );
-      const blend = reducedMotion ? 1 : 1 - Math.exp(-delta / 120);
-      for (const [index, worker] of this.workers.entries()) {
-        const offset = points[index].x - worker.foot.x;
-        worker.spacing += (offset - worker.spacing) * blend;
-        worker.sprite
-          .setPosition(worker.foot.x + worker.spacing, worker.foot.y + 8)
-          .setDepth(280 + worker.foot.y / 100 + 0.1);
-      }
+      sprite.setPosition(worker.foot.x, worker.foot.y + 8).play(pawnArt(this.faction, pose), true);
     }
   }
 }

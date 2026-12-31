@@ -87,6 +87,13 @@ async function encodeStrip(key: string, source: Buffer) {
 async function encodeArt(root: string, key: string): Promise<FileSource> {
   const path = `art/${key}.png`;
   const source = await readFile(resolve(root, 'public', path));
+  if (key === 'biome-skies' || key === 'biome-ground') {
+    return {
+      path,
+      type: 'image/webp',
+      bytes: await sharp(source).webp({ quality: 92 }).toBuffer(),
+    };
+  }
   if (strips[key]) {
     return { path, type: 'image/webp', ...(await encodeStrip(key, source)) };
   }

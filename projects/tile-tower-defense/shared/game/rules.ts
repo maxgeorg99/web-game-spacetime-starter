@@ -255,7 +255,6 @@ export function applyTowerOrder(s: State, wallet: State, action: TowerOrder, bui
         y: tile.y,
         ranks: {},
         ...(def.id === 'sentinel' ? { magicVersion: 1 as const } : {}),
-        constructionTicks: balance.constructionTicks,
         cooldown: 0,
         spent: def.cost,
       });

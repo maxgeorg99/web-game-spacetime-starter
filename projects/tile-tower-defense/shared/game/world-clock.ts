@@ -25,7 +25,7 @@ export function advanceWorld(
   }
   for (let i = 0; i < steps; i++) {
     changed = runComs(world) || changed;
-    changed = stepWorld(world, i === 0) || changed;
+    changed = stepWorld(world) || changed;
     // Never spend combat speed credit on drafting or another wave.
     if (world.round?.phase !== phase) {
       break;

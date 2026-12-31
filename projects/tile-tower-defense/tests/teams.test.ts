@@ -12,12 +12,13 @@ import { matchOutcome } from '../shared/game/outcome';
 import { applyExtension, pathExtensions } from '../shared/game/paths';
 import { launch, advanceProjectiles } from '../shared/game/projectiles';
 import { recruitAbility } from '../shared/game/recruit-effects';
-import { recruitmentCells } from '../shared/game/recruitment';
-import { income, placementEffect, position, sameCell } from '../shared/game/rules';
+import { farmStagingCells, recruitmentCells } from '../shared/game/recruitment';
+import { fresh, income, placementEffect, position, sameCell } from '../shared/game/rules';
 import { combatSpeed } from '../shared/game/speed';
 import { towerSource } from '../shared/game/statistics';
 import {
   canRaid,
+  setDistrict,
   comRescue,
   readyToStart,
   rescueOptions,
@@ -88,6 +89,22 @@ function fall(s: State) {
   s.lives = 0;
   s.phase = 'lost';
 }
+
+test('Team livestock has a two-tile route to the keep with every recruit slot filled', () => {
+  const state = fresh(true);
+  setDistrict(state, 1, 1, 4);
+  const staging = recruitmentCells(state);
+  const pasture = farmStagingCells(staging);
+  const x = state.district!.x;
+  expect(staging).toHaveLength(10);
+  expect(new Set(staging.map((cell) => `${cell.x},${cell.y}`)).size).toBe(10);
+  expect(staging.slice(0, 8).every((cell) => cell.x !== x)).toBe(true);
+  expect(pasture).toEqual([
+    { x, y: teamMap.keep + 1 },
+    { x, y: teamMap.keep + 2 },
+  ]);
+  expect(state.path!.at(-1)).toEqual({ x, y: teamMap.keep });
+});
 
 test('fresh opt-in teams from 2v2 to 8v8 have contiguous, disjoint land through every draft', () => {
   for (const n of teamSizes) {

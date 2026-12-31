@@ -4,8 +4,6 @@ const poses = {
   idle: { frames: 8, rate: 7 },
   run: { frames: 6, rate: 8 },
   carry: { frames: 6, rate: 7 },
-  'hammer-run': { frames: 6, rate: 14 },
-  hammer: { frames: 3, rate: 10 },
   harvest: { frames: 4, rate: 5 },
 };
 

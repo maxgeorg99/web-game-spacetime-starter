@@ -15,6 +15,7 @@ export const factionUnits: Record<string, { size: number; frames: number }> = {
 };
 export const factionBuildings = [
   'keep',
+  'mill',
   'archer',
   'cannon',
   'barracks',

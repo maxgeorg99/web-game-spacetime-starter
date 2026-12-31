@@ -1677,3 +1677,45 @@ The harbor suggests random names for blank captain and world fields. Join and
 Create accept those suggestions unless the player types a name. The suggestions
 hide on input focus, and existing captain profiles still load their saved name.
 Manual verification is pending.
+
+### Biome art and Team pasture layout
+
+Painted panoramas and material swatches now ship in the art pack. Phaser
+animates drifting clouds over Sky Islands and gliding birds only over the
+Highlands. Both grass palettes are muted. Lava highlights move more slowly
+with a softer glow. Larger fish swim beneath the caustics and bubbles.
+Reduced motion freezes the backdrop. Terrain uses cached diamond surfaces
+and stepped cliff faces sampled from the material atlas.
+
+Team sheep now graze beside the keep with the hut on the outer tile.
+Workers deliver to the keep threshold between the two banks of troops.
+Removed dynamic sprite separation to restore smooth movement. Units on the
+same path can overlap again.
+
+Typechecks and 206 unit tests passed. A local browser preview verified motion
+and reduced motion across the four biomes and checked the Team farm route
+with eight occupied slots, including a mirrored district. Live multiplayer
+playtesting of this art pass remains pending.
+
+### Empty terrain and instant towers
+
+Empty buildable meadows now mix plain ground with seven scenery arrangements
+per biome. Stone, flowers, crystals, coral and lava fissures are decorative.
+Building replaces the scenery, and selling restores it at the same coordinates.
+Roads, pasture and troop staging remain clear.
+
+Tower placement is immediate again, superseding the construction timer above.
+Pawns only farm and deliver meat. Older saved timers are ignored. Use a newly
+provisioned local world for these server rules.
+
+All 206 unit tests and four isolated local server tests passed, including
+the 16-client Team scenario. The browser preview covered all four biomes,
+reduced motion and the occupied Team pasture route.
+
+### Captain houses and local scenery
+
+Both pasture huts and farm tiles now use the captain's House1 sprite from
+the shared building library. Rounded shrubs, dry grass and heather, branching
+sea fans and low basalt shelves replace the repeated crystal shapes.
+The four-color browser preview verified both houses per captain, including
+a mirrored district. Typechecks and 206 unit tests passed.

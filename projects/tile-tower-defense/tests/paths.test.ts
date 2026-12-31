@@ -1,7 +1,7 @@
 import { recruitmentCells, isRecruitmentCell } from '../shared/game/recruitment';
 import { expect, test } from 'bun:test';
 import { expansionBalance } from '../shared/config/expansion';
-import { balance, road } from '../shared/config';
+import { road } from '../shared/config';
 import { command, fresh, onRoad, position, sameCell } from '../shared/game/rules';
 import { pathExtensions, pathFor } from '../shared/game/paths';
 import { step } from '../shared/game/combat';
@@ -95,9 +95,6 @@ test('new entrance is used by spawning, tower targeting and projectile impacts',
   const option = pathExtensions(state)[0];
   state = command(state, { type: 'expand', kind: 'watchpost', ...option.entrance });
   state = command(state, { type: 'build', kind: 'watchtower', ...option.discovery });
-  for (let i = 0; i < balance.constructionTicks; i++) {
-    step(state);
-  }
   state = command(state, { type: 'start' });
   step(state);
   expect(state.enemies.length).toBeGreaterThan(0);

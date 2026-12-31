@@ -1,4 +1,3 @@
-import { spacedSprites } from './sprite-spacing';
 import { IslandPawns } from './IslandPawns';
 import { monkHealArt, monkHealEffectArt } from '../shared/config/recruit-effect-art';
 import { hasAbility, royalGuard, recruitSpeedMultiplier } from '../shared/game/recruit-effects';
@@ -400,6 +399,7 @@ export class IslandView {
       const path = roadIndex >= 0;
       const recruitment = reserved.some((cell) => sameCell(cell, tile));
       const farmTile = farm.some((cell) => sameCell(cell, tile));
+      const building = s.towers.find((t) => sameCell(t, tile));
       const surface = defeated
         ? path
           ? 'ruin'
@@ -410,7 +410,9 @@ export class IslandView {
             : 'staging'
           : path
             ? 'road'
-            : tile.kind;
+            : tile.kind === 'meadow' && !building
+              ? 'wild'
+              : tile.kind;
       this.land.add(tileImage(this.scene, biome, surface, tile, point));
       const core = sameCell(tile, keep);
       if (defeated) {
@@ -424,33 +426,10 @@ export class IslandView {
       if (hut && sameCell(tile, hut)) {
         this.land.add(
           this.add
-            .image(x, y - 3, 'mill')
+            .image(x, y + (s.district ? 8 : -3), factionArt('mill', this.faction))
             .setOrigin(0.5, 0.88)
             .setDisplaySize(36, 54),
         );
-      }
-      const tower = s.towers.find((t) => sameCell(t, tile));
-      const building = tower?.constructionTicks ? undefined : tower;
-      if (tower?.constructionTicks) {
-        const site = this.add.graphics();
-        site.fillStyle(0x513a2b, 0.65).fillEllipse(x, y + 6, 48, 23);
-        this.polygon(
-          site,
-          [
-            [x - 23, y + 5],
-            [x, y - 6],
-            [x + 23, y + 5],
-            [x, y + 16],
-          ],
-          0xc49b64,
-        );
-        site.lineStyle(3, 0x735037);
-        for (const dx of [-19, 19]) {
-          site.lineBetween(x + dx, y + 6, x + dx, y - 8);
-        }
-        site.lineBetween(x - 19, y - 8, x + 19, y - 8);
-        this.land.add(site);
-        continue;
       }
       if (recruitment) {
         continue;
@@ -884,10 +863,12 @@ export class IslandView {
     // the same fraction, including when several network messages arrive together.
     if (this.destination !== to) {
       this.destination = to;
-      for (const point of this.fighterFootPositions(to)) {
-        const actor = this.actors.get(point.id);
-        if (actor) {
-          actor.to = point;
+      for (const fighters of [to.enemies, to.recruits]) {
+        for (const fighter of fighters) {
+          const actor = this.actors.get(fighter.id);
+          if (actor) {
+            actor.to = this.project(position(fighter.progress, to));
+          }
         }
       }
       for (const death of to.deaths ?? []) {
@@ -1039,16 +1020,7 @@ export class IslandView {
       s.campaign,
       s.tiles,
       s.path,
-      s.towers.map((t) => [
-        t.id,
-        t.x,
-        t.y,
-        t.kind,
-        t.school,
-        t.ranks,
-        t.builder,
-        !!t.constructionTicks,
-      ]),
+      s.towers.map((t) => [t.id, t.x, t.y, t.kind, t.school, t.ranks, t.builder]),
     ]);
     const landChanged = key !== this.landKey;
     if (landChanged) {
@@ -1093,17 +1065,6 @@ export class IslandView {
     }
   }
 
-  private fighterFootPositions(s: State) {
-    return spacedSprites(
-      [...s.enemies, ...s.recruits].map((fighter) => ({
-        ...this.project(position(fighter.progress, s)),
-        id: fighter.id,
-      })),
-      32,
-      12,
-    );
-  }
-
   private renderCombat(s: State) {
     const reducedMotion = this.reducedMotion.matches;
     // Snapshot cooldown is authoritative: advancing frames never advances combat.
@@ -1128,7 +1089,6 @@ export class IslandView {
       }
     }
     const live = new Set<number>();
-    const feet = new Map(this.fighterFootPositions(s).map((point) => [point.id, point]));
     const enemies = s.enemies.map((fighter) => ({ fighter, cell: position(fighter.progress, s) }));
     const recruits = s.recruits.map((fighter) => ({
       fighter,
@@ -1178,7 +1138,7 @@ export class IslandView {
         actor.sprite.setDepth(500 + p.y / 10);
         actor.heal?.setDepth(601 + p.y / 10);
         actor.healMark?.setDepth(705 + p.y / 10);
-        actor.from = feet.get(f.id)!;
+        actor.from = p;
         actor.to = undefined;
         const casting = hasAbility(f, 'monk') && (f.ability?.cast ?? 0) > 0;
         if (casting && !actor.castObserved) {
@@ -1292,7 +1252,7 @@ export class IslandView {
         } else {
           actor.burn?.badge.setVisible(false);
         }
-        this.placeActor(actor, actor.from.x, actor.from.y);
+        this.placeActor(actor, p.x, p.y);
       }
     }
     for (const [id, actor] of this.actors) {

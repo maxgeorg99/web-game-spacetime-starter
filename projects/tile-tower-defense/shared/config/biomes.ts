@@ -1,6 +1,5 @@
 import type { CampaignId } from './campaigns';
 import { tiles, type TileId } from './island';
-import { atmosphere } from './presentation';
 
 export const biomeIds = ['sky', 'volcano', 'ocean', 'highlands'] as const;
 export type BiomeId = (typeof biomeIds)[number];
@@ -13,14 +12,6 @@ interface BiomeDef {
   cliffRight: number;
   edge: number;
   paving: number;
-  sky: {
-    skyTop: string;
-    skyMiddle: string;
-    skyBottom: string;
-    cloudLight: string;
-    cloudShade: string;
-    cloudCount: number;
-  };
 }
 const skyTerrain = Object.fromEntries(tiles.map((tile) => [tile.id, tile.color])) as Record<
   TileId,
@@ -30,13 +21,12 @@ export const biomes: Record<BiomeId, BiomeDef> = {
   sky: {
     campaign: 'sky-v1',
     thumbnail: 'biomes/sky.svg',
-    terrain: skyTerrain,
-    road: 0xc8b991,
-    cliffLeft: 0x82765a,
-    cliffRight: 0x5e6652,
+    terrain: { ...skyTerrain, meadow: 0x91ad5e },
+    road: 0xddc49b,
+    cliffLeft: 0x817762,
+    cliffRight: 0x565c50,
     edge: 0xc9d59a,
     paving: 0xb2a17c,
-    sky: atmosphere,
   },
   volcano: {
     campaign: 'volcano-v1',
@@ -52,25 +42,17 @@ export const biomes: Record<BiomeId, BiomeDef> = {
       relic: 0xb88755,
       windmill: 0x80776e,
     },
-    road: 0xba9978,
-    cliffLeft: 0x51413f,
-    cliffRight: 0x352f36,
+    road: 0xd7ae8f,
+    cliffLeft: 0x625060,
+    cliffRight: 0x3c3346,
     edge: 0x9c7862,
     paving: 0x98795f,
-    sky: {
-      skyTop: '#302c3c',
-      skyMiddle: '#654448',
-      skyBottom: '#c07955',
-      cloudLight: '#b7a4a2',
-      cloudShade: '#776a78',
-      cloudCount: 14,
-    },
   },
   ocean: {
     campaign: 'ocean-v1',
     thumbnail: 'biomes/ocean.svg',
     terrain: {
-      meadow: 0x547f7a,
+      meadow: 0x458983,
       forest: 0x446e66,
       farm: 0x7c9c81,
       quarry: 0x738e9f,
@@ -80,25 +62,17 @@ export const biomes: Record<BiomeId, BiomeDef> = {
       relic: 0xa4b998,
       windmill: 0x799ca3,
     },
-    road: 0xc0c2a1,
+    road: 0xe2cca0,
     cliffLeft: 0x3b626d,
     cliffRight: 0x294752,
     edge: 0x8fb8aa,
     paving: 0x9ca98c,
-    sky: {
-      skyTop: '#337f89',
-      skyMiddle: '#17485f',
-      skyBottom: '#102a43',
-      cloudLight: '#9dd2cd',
-      cloudShade: '#376b7d',
-      cloudCount: 0,
-    },
   },
   highlands: {
     campaign: 'highlands-v1',
     thumbnail: 'biomes/highlands.svg',
     terrain: {
-      meadow: 0x85865d,
+      meadow: 0x9b985c,
       forest: 0x647759,
       farm: 0xa39663,
       quarry: 0x858c94,
@@ -108,19 +82,11 @@ export const biomes: Record<BiomeId, BiomeDef> = {
       relic: 0xb8a576,
       windmill: 0x969b7e,
     },
-    road: 0xd0b98d,
+    road: 0xdec8a4,
     cliffLeft: 0x697078,
     cliffRight: 0x474f5a,
     edge: 0xb5bb87,
     paving: 0xac9c7c,
-    sky: {
-      skyTop: '#7b9ba7',
-      skyMiddle: '#b1c1bf',
-      skyBottom: '#d9d8be',
-      cloudLight: '#e1e5d6',
-      cloudShade: '#b1c5c4',
-      cloudCount: 7,
-    },
   },
 };
 export function biomeDef(id: string = 'sky'): BiomeDef {
