@@ -429,8 +429,7 @@ export class IslandScene extends Phaser.Scene {
     // Opening the touch dock or changing the wave preview can move the playable area.
     const controls = new ResizeObserver(() => {
       if (
-        (compactLayout.matches || this.focusSlot === null) &&
-        this.store.world?.teams &&
+        (compactLayout.matches || (this.focusSlot === null && this.store.world?.teams)) &&
         !this.manualCamera &&
         !this.touchPositions.size
       ) {
@@ -615,13 +614,11 @@ export class IslandScene extends Phaser.Scene {
       const hud = bounds('.hud'),
         dock = bounds('.bottom-hud');
       top = (hud?.bottom ?? 50) + 12;
-      bottom = screenHeight - 16;
-      if (screenWidth > screenHeight) {
-        if (!document.body.classList.contains('dock-collapsed')) {
-          right = (dock?.left ?? screenWidth) - 12;
-        }
+      if (screenWidth > screenHeight && bounds('#action-dock')) {
+        right = (dock?.left ?? screenWidth) - 12;
+        bottom = screenHeight - 16;
       } else {
-        bottom = (dock?.top ?? screenHeight - 180) - 12;
+        bottom = (dock?.top ?? screenHeight - 52) - 12;
       }
     }
     if (this.store.world?.teams && !compact && this.focusSlot === null) {

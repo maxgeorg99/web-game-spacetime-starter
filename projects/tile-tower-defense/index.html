@@ -260,11 +260,17 @@
         <div id="team-strip" hidden></div>
         <div class="wave-hud">
           <div class="wave-number"><span id="wave-number"></span></div>
-          <button id="capacity-open" class="biome-open" aria-haspopup="dialog" hidden></button>
-          <button id="biome-open" class="biome-open" hidden></button>
-          <button id="add-com" class="captain-picker-open" data-i18n="match.addCom" hidden>
-            Add COM
+          <button
+            id="capacity-open"
+            class="biome-open"
+            aria-haspopup="dialog"
+            aria-controls="capacity-picker"
+            hidden
+          >
+            <span data-i18n="match.setup">Match setup</span>
+            <small id="capacity-summary"></small>
           </button>
+          <button id="biome-open" class="biome-open" hidden></button>
           <button id="start" class="primary">
             <span data-i18n="wave.manual">Start wave ▷</span>
           </button>
@@ -448,8 +454,8 @@
               <div id="rescue-options"></div>
             </div>
           </aside>
-          <button id="dock-toggle" aria-expanded="true" aria-controls="action-dock">
-            <span data-i18n="layout.hideActions">Hide actions</span>
+          <button id="dock-toggle" aria-expanded="false" aria-controls="action-dock">
+            <span data-i18n="layout.showActions">Actions ▴</span>
           </button>
         </div>
         <div id="action-dock" class="action-dock paper-panel">
@@ -484,6 +490,15 @@
               </button>
             </div>
             <span id="income"></span>
+            <button
+              id="dock-close"
+              type="button"
+              aria-controls="action-dock"
+              aria-label="Close actions"
+              data-i18n-aria-label="layout.hideActions"
+            >
+              ×
+            </button>
           </div>
           <div id="draft" role="tabpanel" aria-labelledby="tab-draft" tabindex="0" hidden>
             <div id="draft-cards"></div>
@@ -555,11 +570,11 @@
     </dialog>
     <dialog id="capacity-picker" aria-labelledby="capacity-title">
       <div class="catalog-head">
-        <h2 id="capacity-title" data-i18n="match.capacity">Players</h2>
+        <h2 id="capacity-title" data-i18n="match.setup">Match setup</h2>
         <button
           id="capacity-close"
           data-i18n-aria-label="capacity.close"
-          aria-label="Close player picker"
+          aria-label="Close match setup"
         >
           ×
         </button>
@@ -570,6 +585,20 @@
         <div id="team-setup" hidden></div>
         <p id="capacity-status" role="status"></p>
       </div>
+      <form method="dialog" class="team-footer">
+        <button
+          id="add-com"
+          type="button"
+          aria-haspopup="dialog"
+          aria-controls="captain-picker"
+          data-i18n="match.addCom"
+          hidden
+        >
+          Add COM
+        </button>
+        <button id="team-fill" type="button" class="primary" data-fill hidden></button>
+        <button data-done data-i18n="team.done">Done</button>
+      </form>
     </dialog>
     <dialog id="biome-picker" aria-labelledby="biome-title">
       <div class="catalog-head">

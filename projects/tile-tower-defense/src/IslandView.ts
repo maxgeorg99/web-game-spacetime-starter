@@ -375,6 +375,15 @@ export class IslandView {
       height: bottom - top,
     };
   }
+  /** The starting pasture and drafted farms use the same captain house. */
+  private addFarmHouse(x: number, y: number) {
+    this.land.add(
+      this.add
+        .image(x, y, factionArt('mill', this.faction))
+        .setOrigin(0.5, 0.88)
+        .setDisplaySize(36, 54),
+    );
+  }
   private drawLand() {
     this.landBounds = this.bounds();
     this.catapults.clear();
@@ -424,12 +433,7 @@ export class IslandView {
         continue;
       }
       if (hut && sameCell(tile, hut)) {
-        this.land.add(
-          this.add
-            .image(x, y + (s.district ? 8 : -3), factionArt('mill', this.faction))
-            .setOrigin(0.5, 0.88)
-            .setDisplaySize(36, 54),
-        );
+        this.addFarmHouse(x, y + (s.district ? 8 : -3));
       }
       if (recruitment) {
         continue;
@@ -501,6 +505,10 @@ export class IslandView {
           : 'art' in def
             ? def.art
             : undefined;
+      if (art === 'mill') {
+        this.addFarmHouse(x, y + 10);
+        continue;
+      }
       if (art) {
         const g = this.add.graphics();
         g.fillStyle(0x152331, 0.28).fillEllipse(x, y + 5, core ? 74 : 45, core ? 30 : 19);

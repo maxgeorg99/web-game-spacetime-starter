@@ -1,19 +1,68 @@
 /* Two-island lobby and the keep shortcuts on the battlefield. */
+#capacity-summary {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Keep lobby controls clear of the map shortcuts below the HUD. */
+@media (max-width: 1200px) {
+  .wave-number:has(+ #capacity-open:not([hidden])) {
+    display: none;
+  }
+}
+@media (max-width: 1080px) {
+  body:not(.compact-layout) .hud:has(#capacity-open:not([hidden])) {
+    gap: 8px;
+    .resource-hud {
+      width: auto;
+    }
+    #resources {
+      gap: 10px;
+    }
+    #resources b {
+      font-size: 18px;
+    }
+    #resources .stat-icon {
+      width: 22px;
+      height: 22px;
+    }
+    .wave-hud {
+      flex-wrap: nowrap;
+      gap: 5px;
+    }
+    .biome-open,
+    #start {
+      min-width: 0;
+      font-size: 14px;
+      padding: 4px 11px;
+    }
+  }
+}
+@media (max-width: 900px) {
+  body:not(.compact-layout)
+    .hud:has(#capacity-open:not([hidden]))
+    :is(#resources small, #biome-open span) {
+    display: none;
+  }
+}
 .compact-layout .wave-hud #capacity-open {
+  flex: 0 1 auto;
+  min-width: 0;
   min-height: 44px;
-  max-width: 46%;
   font-size: 13px;
   gap: 5px;
-  padding: 5px 9px;
+  padding: 5px 12px;
   justify-content: center;
 }
-.compact-layout .hud:has(#capacity-open:not([hidden])) .wave-hud {
+.compact-layout .wave-hud {
   flex-wrap: nowrap;
 }
-@media (max-width: 600px) and (orientation: portrait) {
-  .compact-layout .hud:has(#capacity-open:not([hidden])) .wave-hud {
-    flex-basis: 100%;
-    justify-content: flex-end;
+@media (max-width: 460px) {
+  .compact-layout .wave-hud #capacity-open {
+    font-size: 12px;
+    padding-inline: 10px;
+  }
+  .compact-layout #capacity-summary {
+    display: none;
   }
 }
 .team-match #notice {
@@ -195,21 +244,41 @@
   font-size: 20px;
 }
 .team-footer {
-  position: sticky;
-  bottom: -6px;
-  z-index: 1;
-  background: linear-gradient(transparent, #081830 12px);
-  padding: 10px 0 6px;
+  flex: none;
   display: flex;
-  justify-content: center;
-  gap: 10px;
+  gap: 8px;
+  padding-top: 12px;
   margin-top: 12px;
+  border-top: 1px solid var(--paper-rule);
 }
 .team-footer button {
+  min-width: min-content;
+  min-height: 44px;
   font-size: 14px;
 }
-.team-footer .primary {
-  padding-inline: 20px;
+.team-footer [data-done] {
+  flex-shrink: 0;
+  min-width: 44px;
+  margin-left: auto;
+}
+@media (max-width: 540px) {
+  .team-footer button {
+    padding: 5px 7px;
+    font-size: 12px;
+  }
+  .team-footer .primary {
+    flex: 1 1 auto;
+    padding-inline: 11px;
+  }
+}
+@media (max-width: 370px) {
+  .team-columns h3 {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .team-columns h3 span {
+    grid-area: 2 / 1 / 3 / -1;
+  }
 }
 .tower-builder {
   color: var(--warcraft-accent);
@@ -380,7 +449,7 @@
   .team-match:not(.compact-layout) #notice {
     top: 188px;
   }
-  .team-match #speed-tooltip {
+  .team-match:not(.compact-layout) #speed-tooltip {
     top: calc(100% + 108px);
   }
   #team-strip {
@@ -404,26 +473,13 @@
 .compact-layout.team-match .hud:has(.settings[open]) #team-strip {
   visibility: hidden;
 }
-@media (hover: none) {
-  /* A touch on Start can otherwise leave the speed hint covering the keep shortcuts. */
-  .team-match #start:not(:focus-visible) + #speed-tooltip {
-    visibility: hidden;
-  }
-}
-@media (max-width: 560px) and (min-width: 360px) {
-  .compact-layout.team-match .hud {
-    flex-wrap: nowrap;
-  }
-  .compact-layout.team-match #resources {
+@media (max-width: 400px) {
+  .compact-layout #resources {
     gap: 5px;
   }
-  .compact-layout.team-match #resources .stat-icon {
+  .compact-layout #resources .stat-icon {
     width: 18px;
     height: 18px;
-  }
-  .compact-layout.team-match #start[data-speed-control] {
-    inline-size: min(36vw, 9.5rem);
-    padding-inline: 3px;
   }
 }
 @media (max-width: 560px) {
@@ -643,29 +699,34 @@
     top: 184px;
   }
 }
-/* The rescue and Actions buttons share one row above the scrollable build cards.
-   Open the chooser over the cards, or upward when the tray is collapsed. */
+/* Keep rescue next to the phase control, with the chooser above both. */
 .compact-layout.team-match .bottom-hud {
   max-height: calc(100dvh - var(--edge-top) - var(--edge-bottom) - 104px);
 }
 .compact-layout .bottom-hud:has(#rescue:not([hidden])) {
-  display: flex;
-  flex-direction: column;
-  overflow: visible;
   z-index: 6;
 }
-.compact-layout #rescue:not([hidden]) ~ #dock-toggle,
 .compact-layout #rescue-toggle {
-  height: 44px;
+  width: 100%;
+  min-height: 44px;
   font-size: 12px;
-  padding: 4px 10px;
-}
-.compact-layout .bottom-hud:has(#rescue:not([hidden])) #action-dock {
-  overflow: auto;
-  overscroll-behavior: contain;
+  padding: 4px 8px;
 }
 .compact-layout #rescue {
   position: static;
+  min-width: 0;
+}
+@media (max-width: 480px) {
+  .compact-layout #rescue-toggle {
+    flex-direction: column;
+    gap: 2px;
+    padding: 3px 5px;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+  .compact-layout #rescue-detail {
+    font-size: 11px;
+  }
 }
 .compact-layout #rescue-panel {
   bottom: calc(100% + 6px);
@@ -673,21 +734,12 @@
   overflow: auto;
   overscroll-behavior: contain;
 }
-.compact-layout:not(.dock-collapsed) #rescue-panel {
-  top: calc(100% + 6px);
-  bottom: auto;
-}
 .compact-layout #rescue-close {
   width: 44px;
   min-height: 44px;
 }
 .compact-layout:has(.settings[open]) #rescue {
   visibility: hidden;
-}
-@media (max-width: 380px) {
-  .compact-layout.team-match .bottom-hud {
-    max-height: calc(100dvh - var(--edge-top) - var(--edge-bottom) - 154px);
-  }
 }
 @media (max-height: 410px) {
   .compact-layout #rescue-panel {

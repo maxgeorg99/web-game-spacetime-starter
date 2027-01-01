@@ -2,7 +2,8 @@
 .game-shell {
   height: 100dvh;
 }
-#dock-toggle {
+#dock-toggle,
+#dock-close {
   display: none;
 }
 @media (max-width: 700px), (max-height: 550px) {
@@ -131,11 +132,6 @@
     width: calc(100% - var(--edge-left) - var(--edge-right));
     transform: none;
   }
-  #dock-toggle {
-    display: block;
-    font-size: 12px;
-    padding: 6px 12px;
-  }
   .action-dock {
     padding: 8px 10px 12px;
   }
@@ -190,9 +186,6 @@
     padding: 16px;
     z-index: 7;
     overscroll-behavior: contain;
-  }
-  body:has(.selection-panel:not([hidden])) .bottom-hud {
-    visibility: hidden;
   }
   .close-button {
     width: 44px;
@@ -326,7 +319,7 @@
   vertical-align: middle;
 }
 
-/* Compact HUD: resources, phase/action and menu only. Secondary UI lives in the menu. */
+/* Keep resources and settings at the top and match actions within thumb reach. */
 .mobile-menu-section,
 .mobile-menu-label {
   display: none;
@@ -357,11 +350,6 @@
   flex-basis: 44px;
   width: 44px;
   min-height: 44px;
-}
-@media (max-width: 400px) and (orientation: portrait) {
-  .compact-layout .field-briefing {
-    top: calc(var(--edge-top) + 98px);
-  }
 }
 .compact-layout button,
 .compact-layout summary,
@@ -394,18 +382,29 @@
   align-items: center;
 }
 .compact-layout #start {
+  flex: 0 1 auto;
   min-width: 0;
   min-height: 44px;
-  height: auto;
-  max-width: 240px;
+  inline-size: 9rem;
+  overflow-wrap: anywhere;
   font-size: 12px;
-  padding: 7px 12px 9px;
+  padding: 4px 8px;
+  font-variant-numeric: tabular-nums;
 }
 .compact-layout #start[data-speed-control] {
-  inline-size: clamp(8rem, 38vw, 11rem);
-  height: 44px;
-  padding: 4px 7px;
-  font-size: 12px;
+  inline-size: 11rem;
+  line-height: 1.15;
+}
+.compact-layout #speed-tooltip {
+  top: auto;
+  bottom: calc(100% + 6px);
+  inline-size: min(20rem, 100vw - var(--edge-left) - var(--edge-right));
+  pointer-events: none;
+}
+@media (hover: none) {
+  .compact-layout #start:not(:focus-visible) + #speed-tooltip {
+    visibility: hidden;
+  }
 }
 .compact-layout .settings > summary {
   display: grid;
@@ -514,38 +513,79 @@
   overflow-wrap: anywhere;
 }
 .compact-layout .bottom-hud {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 6px;
   left: auto;
   right: var(--edge-right);
   bottom: var(--edge-bottom);
-  width: min(340px, calc(100vw - var(--edge-left) - var(--edge-right)));
+  width: 340px;
+  max-width: calc(100vw - var(--edge-left) - var(--edge-right));
   max-height: calc(100dvh - var(--edge-top) - var(--edge-bottom) - 60px);
   transform: none;
-  overflow: auto;
+  overflow: visible;
+}
+/* Only the cards scroll. Keep the tab row and its close button in reach. */
+.compact-layout #action-dock {
+  min-height: 0;
+  max-height: 356px;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: 8px;
+}
+.compact-layout #action-dock > [role='tabpanel'] {
+  min-height: 0;
+  max-height: 100%;
+  overflow-y: auto;
   overscroll-behavior: contain;
 }
-.compact-layout .dock-tabs,
-.compact-layout #dock-tablist {
-  flex-wrap: wrap;
+.compact-layout #build-tray .action-card {
+  gap: 4px;
+  padding-inline: 5px;
 }
-.compact-layout #dock-tablist {
+@media (max-width: 355px) {
+  .compact-layout #build-tray .portrait {
+    width: 40px;
+    height: 40px;
+  }
+}
+.compact-layout .dock-tabs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  margin-bottom: 6px;
+}
+.compact-layout #dock-tablist [role='tab'] {
   flex: 1 1 auto;
+  padding: 4px 6px;
+  min-height: 44px;
+  line-height: 1.1;
+}
+.compact-layout #income {
+  grid-column: 1 / -1;
+}
+.compact-layout #dock-close {
+  display: block;
+  grid-area: 1 / 2;
+  padding: 0;
+  min-height: 44px;
+  font-size: 22px;
 }
 .compact-layout .dock-controls {
   display: flex;
+  flex: none;
   justify-content: flex-end;
   gap: 6px;
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 2;
-  margin-bottom: 6px;
   pointer-events: none;
 }
 .compact-layout .dock-controls > * {
   pointer-events: auto;
 }
-.compact-layout #dock-toggle {
+.compact-layout.dock-collapsed .bottom-hud:has(#action-dock:not([hidden])) #dock-toggle {
   display: block;
   flex-shrink: 0;
+  font-size: 12px;
+  padding: 4px 10px;
 }
 .compact-layout.dock-collapsed .bottom-hud {
   width: auto;
@@ -555,22 +595,22 @@
 }
 .compact-layout .selection-panel {
   top: calc(var(--edge-top) + 52px);
-  bottom: var(--edge-bottom);
+  bottom: calc(var(--edge-bottom) + 50px);
   left: auto;
   right: var(--edge-right);
   width: min(340px, calc(100vw - var(--edge-left) - var(--edge-right)));
   max-height: none;
   overflow: auto;
 }
-.compact-layout:has(.selection-panel:not([hidden])) .bottom-hud {
+.compact-layout:has(.selection-panel:not([hidden])) #action-dock {
   visibility: hidden;
 }
 .compact-layout #notice {
   top: calc(var(--edge-top) + 52px);
 }
 @media (orientation: portrait) {
-  .compact-layout .hud {
-    flex-wrap: wrap;
+  .compact-layout #action-dock {
+    max-height: min(356px, 47dvh);
   }
   .compact-layout .selection-panel {
     top: auto;
@@ -599,16 +639,69 @@
 .compact-layout #send-cards {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
-  max-height: clamp(112px, calc(100dvh - 250px - var(--edge-top) - var(--edge-bottom)), 280px);
-  overflow-x: hidden;
-  overflow-y: auto;
+  max-height: none;
+  overflow: visible;
   padding: 3px 4px 6px;
-  scroll-snap-type: y proximity;
-  scroll-padding-block: 3px;
-  scrollbar-width: thin;
-  overscroll-behavior: contain;
 }
 .compact-layout #send-cards .recruit-card {
   min-height: 62px;
   scroll-snap-align: start;
+}
+@media (min-height: 680px) {
+  .compact-layout #action-dock > #send-tray {
+    display: grid !important;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    align-self: stretch;
+  }
+  .compact-layout #send-cards {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-snap-type: y proximity;
+    scroll-padding-block: 3px;
+    scrollbar-width: thin;
+  }
+}
+@media (max-height: 440px) {
+  .compact-layout #action-dock {
+    padding: 5px;
+  }
+  .compact-layout .dock-tabs {
+    padding-bottom: 3px;
+    margin-bottom: 3px;
+  }
+  .compact-layout .dock-tabs:has(#tab-draft[hidden]) {
+    grid-template-columns: minmax(0, 1fr) auto 44px;
+  }
+  .compact-layout .dock-tabs:has(#tab-draft[hidden]) #income {
+    grid-area: 1 / 2;
+  }
+  .compact-layout #dock-close {
+    grid-column: -2;
+  }
+  .compact-layout #build-tray .action-card {
+    min-height: 66px;
+    padding-block: 3px;
+  }
+  .compact-layout #draft .draft-card {
+    gap: 3px;
+    padding: 5px;
+  }
+  .compact-layout #draft .card-name {
+    order: -1;
+  }
+  .compact-layout #draft .tile-preview {
+    flex-basis: 54px;
+  }
+  .compact-layout #draft .tile-preview > .portrait {
+    width: 44px;
+    height: 44px;
+    left: calc(50% - 22px);
+    bottom: 10px;
+  }
+  .compact-layout #draft .tile-preview::before {
+    width: 30px;
+    height: 30px;
+    left: calc(50% - 15px);
+    bottom: 9px;
+  }
 }

@@ -352,6 +352,18 @@
     background: var(--warcraft-trim);
   }
 
+  body[data-screen='game'] #start:disabled {
+    opacity: 1;
+    background: var(--warcraft-well);
+    color: var(--warcraft-muted);
+    border-color: var(--warcraft-trim);
+    box-shadow: none;
+  }
+
+  body[data-screen='game'] #start:disabled::after {
+    display: none;
+  }
+
   body[data-screen='game']
     :is(button[aria-pressed='true'], .action-card.chosen, .world-navigation .own-island) {
     box-shadow: inset 0 0 0 2px var(--warcraft-accent);

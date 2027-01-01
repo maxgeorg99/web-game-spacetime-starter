@@ -401,9 +401,13 @@ export class WorldUI {
     const capacityButton = document.getElementById('capacity-open')!;
     const biomeButton = document.getElementById('biome-open') as HTMLButtonElement;
     const addCom = document.getElementById('add-com') as HTMLButtonElement;
+    const fill = document.getElementById('team-fill') as HTMLButtonElement;
     capacityButton.hidden = !inLobby;
     biomeButton.hidden = !inLobby;
-    addCom.hidden = !canManage;
+    const picker = document.getElementById('captain-picker') as HTMLDialogElement;
+    if (!canManage && picker.open) {
+      picker.close();
+    }
     if (!inLobby) {
       for (const id of ['biome-picker', 'capacity-picker']) {
         const dialog = document.getElementById(id) as HTMLDialogElement;
@@ -412,16 +416,13 @@ export class WorldUI {
         }
       }
     }
-    const picker = document.getElementById('captain-picker') as HTMLDialogElement;
-    if (!canManage && picker.open) {
-      picker.close();
-    }
     if (inLobby) {
       const capacity = world.seats.length || 4;
       const coop = !!this.store.world?.teams;
-      capacityButton.innerHTML = this.store.world?.supportsTeams
-        ? `<span>${coop ? th('team.mode') + ' · ' + capacity / 2 + 'v' + capacity / 2 : th('team.modeOpen', { count: capacity })}</span>`
-        : `${capacityArt(capacity)}<span>${th('capacity.limit', { count: capacity })}</span>`;
+      const freeSeats = world.seats.filter((seat) => !seat.owner).length;
+      document.getElementById('capacity-summary')!.textContent = coop
+        ? `${capacity / 2}v${capacity / 2}`
+        : `${capacity - freeSeats}/${capacity}`;
       document.getElementById('capacity-choices')!.hidden = coop;
       document.getElementById('capacity-choices')!.innerHTML = lobbyCapacities
         .map((count) => {
@@ -437,12 +438,10 @@ export class WorldUI {
         })
         .join('');
       document.getElementById('capacity-status')!.textContent =
-        this.store.error || (canManage ? '' : t('biome.hostOnly'));
+        this.store.error || (canManage ? '' : t('capacity.hostOnly'));
       biomeButton.innerHTML = `<img src="${assetUrl(`art/${biomeDef(selectedBiome).thumbnail}`)}" alt=""><span>${th(`biome.${selectedBiome}`)}</span>`;
-      biomeButton.setAttribute(
-        'aria-label',
-        `${t('biome.choose')}: ${t(`biome.${selectedBiome}`)}`,
-      );
+      biomeButton.title = `${t('biome.choose')}: ${t(`biome.${selectedBiome}`)}`;
+      biomeButton.setAttribute('aria-label', biomeButton.title);
       document.getElementById('biome-choices')!.innerHTML = biomeIds
         .map(
           (id) =>
@@ -455,11 +454,15 @@ export class WorldUI {
         .join('');
       document.getElementById('biome-status')!.textContent =
         this.store.error || (canManage ? '' : t('biome.hostOnly'));
-      addCom.disabled = !this.store.ready || this.store.pending;
       const largeLobby = capacity > 4;
-      const freeSeats = world.seats.filter((seat) => !seat.owner).length;
       const full = freeSeats === 0;
       const canEditCaptains = canManage && this.store.ready && !this.store.pending;
+      addCom.hidden = !canManage || (full && !world.seats.some((seat) => seat.com));
+      addCom.disabled = !canEditCaptains;
+      addCom.textContent = t(full ? 'match.removeCom' : 'match.addCom');
+      fill.hidden = !canManage || !coop || full;
+      fill.disabled = !canEditCaptains;
+      fill.textContent = t('team.fill', { count: freeSeats });
       const hint = document.getElementById('captain-picker-hint')!;
       document.getElementById('captain-picker-title')!.textContent = t(
         coop ? 'team.choose' : 'captain.choose',
@@ -606,9 +609,6 @@ export class WorldUI {
     if (comparisonSignature !== this.comparisonSignature) {
       this.comparisonSignature = comparisonSignature;
       document.getElementById('unit-comparison')!.innerHTML =
-        (previewWave
-          ? `<p class="comparison-note">${th('world.scaledRecruits', { wave: previewWave })}</p>`
-          : '') +
         `<div class="comparison-legend">
           <span>${icon('health')} ${th('stat.health')}</span>
           <span>${icon('speed')} ${th('stat.speed')}</span>

@@ -7,6 +7,7 @@ Phaser + TypeScript + SpacetimeDB. Persistent worlds with individual islands in 
 Open http://127.0.0.1:5175, choose a captain name, then join/resume a world or create one. Multiplayer is the only browser mode. The menu shows provisioning and connection status with retry controls.
 
 - Choose **Learn to play** in the harbor for a guided first match. In a world, open **? Match guide** and choose **Learn to play** to resume the walkthrough.
+- To play against the computer, open **Match setup** in the lobby, choose **Add COM** and pick a captain. Close the picker, choose **Done** and select **Start match**.
 - Build towers on empty meadow and select them to purchase skill ranks.
 - Recruit one of eight soldiers, choose an opponent and send an airship.
 - Plan for 20 seconds before every wave. Choose land while your road can grow. You can keep building during combat. In free-for-all, every captain tied for the most remaining keep health after wave 20 wins.
@@ -24,7 +25,7 @@ The [desktop guide](docs/DESKTOP.md) covers save locations, building, release ch
 
 ### Play Team mode
 
-In a fresh lobby, the host opens **Mode · 4**, selects **Team mode** and chooses 2v2 through 8v8. Pick a seat from each crew to swap them. Invite players before filling any remaining spaces with COMs. Choose **Done**, pick a biome and start the match. The biome determines the crew names and crests.
+In a fresh lobby, the host opens **Match setup**, selects **Team mode** and chooses 2v2 through 8v8. Pick a seat from each crew to swap them. Invite players before filling any remaining spaces with COMs. Choose **Done**, pick a biome and start the match. The biome determines the crew names and crests.
 
 Each captain drafts a road and defends a keep. Spend your gold on any friendly road. Towers can shoot across roads. Only the builder can upgrade or sell a tower. Tap a crest to see the island or a keep number to focus on an ally.
 
@@ -120,7 +121,7 @@ Play signing remains follow-up work.
 
 Edit the English UI/content catalogs under `src/i18n/locales/en`; see [Localization](docs/LOCALIZATION.md) for typed keys, plural counts and adding languages.
 
-On phones, drag to pan and pinch to zoom. Use **Hide actions** to free the battlefield. Recruit cards scroll sideways; selecting a tower opens a scrollable upgrade sheet. Compact layouts live in `src/responsive.css`, including safe-area spacing and a landscape side dock.
+On phones, drag to pan and pinch to zoom. **Start match** and the combat speed vote sit at the bottom. Tap **Actions** to open the dock and **×** at its top right to close it. Scroll vertically for more recruits. Select a tower to open its upgrade sheet. Compact layouts live in `src/responsive.css`, including safe-area spacing and a landscape side dock.
 
 ## Releases
 

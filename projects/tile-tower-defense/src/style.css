@@ -236,9 +236,6 @@ dialog {
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
-.wave-hud:has(#start[data-add-opponent]) > #add-com {
-  display: none;
-}
 .icon-button {
   width: 44px;
   font-size: 19px;
@@ -1233,7 +1230,8 @@ body[data-screen='game'] .harbor-airship {
 /* Use an outer ring so the tutorial cue stays visible over the button sprites. */
 [data-tutorial-step='harbor'] #session-create-open:not(:disabled, :focus-visible),
 [data-tutorial-step='start'] #start:not(:disabled, :focus-visible),
-[data-tutorial-step='opponent'] #start[data-add-opponent]:not(:disabled, :focus-visible),
+:is([data-tutorial-step='opponent'], [data-tutorial-step='teams'])
+  #capacity-open:not(:focus-visible),
 [data-tutorial-step='draftCard'] #tab-draft:not([aria-selected='true'], :focus-visible),
 [data-tutorial-step='buildCard'] #tab-build:not([aria-selected='true'], :focus-visible),
 [data-tutorial-step='raidTab'] #tab-send:not(:disabled, :focus-visible) {
@@ -2703,10 +2701,6 @@ details[open] > .disclosure-summary::after {
 .capacity-locked {
   font-size: 10px;
   margin-top: 4px;
-}
-#capacity-open > .capacity-art {
-  width: 38px;
-  height: 25px;
 }
 #capacity-status:empty {
   display: none;

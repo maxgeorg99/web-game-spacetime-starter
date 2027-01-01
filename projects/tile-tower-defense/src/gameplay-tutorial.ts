@@ -16,12 +16,13 @@ interface TutorialControls {
 
 const labels = {
   actions: t('layout.showActions'),
-  addOpponent: t('match.addOpponent'),
+  addCom: t('match.addCom'),
   begin: t('match.begin'),
   build: t('common.build'),
   create: t('harbor.create'),
   draft: t('draft.tab'),
   send: t('common.recruit'),
+  setup: t('match.setup'),
   watchtower: t('content.towers.watchtower.name'),
 };
 
@@ -93,13 +94,10 @@ export class GameplayTutorial {
     const phase = world.round.phase;
     if (phase === 'lobby') {
       const captains = world.seats.filter((seat) => seat.owner);
-      if (captains[0]?.slot !== ownSlot) {
+      if (captains.find((seat) => !seat.com)?.slot !== ownSlot) {
         return { step: 'waitHost' };
       }
-      if (world.teams && !readyToStart(world)) {
-        return { step: 'teams' };
-      }
-      return { step: captains.length < 2 ? 'opponent' : 'start' };
+      return { step: readyToStart(world) ? 'start' : world.teams ? 'teams' : 'opponent' };
     }
 
     const drafted = (state.expansions ?? 0) > 0;

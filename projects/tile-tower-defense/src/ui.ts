@@ -102,10 +102,6 @@ export class UI {
     start.addEventListener('pointerenter', showSpeedTooltip);
     start.addEventListener('focus', showSpeedTooltip);
     start.onclick = () => {
-      if (start.hasAttribute('data-add-opponent') || start.hasAttribute('data-arrange')) {
-        button(store.world?.teams ? 'capacity-open' : 'add-com').click();
-        return;
-      }
       if (store.world?.round) {
         if (store.world.round.phase === 'combat') {
           const speed = combatSpeed(store.world);
@@ -437,7 +433,7 @@ export class UI {
     }
     const start = button('start');
     const seats = this.store.world?.seats.filter((seat) => seat.owner) ?? [];
-    const host = seats[0]?.slot === this.store.ownSlot;
+    const host = seats.find((seat) => !seat.com)?.slot === this.store.ownSlot;
     const needsOpponent = round?.phase === 'lobby' && host && !!world && !readyToStart(world);
     const speedControl = round?.phase === 'combat' && !!speed && !defeated;
     const speedTooltip = element('speed-tooltip');
@@ -446,10 +442,9 @@ export class UI {
     if (speedTooltip.textContent !== speedHint) {
       speedTooltip.textContent = speedHint;
     }
-    start.classList.toggle('primary', !speedControl);
+    button('capacity-open').classList.toggle('primary', needsOpponent);
+    start.classList.toggle('primary', !speedControl && !needsOpponent);
     start.removeAttribute('aria-pressed');
-    start.toggleAttribute('data-add-opponent', needsOpponent && !world?.teams);
-    start.toggleAttribute('data-arrange', needsOpponent && !!world?.teams);
     start.toggleAttribute('data-speed-control', speedControl);
     if (speedControl) {
       start.setAttribute('aria-describedby', speedTooltip.id);
@@ -477,11 +472,8 @@ export class UI {
               : round.phase === 'draft'
                 ? t('match.draft', { seconds: Math.ceil(round.remaining) })
                 : t('match.waveStarting');
-      start.textContent =
-        round.phase === 'lobby' && host
-          ? t(needsOpponent ? (world?.teams ? 'team.arrange' : 'match.addOpponent') : 'match.begin')
-          : label;
-      start.disabled = locked || round.phase !== 'lobby' || !host;
+      start.textContent = round.phase === 'lobby' && host ? t('match.begin') : label;
+      start.disabled = locked || round.phase !== 'lobby' || !host || needsOpponent;
       if (defeated && round.phase !== 'finished') {
         start.textContent = t('session.spectating');
         start.disabled = true;

@@ -48,7 +48,7 @@ export class TeamUI {
       if (!button || button.disabled || !store.world?.teams) {
         return;
       }
-      const { size, seat, fill, remove } = button.dataset;
+      const { size, seat, remove } = button.dataset;
       if (seat !== undefined) {
         const slot = Number(seat);
         if (this.swap === undefined || store.world.teams[this.swap] === store.world.teams[slot]) {
@@ -64,13 +64,13 @@ export class TeamUI {
       this.swap = undefined;
       if (size) {
         void store.send({ type: 'set-mode', kind: 'coop', count: Number(size) * 2 });
-      } else if (fill !== undefined) {
-        void store.send({ type: 'fill-coms' });
       } else if (remove !== undefined) {
         void store.send({ type: 'remove-com', target: Number(remove) });
-      } else {
-        (id('capacity-picker') as HTMLDialogElement).close();
       }
+    };
+    id('team-fill').onclick = () => {
+      this.swap = undefined;
+      void store.send({ type: 'fill-coms' });
     };
     id('capacity-picker').addEventListener('close', () => {
       this.swap = undefined;
@@ -144,13 +144,10 @@ export class TeamUI {
       ]);
       if (this.lastSetup !== key) {
         this.lastSetup = key;
-        id('capacity-title').textContent = t('team.setup');
         modes.innerHTML = `<button data-mode="ffa" aria-pressed="${!world.teams}" ${blocked(disabled)}>${th('team.ffa')}</button>
         <button data-mode="coop" aria-pressed="${!!world.teams}" ${blocked(disabled)}>${th('team.mode')}</button>`;
         setup.innerHTML = world.teams ? this.setup(world, disabled) : '';
       }
-    } else if (lobby) {
-      id('capacity-title').textContent = t('match.capacity');
     }
     if (strip.hidden || !world.teams) {
       return;
@@ -239,12 +236,9 @@ export class TeamUI {
         return `<section data-side="${side}" style="--side:${crew.accent}"><h3>${crest(world.biome, side)}<span>${escapeHtml(crewName(world.biome, side))}</span><small>${members.filter((s) => s.owner).length}/${size}</small></h3>${slots}</section>`;
       })
       .join('');
-    const missing = world.seats.filter((s) => !s.owner).length;
     return `<div class="team-sizes">${sizes}</div>
       <p class="team-rules">${th('team.rules', { waves: worldBalance.matchWaves })}</p>
       <div class="team-columns">${list}</div>
-      ${disabled ? '' : `<p class="team-hint">${this.swap === undefined ? th('team.swap') : th('team.swapWith', { number: this.swap + 1 })}</p>`}
-      <div class="team-footer">${missing && !disabled ? `<button class="primary" data-fill>${th('team.fill', { count: missing })}</button>` : ''}
-      <button data-done>${th('team.done')}</button></div>`;
+      ${disabled ? '' : `<p class="team-hint">${this.swap === undefined ? th('team.swap') : th('team.swapWith', { number: this.swap + 1 })}</p>`}`;
   }
 }

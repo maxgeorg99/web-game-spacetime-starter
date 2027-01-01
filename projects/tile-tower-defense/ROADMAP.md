@@ -1719,3 +1719,21 @@ the shared building library. Rounded shrubs, dry grass and heather, branching
 sea fans and low basalt shelves replace the repeated crystal shapes.
 The four-color browser preview verified both houses per captain, including
 a mirrored district. Typechecks and 206 unit tests passed.
+
+### Match setup and mobile controls — 2027-01-01
+
+Completed all five items in [the backlog](BACKLOG.md). **Match setup** groups
+free-for-all capacity, Team mode and COM captains. The host can start once
+the roster is ready. Mobile keeps the start and speed controls at the bottom
+and the close button at the top right of the scrolling dock. Drafted farms and
+starting pastures share a 36 × 54 house. **Compare stats** keeps the wave-scaled
+values and drops the departure explanation.
+
+Lint, type checks and 206 unit tests passed. Chromium covered 726 layout
+combinations across English, German and Spanish. A local SpacetimeDB match
+with a touch-emulated host and desktop guest reached combat with two COMs.
+The browser checks also covered speed votes, all eight recruit stat rows
+and matching houses in all four colors on both map layouts.
+
+For the next device playtest, rotate the phone with the build dock open
+and check that the close button and speed vote clear the screen edges.
